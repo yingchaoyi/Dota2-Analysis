@@ -13,14 +13,72 @@ const PORT = 3000;
 const OPENDOTA_API = 'https://api.opendota.com/api';
 const STRATZ_API = 'https://api.stratz.com/graphql';
 
+const OPENDOTA_API_KEY = process.env.OPENDOTA_API_KEY;
+const STEAM_WEB_API_KEY = process.env.STEAM_WEB_API_KEY;
+
 // Create API instances
-const api = axios.create({
-  headers: {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'application/json',
-    'Content-Type': 'application/json'
+const api = axios.create();
+
+// Helper to check if a key looks like a Steam Web API key (32 hex characters)
+const isLikelySteamKey = (key: string) => /^[0-9A-F]{32}$/i.test(key.trim());
+
+// Add a request interceptor to add the API key to all OpenDota requests
+api.interceptors.request.use((config) => {
+  if (config.url?.startsWith(OPENDOTA_API) && OPENDOTA_API_KEY) {
+    const cleanKey = OPENDOTA_API_KEY.replace(/["']/g, '').trim();
+    
+    // Safety: don't send the key to OpenDota if it's actually the Steam key 
+    // or if it's explicitly the same as the steam key (unless user knows what they are doing)
+    const steamKey = STEAM_WEB_API_KEY?.replace(/["']/g, '').trim();
+    
+    if (cleanKey !== steamKey && !isLikelySteamKey(cleanKey)) {
+      config.params = {
+        ...config.params,
+        api_key: cleanKey
+      };
+    } else {
+      // If it looks like a steam key, we'll log it once but not send it to avoid 400 errors
+      // console.warn('OpenDota API Key looks like a Steam Key. Skipping to avoid 400 errors.');
+    }
   }
+  
+  // Basic headers
+  config.headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  config.headers['Accept'] = 'application/json';
+  config.headers['Content-Type'] = 'application/json';
+  
+  return config;
+}, (error) => {
+  return Promise.reject(error);
 });
+
+// Response interceptor to handle invalid API keys automatically
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    
+    // If we got a 400 error from OpenDota specifically about the API key format
+    if (
+      error.response?.status === 400 && 
+      originalRequest.url?.startsWith(OPENDOTA_API) && 
+      error.response?.data?.error === 'Invalid API key format' &&
+      !originalRequest._retry
+    ) {
+      console.warn('OpenDota rejected the API key. Retrying without it...');
+      originalRequest._retry = true;
+      
+      // Remove the api_key from params
+      if (originalRequest.params?.api_key) {
+        delete originalRequest.params.api_key;
+      }
+      
+      return api(originalRequest);
+    }
+    
+    return Promise.reject(error);
+  }
+);
 
 const STRATZ_API_KEY = process.env.STRATZ_API_KEY;
 
@@ -36,6 +94,25 @@ const stratzClient = axios.create({
     'Referer': 'https://stratz.com/',
   }
 });
+
+async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
+  try {
+    const response = await api.get(url, { params });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
+      // If it's a 500 or 404, we return the default value (usually empty array or object)
+      // so the UI can still render with missing data instead of failing entirely.
+      if (error.response?.status === 500 || error.response?.status === 404 || error.response?.status === 403) {
+        return defaultValue;
+      }
+    } else {
+      console.error(`Unexpected error fetching from ${url}:`, error);
+    }
+    throw error;
+  }
+}
 
 // API Routes
 app.get('/api/friends', (req, res) => {
@@ -121,20 +198,18 @@ async function getStratzMatches(playerId: string) {
 // Proxy to OpenDota to avoid CORS and potentially use API Key if available
 app.get('/api/heroStats', async (req, res) => {
   try {
-    const response = await api.get(`${OPENDOTA_API}/heroStats`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/heroStats`);
+    res.json(data);
   } catch (error) {
-    console.error('Error fetching hero stats:', error);
     res.status(500).json({ error: 'Failed to fetch hero stats' });
   }
 });
 
 app.get('/api/heroes/stats', async (req, res) => {
   try {
-    const response = await api.get(`${OPENDOTA_API}/heroStats`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/heroStats`);
+    res.json(data);
   } catch (error) {
-    console.error('Error fetching hero stats:', error);
     res.status(500).json({ error: 'Failed to fetch hero stats' });
   }
 });
@@ -142,10 +217,9 @@ app.get('/api/heroes/stats', async (req, res) => {
 app.get('/api/players/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {});
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching player ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch player info' });
   }
 });
@@ -155,31 +229,26 @@ app.get('/api/players/:id/matches', async (req, res) => {
     const { id } = req.params;
     const { hero_id, limit } = req.query;
     
-    // Fetch from OpenDota (Parallelizing requests)
-    const odPromise = api.get(`${OPENDOTA_API}/players/${id}/matches`, {
-      params: {
-        limit: limit || 100,
-        hero_id: hero_id || undefined,
-        project: [
-          'match_id', 'player_slot', 'radiant_win', 'duration', 'game_mode', 
-          'lobby_type', 'hero_id', 'start_time', 'version', 'kills', 
-          'deaths', 'assists', 'skill', 'average_rank', 'leaver_status', 
-          'party_size', 'lane', 'lane_role'
-        ]
-      }
-    });
+    const odParams = {
+      limit: limit || 100,
+      hero_id: hero_id || undefined,
+      project: [
+        'match_id', 'player_slot', 'radiant_win', 'duration', 'game_mode', 
+        'lobby_type', 'hero_id', 'start_time', 'version', 'kills', 
+        'deaths', 'assists', 'skill', 'average_rank', 'leaver_status', 
+        'party_size', 'lane', 'lane_role'
+      ]
+    };
 
+    const odPromise = fetchOpenDota(`${OPENDOTA_API}/players/${id}/matches`, odParams);
     const stratzPromise = getStratzMatches(id);
 
-    const [odResponse, stratzMatches] = await Promise.all([odPromise, stratzPromise]);
-    
-    const odMatches = odResponse.data;
+    const [odMatches, stratzMatches] = await Promise.all([odPromise, stratzPromise]);
     
     // Merge Stratz data into OpenDota matches
     const mergedMatches = odMatches.map((m: any) => {
       const sMatch = stratzMatches.find((sm: any) => sm.id === m.match_id);
       if (sMatch) {
-         // Find current player in Stratz players array
          const sPlayer = sMatch.players?.find((p: any) => p.steamAccountId === parseInt(id));
          if (sPlayer) {
            m.stratz_lane = sPlayer.lane;
@@ -191,7 +260,6 @@ app.get('/api/players/:id/matches', async (req, res) => {
 
     res.json(mergedMatches);
   } catch (error) {
-    console.error(`Error fetching matches for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch player matches' });
   }
 });
@@ -199,10 +267,9 @@ app.get('/api/players/:id/matches', async (req, res) => {
 app.get('/api/players/:id/heroes', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}/heroes`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/heroes`);
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching player heroes for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch player hero stats' });
   }
 });
@@ -210,10 +277,9 @@ app.get('/api/players/:id/heroes', async (req, res) => {
 app.get('/api/players/:id/wl', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}/wl`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, undefined, { win: 0, lose: 0 });
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching wl for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch win/loss' });
   }
 });
@@ -221,10 +287,9 @@ app.get('/api/players/:id/wl', async (req, res) => {
 app.get('/api/players/:id/rankings', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}/rankings`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/rankings`);
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching rankings for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch player rankings' });
   }
 });
@@ -232,10 +297,9 @@ app.get('/api/players/:id/rankings', async (req, res) => {
 app.get('/api/players/:id/totals', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}/totals`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`);
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching totals for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch player totals' });
   }
 });
@@ -243,10 +307,9 @@ app.get('/api/players/:id/totals', async (req, res) => {
 app.get('/api/players/:id/wardmap', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/players/${id}/wardmap`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wardmap`, undefined, { obs: {}, sen: {} });
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching wardmap for ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch wardmap' });
   }
 });
@@ -254,10 +317,9 @@ app.get('/api/players/:id/wardmap', async (req, res) => {
 app.get('/api/matches/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const response = await api.get(`${OPENDOTA_API}/matches/${id}`);
-    res.json(response.data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/matches/${id}`, undefined, {});
+    res.json(data);
   } catch (error) {
-    console.error(`Error fetching match ${req.params.id}:`, error);
     res.status(500).json({ error: 'Failed to fetch match details' });
   }
 });
