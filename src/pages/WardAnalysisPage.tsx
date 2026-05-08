@@ -141,7 +141,7 @@ export default function WardAnalysisPage() {
             {error}
           </p>
           <button 
-            onClick={() => navigate('/')}
+            onClick={() => navigate(id ? `/${id}` : '/')}
             className="px-6 py-2 bg-slate-900 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors"
           >
             返回首页
@@ -156,7 +156,7 @@ export default function WardAnalysisPage() {
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <button 
-            onClick={() => navigate('/')}
+            onClick={() => navigate(id ? `/${id}` : '/')}
             className="p-2 hover:bg-slate-100 rounded-full transition-colors"
           >
             <ChevronLeft size={24} />
