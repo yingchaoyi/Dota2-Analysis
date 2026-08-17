@@ -1,6 +1,8 @@
 {
-  "name": "DOTA2 Analytics",
+  "name": "DOTA2 Squad Analytics",
   "description": "A comprehensive Dota 2 match analysis and player statistics dashboard for friends.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

@@ -95,18 +95,34 @@ const stratzClient = axios.create({
   }
 });
 
+const FRIENDS = [
+  { id: '172306454', name: '比卡超' },
+  { id: '140158584', name: '忙哥' },
+  { id: '136905764', name: '学妹' },
+  { id: '203128028', name: '阮祯' },
+  { id: '256924165', name: '刘邦' },
+  { id: '127737687', name: '蔡老板' },
+  { id: '332882599', name: '社长' },
+  { id: '192373602', name: '盖哥' },
+  { id: '139964979', name: '小烨' },
+];
+
 async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
   try {
     const response = await api.get(url, { params });
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
-      // If it's a 500 or 404, we return the default value (usually empty array or object)
-      // so the UI can still render with missing data instead of failing entirely.
-      if (error.response?.status === 500 || error.response?.status === 404 || error.response?.status === 403) {
+      if (error.response?.status === 404) {
+        // 404 is normal for players or data not yet indexed on OpenDota
         return defaultValue;
       }
+      if (error.response?.status === 500 || error.response?.status === 403) {
+        console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
+        return defaultValue;
+      }
+      console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
+      return defaultValue;
     } else {
       console.error(`Unexpected error fetching from ${url}:`, error);
     }
@@ -116,19 +132,53 @@ async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) 
 
 // API Routes
 app.get('/api/friends', (req, res) => {
-  // Hardcoded friends list as requested
-  const friends = [
-    { id: '172306454', name: '比卡超' },
-    { id: '140158584', name: '忙哥' },
-    { id: '136905764', name: '学妹' },
-    { id: '203128028', name: '阮祯' },
-    { id: '256924165', name: '刘邦' },
-    { id: '127737687', name: '蔡老板' },
-    { id: '332882599', name: '社长' },
-    { id: '192373602', name: '盖哥' },
-  ];
-  res.json(friends);
+  res.json(FRIENDS);
 });
+
+async function getStratzPlayerProfile(playerId: string) {
+  if (!STRATZ_API_KEY) return null;
+  const cleanKey = STRATZ_API_KEY.replace(/["']/g, '').trim();
+  const query = `
+  query ($playerId: Long!) {
+    player(steamAccountId: $playerId) {
+      steamAccountId
+      steamAccount {
+        id
+        name
+        avatar
+        profileUrl
+        seasonRank
+      }
+    }
+  }
+  `;
+
+  try {
+    const response = await stratzClient.post('', 
+      { query, variables: { playerId: parseInt(playerId) } },
+      { 
+        headers: { 
+          'Authorization': `Bearer ${cleanKey}`
+        } 
+      }
+    );
+    const steamAccount = response.data?.data?.player?.steamAccount;
+    if (steamAccount) {
+      return {
+        profile: {
+          account_id: parseInt(playerId),
+          personaname: steamAccount.name || '',
+          avatarfull: steamAccount.avatar || '',
+          profileurl: steamAccount.profileUrl || `https://steamcommunity.com/profiles/${BigInt(playerId) + 76561197960265728n}`,
+        },
+        rank_tier: steamAccount.seasonRank || null,
+      };
+    }
+  } catch (error) {
+    // Non-critical fallback failure
+  }
+  return null;
+}
 
 async function getStratzMatches(playerId: string) {
   if (!STRATZ_API_KEY) {
@@ -217,7 +267,30 @@ app.get('/api/heroes/stats', async (req, res) => {
 app.get('/api/players/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {});
+    let data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {});
+    
+    // If OpenDota has no profile for this player (404 or empty profile object)
+    if (!data || !data.profile || Object.keys(data).length === 0) {
+      // Trigger OpenDota refresh in the background so it queues player parsing
+      api.post(`${OPENDOTA_API}/players/${id}/refresh`).catch(() => {});
+
+      // Try Stratz fallback for player info
+      const stratzProfile = await getStratzPlayerProfile(id);
+      if (stratzProfile) {
+        data = stratzProfile;
+      } else {
+        const friend = FRIENDS.find(f => f.id === id);
+        data = {
+          profile: {
+            account_id: parseInt(id),
+            personaname: friend?.name || id,
+            avatarfull: '',
+            profileurl: `https://steamcommunity.com/profiles/${BigInt(id) + 76561197960265728n}`,
+          },
+          rank_tier: null
+        };
+      }
+    }
     res.json(data);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch player info' });
