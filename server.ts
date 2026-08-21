@@ -32,9 +32,23 @@ function setCache(key: string, data: any, ttlMs: number = 60 * 60 * 1000) {
   memoryCache.set(key, { data, expiresAt: Date.now() + ttlMs });
 }
 
+function serializeParams(params?: any): string {
+  if (!params) return '';
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      value.forEach(v => searchParams.append(key, String(v)));
+    } else if (value !== undefined && value !== null) {
+      searchParams.append(key, String(value));
+    }
+  }
+  return searchParams.toString();
+}
+
 // Create API instances with reasonable timeouts
 const api = axios.create({
   timeout: 8000,
+  paramsSerializer: (params) => serializeParams(params),
 });
 
 // Helper to check if a key looks like a Steam Web API key (32 hex characters)
@@ -225,6 +239,13 @@ async function getStratzMatches(playerId: string) {
           lane
           role
           heroId
+          goldPerMinute
+          experiencePerMinute
+          numLastHits
+          numDenies
+          heroDamage
+          towerDamage
+          heroHealing
           hero {
             id
             name
@@ -335,13 +356,15 @@ app.get('/api/players/:id/matches', async (req, res) => {
     const { hero_id, limit } = req.query;
     
     const odParams = {
-      limit: limit || 100,
+      limit: limit || (hero_id ? 500 : 100),
       hero_id: hero_id || undefined,
       project: [
         'match_id', 'player_slot', 'radiant_win', 'duration', 'game_mode', 
         'lobby_type', 'hero_id', 'start_time', 'version', 'kills', 
         'deaths', 'assists', 'skill', 'average_rank', 'leaver_status', 
-        'party_size', 'lane', 'lane_role'
+        'party_size', 'lane', 'lane_role', 'hero_variant',
+        'gold_per_min', 'xp_per_min', 'last_hits', 'denies', 
+        'hero_damage', 'tower_damage', 'hero_healing'
       ]
     };
 
@@ -359,6 +382,13 @@ app.get('/api/players/:id/matches', async (req, res) => {
            if (sPlayer) {
              m.stratz_lane = sPlayer.lane;
              m.stratz_role = sPlayer.role;
+             if (m.gold_per_min == null && sPlayer.goldPerMinute != null) m.gold_per_min = sPlayer.goldPerMinute;
+             if (m.xp_per_min == null && sPlayer.experiencePerMinute != null) m.xp_per_min = sPlayer.experiencePerMinute;
+             if (m.last_hits == null && sPlayer.numLastHits != null) m.last_hits = sPlayer.numLastHits;
+             if (m.denies == null && sPlayer.numDenies != null) m.denies = sPlayer.numDenies;
+             if (m.hero_damage == null && sPlayer.heroDamage != null) m.hero_damage = sPlayer.heroDamage;
+             if (m.tower_damage == null && sPlayer.towerDamage != null) m.tower_damage = sPlayer.towerDamage;
+             if (m.hero_healing == null && sPlayer.heroHealing != null) m.hero_healing = sPlayer.heroHealing;
            }
         }
         return m;
@@ -368,7 +398,14 @@ app.get('/api/players/:id/matches', async (req, res) => {
 
     // Fallback: If OpenDota matches is empty or 522'd, transform Stratz matches
     if (Array.isArray(stratzMatches) && stratzMatches.length > 0) {
-      const mappedStratzMatches = stratzMatches.map((sm: any) => {
+      const filteredStratz = hero_id 
+        ? stratzMatches.filter((sm: any) => {
+            const p = sm.players?.find((pl: any) => pl.steamAccountId === parseInt(id));
+            return (p?.heroId || p?.hero?.id) === parseInt(hero_id as string);
+          })
+        : stratzMatches;
+
+      const mappedStratzMatches = filteredStratz.map((sm: any) => {
         const player = sm.players?.find((p: any) => p.steamAccountId === parseInt(id));
         const isRadiant = player?.isRadiant ?? false;
         return {
@@ -384,6 +421,13 @@ app.get('/api/players/:id/matches', async (req, res) => {
           kills: player?.kills || 0,
           deaths: player?.deaths || 0,
           assists: player?.assists || 0,
+          gold_per_min: player?.goldPerMinute || 0,
+          xp_per_min: player?.experiencePerMinute || 0,
+          last_hits: player?.numLastHits || 0,
+          denies: player?.numDenies || 0,
+          hero_damage: player?.heroDamage || 0,
+          tower_damage: player?.towerDamage || 0,
+          hero_healing: player?.heroHealing || 0,
           skill: null,
           average_rank: null,
           leaver_status: 0,
@@ -416,7 +460,11 @@ app.get('/api/players/:id/heroes', async (req, res) => {
 app.get('/api/players/:id/wl', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, undefined, null);
+    const { hero_id } = req.query;
+    const params: any = {};
+    if (hero_id) params.hero_id = hero_id;
+
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, Object.keys(params).length > 0 ? params : undefined, null);
     if (data && typeof data === 'object' && ('win' in data || 'lose' in data)) {
       if (data.win > 0 || data.lose > 0) {
         return res.json(data);
@@ -431,6 +479,9 @@ app.get('/api/players/:id/wl', async (req, res) => {
       for (const sm of stratzMatches) {
         const player = sm.players?.find((p: any) => p.steamAccountId === parseInt(id));
         if (player) {
+          if (hero_id && (player.heroId || player.hero?.id) !== parseInt(hero_id as string)) {
+            continue;
+          }
           if (player.isVictory) win++;
           else lose++;
         }
@@ -459,7 +510,11 @@ app.get('/api/players/:id/rankings', async (req, res) => {
 app.get('/api/players/:id/totals', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, undefined, []);
+    const { hero_id } = req.query;
+    const params: any = {};
+    if (hero_id) params.hero_id = hero_id;
+
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, Object.keys(params).length > 0 ? params : undefined, []);
     res.json(data);
   } catch (error) {
     res.json([]);

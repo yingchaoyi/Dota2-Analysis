@@ -554,22 +554,38 @@ export default function DashboardPage() {
 
             {/* Top Heroes Bar */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">常用英雄 TOP 6</h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">常用英雄 TOP 6</h3>
+                <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                 {topHeroes.map((h: any) => {
                   const hero = heroes[h.id];
                   const winRate = ((h.wins / h.count) * 100).toFixed(1);
                   return (
-                    <motion.div whileHover={{ y: -2 }} key={h.id} className="text-center group cursor-pointer">
-                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-100 mb-3 group-hover:border-slate-300 transition-colors shadow-inner">
+                    <motion.div 
+                      whileHover={{ y: -3, scale: 1.02 }} 
+                      whileTap={{ scale: 0.98 }}
+                      key={h.id} 
+                      onClick={() => navigate(`/player/${selectedFriend.id}/hero/${h.id}`)}
+                      className="text-center group cursor-pointer relative"
+                    >
+                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-200 mb-3 group-hover:border-slate-400 group-hover:shadow-md transition-all shadow-inner relative">
                         <img 
                           src={getHeroImageUrl(hero?.img || hero?.name)} 
                           alt={hero?.localized_name}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-all"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
+                        <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <span className="text-[9px] font-bold text-white bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
+                            查看战绩
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-xs font-bold text-slate-700 truncate">{hero?.localized_name}</p>
+                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
+                        {hero?.localized_name}
+                      </p>
                       <div className="flex items-center justify-center gap-2 mt-1">
                         <span className="text-[10px] text-slate-400 font-medium">{h.count}G</span>
                         <span className={cn(
@@ -585,21 +601,37 @@ export default function DashboardPage() {
 
             {/* Highest MMR Hero Top 6 */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-6">Highest MMR Hero TOP 6</h3>
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Highest MMR Hero TOP 6</h3>
+                <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
+              </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
                 {[...rankings].sort((a, b) => b.score - a.score).slice(0, 6).map((r: any) => {
                   const hero = heroes[r.hero_id];
                   return (
-                    <motion.div whileHover={{ y: -2 }} key={r.hero_id} className="text-center group cursor-pointer">
-                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-100 mb-3 group-hover:border-slate-300 transition-colors shadow-inner">
+                    <motion.div 
+                      whileHover={{ y: -3, scale: 1.02 }} 
+                      whileTap={{ scale: 0.98 }}
+                      key={r.hero_id} 
+                      onClick={() => navigate(`/player/${selectedFriend.id}/hero/${r.hero_id}`)}
+                      className="text-center group cursor-pointer relative"
+                    >
+                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-200 mb-3 group-hover:border-slate-400 group-hover:shadow-md transition-all shadow-inner relative">
                         <img 
                           src={getHeroImageUrl(hero?.img || hero?.name)} 
                           alt={hero?.localized_name}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-all"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
+                        <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <span className="text-[9px] font-bold text-white bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
+                            查看战绩
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-xs font-bold text-slate-700 truncate">{hero?.localized_name}</p>
+                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
+                        {hero?.localized_name}
+                      </p>
                       <div className="flex items-center justify-center gap-2 mt-1">
                         <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">{Math.floor(r.score)} MMR</span>
                       </div>

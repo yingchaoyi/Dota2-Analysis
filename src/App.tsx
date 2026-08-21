@@ -11,6 +11,7 @@ import HeroStatsPage from './pages/HeroStatsPage';
 import DashboardPage from './pages/DashboardPage';
 import MatchDetailPage from './pages/MatchDetailPage';
 import WardAnalysisPage from './pages/WardAnalysisPage';
+import PlayerHeroDetailPage from './pages/PlayerHeroDetailPage';
 
 function Navbar() {
   const location = useLocation();
@@ -52,6 +53,7 @@ export default function App() {
         <Navbar />
         <main className="pt-16 flex-grow">
           <Routes>
+            <Route path="/player/:playerId/hero/:heroId" element={<PlayerHeroDetailPage />} />
             <Route path="/:playerId?" element={<DashboardPage />} />
             <Route path="/heroes" element={<HeroStatsPage />} />
             <Route path="/match/:id" element={<MatchDetailPage />} />

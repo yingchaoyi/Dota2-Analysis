@@ -59,6 +59,14 @@ export interface Match {
   lane_role: number | null;
   stratz_lane?: string | null;
   stratz_role?: string | null;
+  hero_variant?: number | null;
+  gold_per_min?: number;
+  xp_per_min?: number;
+  last_hits?: number;
+  denies?: number;
+  hero_damage?: number;
+  tower_damage?: number;
+  hero_healing?: number;
 }
 
 export interface WL {
