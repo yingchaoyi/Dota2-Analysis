@@ -136,6 +136,7 @@ const FRIENDS = [
   { id: '173946017', name: '鲍老师' },
   { id: '179574321', name: '猫猫头' },
   { id: '772672869', name: '垚子' },
+  { id: '179647724', name: '牛男' },
 ];
 
 async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
