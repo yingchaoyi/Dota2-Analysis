@@ -524,6 +524,273 @@ app.get('/api/players/:id/totals', async (req, res) => {
   }
 });
 
+// Get Peers (Teammate Synergy) for a player, correlated with registered squad friends
+app.get('/api/players/:id/peers', async (req, res) => {
+  const { id } = req.params;
+  const cacheKey = `player_peers_${id}`;
+  const cached = getCache(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
+  try {
+    const rawPeers = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/peers`, undefined, []);
+    
+    // Map of account_id -> peer info
+    const peerMap = new Map<string, any>();
+    if (Array.isArray(rawPeers)) {
+      rawPeers.forEach(p => {
+        if (p && p.account_id) {
+          peerMap.set(String(p.account_id), p);
+        }
+      });
+    }
+
+    const currentFriend = FRIENDS.find(f => f.id === id);
+    const targetFriends = FRIENDS.filter(f => f.id !== id);
+
+    // Identify friends that are missing in OpenDota's /peers or have 0 games reported by /peers
+    // and verify their actual win/loss records via the exact /wl endpoint
+    const missingFriends = targetFriends.filter(f => {
+      const p = peerMap.get(f.id);
+      return !p || !p.with_games;
+    });
+
+    if (missingFriends.length > 0) {
+      await Promise.all(
+        missingFriends.map(async (friend) => {
+          try {
+            const [wlData, matchesData, profileData] = await Promise.all([
+              fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, { included_account_id: friend.id }, { win: 0, lose: 0 }),
+              fetchOpenDota(`${OPENDOTA_API}/players/${id}/matches`, { included_account_id: friend.id, limit: 1 }, []),
+              fetchOpenDota(`${OPENDOTA_API}/players/${friend.id}`, undefined, {})
+            ]);
+
+            const win = wlData?.win || 0;
+            const lose = wlData?.lose || 0;
+            const with_games = win + lose;
+
+            if (with_games > 0) {
+              const existing = peerMap.get(friend.id) || {};
+              peerMap.set(friend.id, {
+                ...existing,
+                account_id: parseInt(friend.id),
+                personaname: profileData?.profile?.personaname || existing.personaname || friend.name,
+                avatar: profileData?.profile?.avatar || existing.avatar || null,
+                avatarfull: profileData?.profile?.avatarfull || existing.avatarfull || null,
+                with_games,
+                with_win: win,
+                last_played: matchesData?.[0]?.start_time || existing.last_played || null,
+              });
+            }
+          } catch (e) {
+            // Ignore single friend fallback failure
+          }
+        })
+      );
+    }
+
+    // Build complete squad synergy list for all other registered friends
+    const squadSynergy = targetFriends.map(friend => {
+      const peer = peerMap.get(friend.id);
+      const with_games = peer?.with_games || 0;
+      const with_win = peer?.with_win || 0;
+      const with_loss = with_games - with_win;
+      const win_rate = with_games > 0 ? ((with_win / with_games) * 100) : 0;
+      const against_games = peer?.against_games || 0;
+      const against_win = peer?.against_win || 0;
+
+      return {
+        id: friend.id,
+        name: friend.name,
+        personaname: peer?.personaname || friend.name,
+        avatar: peer?.avatar || null,
+        avatarfull: peer?.avatarfull || null,
+        last_played: peer?.last_played || null,
+        with_games,
+        with_win,
+        with_loss,
+        win_rate: parseFloat(win_rate.toFixed(1)),
+        against_games,
+        against_win,
+        has_data: with_games > 0,
+      };
+    });
+
+    // Also include top non-squad frequent teammates if any
+    const externalPeers = Array.isArray(rawPeers)
+      ? rawPeers
+          .filter(p => !FRIENDS.some(f => f.id === String(p.account_id)) && p.with_games >= 3)
+          .slice(0, 10)
+          .map(p => ({
+            id: String(p.account_id),
+            name: p.personaname || `Player ${p.account_id}`,
+            personaname: p.personaname || `Player ${p.account_id}`,
+            avatar: p.avatar,
+            avatarfull: p.avatarfull,
+            last_played: p.last_played,
+            with_games: p.with_games,
+            with_win: p.with_win,
+            with_loss: p.with_games - p.with_win,
+            win_rate: p.with_games > 0 ? parseFloat(((p.with_win / p.with_games) * 100).toFixed(1)) : 0,
+            against_games: p.against_games || 0,
+            against_win: p.against_win || 0,
+            is_external: true,
+            has_data: true,
+          }))
+      : [];
+
+    const result = {
+      player: currentFriend || { id, name: id },
+      squadSynergy,
+      externalPeers,
+    };
+
+    setCache(cacheKey, result, 5 * 60 * 1000); // 5 minutes cache
+    res.json(result);
+  } catch (error) {
+    console.error('Error fetching peers:', error);
+    res.json({
+      player: { id: req.params.id, name: req.params.id },
+      squadSynergy: FRIENDS.filter(f => f.id !== req.params.id).map(f => ({
+        id: f.id,
+        name: f.name,
+        personaname: f.name,
+        avatar: null,
+        avatarfull: null,
+        last_played: null,
+        with_games: 0,
+        with_win: 0,
+        with_loss: 0,
+        win_rate: 0,
+        against_games: 0,
+        against_win: 0,
+        has_data: false,
+      })),
+      externalPeers: [],
+    });
+  }
+});
+
+// Custom Duo Synergy & Matches Query between any two players
+app.get('/api/synergy/duo', async (req, res) => {
+  try {
+    const { player1, player2 } = req.query;
+    if (!player1 || !player2 || player1 === player2) {
+      return res.status(400).json({ error: 'Please specify two different players' });
+    }
+
+    const p1Id = String(player1);
+    const p2Id = String(player2);
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '30'), 10) || 30, 1), 100);
+    const offset = Math.max(parseInt(String(req.query.offset || '0'), 10) || 0, 0);
+
+    const f1 = FRIENDS.find(f => f.id === p1Id) || { id: p1Id, name: `Player ${p1Id}` };
+    const f2 = FRIENDS.find(f => f.id === p2Id) || { id: p2Id, name: `Player ${p2Id}` };
+
+    const [wlData, matchesData, p2MatchesData] = await Promise.all([
+      fetchOpenDota(`${OPENDOTA_API}/players/${p1Id}/wl`, { included_account_id: p2Id }, { win: 0, lose: 0 }),
+      fetchOpenDota(`${OPENDOTA_API}/players/${p1Id}/matches`, { 
+        included_account_id: p2Id, 
+        limit,
+        offset,
+        project: [
+          'match_id', 'player_slot', 'radiant_win', 'duration', 'game_mode',
+          'lobby_type', 'hero_id', 'start_time', 'kills', 'deaths', 'assists',
+          'heroes'
+        ]
+      }, []),
+      fetchOpenDota(`${OPENDOTA_API}/players/${p2Id}/matches`, {
+        included_account_id: p1Id,
+        limit,
+        offset,
+        project: [
+          'match_id', 'player_slot', 'hero_id', 'kills', 'deaths', 'assists'
+        ]
+      }, []),
+    ]);
+
+    const win = wlData?.win || 0;
+    const lose = wlData?.lose || 0;
+    const games = win + lose || (Array.isArray(matchesData) ? matchesData.length : 0);
+    const winRate = games > 0 ? parseFloat(((win / games) * 100).toFixed(1)) : 0;
+
+    // Create a lookup for Player 2's specific stats per match
+    const p2StatsMap = new Map<number, { hero_id: number; kills: number; deaths: number; assists: number }>();
+    if (Array.isArray(p2MatchesData)) {
+      for (const m2 of p2MatchesData) {
+        if (m2 && m2.match_id) {
+          p2StatsMap.set(m2.match_id, {
+            hero_id: m2.hero_id,
+            kills: m2.kills,
+            deaths: m2.deaths,
+            assists: m2.assists,
+          });
+        }
+      }
+    }
+
+    // Process matches to extract partner's hero and KDA
+    const parsedMatches = Array.isArray(matchesData) ? matchesData.map(m => {
+      const isRadiant = m.player_slot < 128;
+      const isWin = isRadiant ? m.radiant_win : !m.radiant_win;
+      
+      const p2MatchStat = p2StatsMap.get(m.match_id);
+
+      let p2HeroId = p2MatchStat ? p2MatchStat.hero_id : null;
+      let p2Kills = p2MatchStat !== undefined && p2MatchStat.kills !== undefined ? p2MatchStat.kills : null;
+      let p2Deaths = p2MatchStat !== undefined && p2MatchStat.deaths !== undefined ? p2MatchStat.deaths : null;
+      let p2Assists = p2MatchStat !== undefined && p2MatchStat.assists !== undefined ? p2MatchStat.assists : null;
+
+      if (!p2HeroId && m.heroes && typeof m.heroes === 'object') {
+        // Look up partner slot in heroes map
+        for (const [slotKey, heroObj] of Object.entries(m.heroes)) {
+          const obj = heroObj as any;
+          if (obj && String(obj.account_id) === p2Id) {
+            p2HeroId = obj.hero_id;
+            break;
+          }
+        }
+      }
+
+      return {
+        match_id: m.match_id,
+        player_slot: m.player_slot,
+        radiant_win: m.radiant_win,
+        is_win: isWin,
+        duration: m.duration,
+        game_mode: m.game_mode,
+        lobby_type: m.lobby_type,
+        start_time: m.start_time,
+        p1_hero_id: m.hero_id,
+        p1_kills: m.kills,
+        p1_deaths: m.deaths,
+        p1_assists: m.assists,
+        p2_hero_id: p2HeroId,
+        p2_kills: p2Kills,
+        p2_deaths: p2Deaths,
+        p2_assists: p2Assists,
+      };
+    }) : [];
+
+    res.json({
+      player1: f1,
+      player2: f2,
+      games,
+      win,
+      lose,
+      winRate,
+      limit,
+      offset,
+      hasMore: (offset + parsedMatches.length) < games,
+      matches: parsedMatches,
+    });
+  } catch (error) {
+    console.error('Error fetching duo synergy:', error);
+    res.status(500).json({ error: 'Failed to fetch duo synergy' });
+  }
+});
+
 app.get('/api/players/:id/wardmap', async (req, res) => {
   try {
     const { id } = req.params;
@@ -545,6 +812,23 @@ app.get('/api/matches/:id', async (req, res) => {
 });
 
 // Constants for heroes and items (proxied from GitHub/OpenDota and cached)
+app.get('/api/heroes', async (req, res) => {
+  const cacheKey = 'constants_heroes';
+  const cached = getCache(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+  try {
+    const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/heroes.json`;
+    const response = await axios.get(fallbackUrl, { timeout: 6000 });
+    if (response.data) {
+      setCache(cacheKey, response.data, 24 * 60 * 60 * 1000);
+      return res.json(response.data);
+    }
+  } catch (err) {}
+  res.json({});
+});
+
 app.get('/api/constants/:type', async (req, res) => {
   const { type } = req.params;
   const cacheKey = `constants_${type}`;

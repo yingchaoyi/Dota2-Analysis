@@ -110,3 +110,52 @@ export interface PlayerDetail {
   hero_damage: number;
   hero_healing: number;
 }
+
+export interface SquadPeer {
+  id: string;
+  name: string;
+  personaname: string;
+  avatar: string | null;
+  avatarfull: string | null;
+  last_played: number | null;
+  with_games: number;
+  with_win: number;
+  with_loss: number;
+  win_rate: number;
+  against_games: number;
+  against_win: number;
+  has_data: boolean;
+  is_external?: boolean;
+}
+
+export interface DuoMatch {
+  match_id: number;
+  player_slot: number;
+  radiant_win: boolean;
+  is_win: boolean;
+  duration: number;
+  game_mode: number;
+  lobby_type: number;
+  start_time: number;
+  p1_hero_id: number;
+  p1_kills: number;
+  p1_deaths: number;
+  p1_assists: number;
+  p2_hero_id: number | null;
+  p2_kills?: number | null;
+  p2_deaths?: number | null;
+  p2_assists?: number | null;
+}
+
+export interface DuoSynergyData {
+  player1: Friend;
+  player2: Friend;
+  games: number;
+  win: number;
+  lose: number;
+  winRate: number;
+  limit?: number;
+  offset?: number;
+  hasMore?: boolean;
+  matches: DuoMatch[];
+}

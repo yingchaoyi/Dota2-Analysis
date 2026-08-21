@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { DOTA_HEROES_DICT, getHeroInfo } from './dota-heroes-zh';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -29,25 +30,55 @@ export function getRankName(rankOrSkill: number | null) {
   return DOTA_RANKS[tier as keyof typeof DOTA_RANKS] || 'Unknown';
 }
 
-export function getHeroImageUrl(heroNameOrImg: string | undefined) {
-  if (!heroNameOrImg) return '';
+export function getHeroImageUrl(heroIdOrNameOrImg: string | number | undefined | null) {
+  if (heroIdOrNameOrImg === undefined || heroIdOrNameOrImg === null || heroIdOrNameOrImg === '') return '';
+
+  const str = String(heroIdOrNameOrImg);
+
+  // If numeric ID (e.g. 14, "14")
+  if (!isNaN(Number(str)) && !str.startsWith('/') && !str.startsWith('http')) {
+    const info = DOTA_HEROES_DICT[Number(str)];
+    if (info) {
+      return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${info.shortName}.png`;
+    }
+  }
 
   // If full URL with http:// or https://
-  if (heroNameOrImg.startsWith('http://') || heroNameOrImg.startsWith('https://')) {
-    return heroNameOrImg.replace('http://', 'https://');
+  if (str.startsWith('http://') || str.startsWith('https://')) {
+    return str.replace('http://', 'https://');
   }
 
   // If absolute path like /apps/dota2/images/...
-  if (heroNameOrImg.startsWith('/')) {
-    return `https://cdn.cloudflare.steamstatic.com${heroNameOrImg}`;
+  if (str.startsWith('/')) {
+    return `https://cdn.cloudflare.steamstatic.com${str}`;
   }
 
-  const cleanName = heroNameOrImg
+  const cleanName = str
     .replace('npc_dota_hero_', '')
     .toLowerCase()
     .trim();
 
   return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${cleanName}.png`;
+}
+
+export function getHeroChineseName(heroIdOrName: number | string | undefined | null, fallback?: string): string {
+  const info = getHeroInfo(heroIdOrName);
+  if (info) return info.zhName;
+  return fallback || (heroIdOrName ? `Hero ${heroIdOrName}` : '未知英雄');
+}
+
+export function getHeroDisplayName(
+  heroId: number | string | undefined | null, 
+  heroObj?: { localized_name?: string; name?: string } | null
+): string {
+  const info = getHeroInfo(heroId || heroObj?.name);
+  if (info) {
+    return `${info.zhName} (${info.enName})`;
+  }
+  if (heroObj?.localized_name) {
+    return heroObj.localized_name;
+  }
+  return heroId ? `Hero ${heroId}` : '未知英雄';
 }
 
 export function getItemImageUrl(itemImg: string | undefined) {

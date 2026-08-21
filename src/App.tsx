@@ -4,7 +4,7 @@
  */
 
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, BarChart2, Search } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart2, Search, Flame } from 'lucide-react';
 import { cn } from './lib/dota-utils';
 import { motion, AnimatePresence } from 'motion/react';
 import HeroStatsPage from './pages/HeroStatsPage';
@@ -12,6 +12,7 @@ import DashboardPage from './pages/DashboardPage';
 import MatchDetailPage from './pages/MatchDetailPage';
 import WardAnalysisPage from './pages/WardAnalysisPage';
 import PlayerHeroDetailPage from './pages/PlayerHeroDetailPage';
+import SynergyLeaderboardPage from './pages/SynergyLeaderboardPage';
 
 function Navbar() {
   const location = useLocation();
@@ -19,6 +20,7 @@ function Navbar() {
   const navItems = [
     { name: '仪表盘', path: '/', icon: LayoutDashboard },
     { name: '英雄数据', path: '/heroes', icon: BarChart2 },
+    { name: '开黑红黑榜', path: '/synergy', icon: Flame },
   ];
 
   return (
@@ -54,10 +56,11 @@ export default function App() {
         <main className="pt-16 flex-grow">
           <Routes>
             <Route path="/player/:playerId/hero/:heroId" element={<PlayerHeroDetailPage />} />
-            <Route path="/:playerId?" element={<DashboardPage />} />
+            <Route path="/synergy" element={<SynergyLeaderboardPage />} />
             <Route path="/heroes" element={<HeroStatsPage />} />
             <Route path="/match/:id" element={<MatchDetailPage />} />
             <Route path="/ward-analysis/:id" element={<WardAnalysisPage />} />
+            <Route path="/:playerId?" element={<DashboardPage />} />
           </Routes>
         </main>
       </div>
