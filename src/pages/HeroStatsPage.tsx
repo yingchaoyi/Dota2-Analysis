@@ -120,7 +120,7 @@ export default function HeroStatsPage() {
           >
             <div className="h-20 bg-slate-100 relative">
               <img 
-                src={getHeroImageUrl(hero.name)} 
+                src={getHeroImageUrl(hero.img || hero.name)} 
                 alt={hero.localized_name} 
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-opacity"

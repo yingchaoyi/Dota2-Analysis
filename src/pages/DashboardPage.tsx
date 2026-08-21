@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Friend, Match, WL } from '../types';
 import { cn, formatDuration, formatTimeAgo, getRankName, getHeroImageUrl } from '../lib/dota-utils';
@@ -9,7 +9,8 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Trophy, User, History, PieChart as PieChartIcon, 
-  ChevronRight, Filter, TrendingUp, TrendingDown, BarChart2, X, Eye
+  ChevronRight, Filter, TrendingUp, TrendingDown, BarChart2, X, Eye,
+  Lock, ShieldAlert, RefreshCw, ExternalLink, HelpCircle, ArrowRight
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -29,6 +30,8 @@ export default function DashboardPage() {
   const [heroes, setHeroes] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [trendRange, setTrendRange] = useState(25);
+  const [dismissPrivateAlert, setDismissPrivateAlert] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Pagination
   const [page, setPage] = useState(0);
@@ -87,67 +90,64 @@ export default function DashboardPage() {
     }
   }, [playerId, friends, selectedFriend]);
 
-  useEffect(() => {
+  const fetchPlayerData = useCallback(async () => {
     if (!selectedFriend) return;
-    let isMounted = true;
+    setLoading(true);
+    setIsRefreshing(true);
+    // Clear previous player's data immediately to avoid showing stale info
+    setMatches([]);
+    setWl({ win: 0, lose: 0 });
+    setPlayerInfo(null);
+    setApm(null);
+    setLaneEfficiency(null);
+    setRankings([]);
 
-    async function fetchPlayerData() {
-      setLoading(true);
-      // Clear previous player's data immediately to avoid showing stale info
-      setMatches([]);
-      setWl({ win: 0, lose: 0 });
-      setPlayerInfo(null);
-      setApm(null);
-      setLaneEfficiency(null);
-      setRankings([]);
-      setLimit(100);
-
-      try {
-        const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes] = await Promise.all([
-          axios.get(`/api/players/${selectedFriend?.id}/matches`, { params: { limit } }),
-          axios.get(`/api/players/${selectedFriend?.id}/wl`),
-          axios.get(`/api/players/${selectedFriend?.id}`),
-          axios.get(`/api/players/${selectedFriend?.id}/rankings`),
-          axios.get(`/api/players/${selectedFriend?.id}/totals`),
-        ]);
-        
-        if (isMounted) {
-          setMatches(matchesRes.data);
-          setWl(wlRes.data);
-          setPlayerInfo(playerInfoRes.data);
-          
-          const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
-          if (apmData && apmData.n > 0) {
-            setApm(Math.round(apmData.sum / apmData.n));
-          } else {
-            setApm(null);
-          }
-
-          const laneData = (totalsRes.data || []).find((t: any) => t.field === 'lane_efficiency_pct');
-          if (laneData && laneData.n > 0) {
-            setLaneEfficiency(Math.round(laneData.sum / laneData.n));
-          } else {
-            setLaneEfficiency(null);
-          }
-
-          setRankings(rankingsRes.data || []);
-        }
-      } catch (err) {
-        if (isMounted) {
-          console.error(err);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+    try {
+      const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes] = await Promise.all([
+        axios.get(`/api/players/${selectedFriend.id}/matches`, { params: { limit } }),
+        axios.get(`/api/players/${selectedFriend.id}/wl`),
+        axios.get(`/api/players/${selectedFriend.id}`),
+        axios.get(`/api/players/${selectedFriend.id}/rankings`),
+        axios.get(`/api/players/${selectedFriend.id}/totals`),
+      ]);
+      
+      setMatches(matchesRes.data || []);
+      setWl(wlRes.data || { win: 0, lose: 0 });
+      setPlayerInfo(playerInfoRes.data);
+      
+      const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
+      if (apmData && apmData.n > 0) {
+        setApm(Math.round(apmData.sum / apmData.n));
+      } else {
+        setApm(null);
       }
-    }
-    fetchPlayerData();
 
-    return () => {
-      isMounted = false;
-    };
+      const laneData = (totalsRes.data || []).find((t: any) => t.field === 'lane_efficiency_pct');
+      if (laneData && laneData.n > 0) {
+        setLaneEfficiency(Math.round(laneData.sum / laneData.n));
+      } else {
+        setLaneEfficiency(null);
+      }
+
+      setRankings(rankingsRes.data || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
+    }
   }, [selectedFriend, limit]);
+
+  useEffect(() => {
+    setDismissPrivateAlert(false);
+    fetchPlayerData();
+  }, [fetchPlayerData]);
+
+  const isPrivateProfile = useMemo(() => {
+    if (loading || !selectedFriend) return false;
+    const totalWL = (wl.win || 0) + (wl.lose || 0);
+    return matches.length === 0 && totalWL === 0;
+  }, [loading, selectedFriend, matches.length, wl]);
 
   const lifetimeWinRate = useMemo(() => {
     const wins = wl.win || 0;
@@ -362,8 +362,37 @@ export default function DashboardPage() {
           </div>
         )}
         {selectedFriend && (
-          <div className="max-w-6xl mx-auto space-y-8">
-            {/* Header / Summary */}
+          <>
+            {/* Banner when user temporarily dismissed the popup */}
+            {isPrivateProfile && dismissPrivateAlert && (
+              <motion.div 
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="max-w-6xl mx-auto mb-6 bg-amber-50 border border-amber-200/80 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-900 shadow-sm"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldAlert size={18} className="text-amber-600 flex-shrink-0" />
+                  <div>
+                    <span className="font-bold text-amber-950">玩家资料未公开提示：</span>
+                    <span className="text-amber-800">
+                      「{selectedFriend.name}」的比赛记录未对外部公开或处于隐私状态，当前展示为空白视图。
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setDismissPrivateAlert(false)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium text-[11px] transition-colors whitespace-nowrap shadow-sm"
+                >
+                  查看开启教程
+                </button>
+              </motion.div>
+            )}
+
+            <div className={cn(
+              "max-w-6xl mx-auto space-y-8 transition-all duration-300",
+              isPrivateProfile && !dismissPrivateAlert && "filter blur-md opacity-25 pointer-events-none select-none"
+            )}>
+              {/* Header / Summary */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200">
               <div>
                 <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest block mb-2 underline decoration-slate-200 underline-offset-4">玩家档案</span>
@@ -534,7 +563,7 @@ export default function DashboardPage() {
                     <motion.div whileHover={{ y: -2 }} key={h.id} className="text-center group cursor-pointer">
                       <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-100 mb-3 group-hover:border-slate-300 transition-colors shadow-inner">
                         <img 
-                          src={getHeroImageUrl(hero?.name)} 
+                          src={getHeroImageUrl(hero?.img || hero?.name)} 
                           alt={hero?.localized_name}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-all"
@@ -564,7 +593,7 @@ export default function DashboardPage() {
                     <motion.div whileHover={{ y: -2 }} key={r.hero_id} className="text-center group cursor-pointer">
                       <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-100 mb-3 group-hover:border-slate-300 transition-colors shadow-inner">
                         <img 
-                          src={getHeroImageUrl(hero?.name)} 
+                          src={getHeroImageUrl(hero?.img || hero?.name)} 
                           alt={hero?.localized_name}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-all"
@@ -679,7 +708,8 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-6 bg-slate-100 rounded overflow-hidden relative border border-slate-200">
                                 <img 
-                                  src={getHeroImageUrl(hero?.name)} 
+                                  src={getHeroImageUrl(hero?.img || hero?.name)} 
+                                  alt={hero?.localized_name}
                                   referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                 />
@@ -760,6 +790,128 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
+
+          {/* Private Profile Modal Overlay */}
+          <AnimatePresence>
+              {isPrivateProfile && !dismissPrivateAlert && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.94, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.94, y: 20 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl max-w-lg w-full p-6 sm:p-7 text-slate-800 relative overflow-hidden"
+                  >
+                    {/* Top Accent bar */}
+                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-500" />
+
+                    {/* Header with Lock Icon */}
+                    <div className="flex items-start gap-4 mb-4">
+                      <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <Lock size={24} className="stroke-[2.2]" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h2 className="text-xl font-bold text-slate-900 tracking-tight">该玩家比赛数据未公开</h2>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100/80 text-amber-800 border border-amber-200">
+                            Steam 隐私保护
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1">
+                          玩家 <span className="font-semibold text-slate-800">{selectedFriend.name}</span> (ID: <span className="font-mono text-slate-600">{selectedFriend.id}</span>) 的对局数据目前处于非公开状态
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Reason Explanation */}
+                    <div className="text-xs text-slate-600 leading-relaxed mb-4 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                      该玩家可能尚未在 Dota 2 客户端内开启<strong className="text-slate-800">「公开比赛数据」</strong>选项，或其 Steam 个人主页隐私设置为仅好友/私密，导致 OpenDota 与 Stratz 等统计 API 无法检索到对局记录。
+                    </div>
+
+                    {/* Step-by-step Guide */}
+                    <div className="mb-5">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2.5">
+                        <HelpCircle size={14} className="text-indigo-500" />
+                        <span>如何开启数据公开？（仅需 1 分钟）</span>
+                      </div>
+                      <div className="space-y-2 text-xs text-slate-600 bg-indigo-50/40 border border-indigo-100/70 rounded-xl p-3.5">
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+                          <span>进入 Dota 2 客户端，点击左上角齿轮图标 <strong>「设置」</strong>。</span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+                          <span>切换至顶部 <strong>「选项 (OPTIONS)」</strong> 标签，点击底部的 <strong>「高级选项」</strong>。</span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+                          <span>在右侧「社交」列中勾选 <strong>「公开比赛数据 (Expose Public Match Data)」</strong>。</span>
+                        </div>
+                        <div className="flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0 mt-0.5">4</span>
+                          <span>在 Steam 客户端或网页「隐私设置」中，确保 <strong>「游戏详情」</strong> 设为 <strong>「公开」</strong>。</span>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-slate-400 mt-2 px-1">
+                        * 提示：设置保存后通常需数分钟生效，打完一局新对局可加快 API 抓取同步。
+                      </p>
+                    </div>
+
+                    {/* Quick Switch to Other Friends */}
+                    {friends.filter(f => f.id !== selectedFriend.id).length > 0 && (
+                      <div className="mb-5 pt-3.5 border-t border-slate-100">
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">快速切换其他战友：</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {friends.filter(f => f.id !== selectedFriend.id).map(f => (
+                            <button
+                              key={f.id}
+                              onClick={() => {
+                                navigate(`/${f.id}`);
+                              }}
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                            >
+                              <User size={11} className="text-slate-500" />
+                              {f.name}
+                              <ChevronRight size={11} className="text-slate-400" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3.5 border-t border-slate-100">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <a
+                          href={`https://steamcommunity.com/profiles/${BigInt(selectedFriend.id) + 76561197960265728n}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <ExternalLink size={13} className="text-slate-500" />
+                          Steam 主页
+                        </a>
+                        <button
+                          onClick={() => fetchPlayerData()}
+                          disabled={isRefreshing}
+                          className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50"
+                        >
+                          <RefreshCw size={13} className={cn(isRefreshing && "animate-spin")} />
+                          {isRefreshing ? '正在重试...' : '刷新重试'}
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => setDismissPrivateAlert(true)}
+                        className="text-xs text-slate-400 hover:text-slate-600 transition-colors underline underline-offset-4 py-1"
+                      >
+                        暂不处理，查看空白仪表盘
+                      </button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+            </AnimatePresence>
+          </>
         )}
         <Footer />
       </div>

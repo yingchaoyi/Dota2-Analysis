@@ -29,25 +29,53 @@ export function getRankName(rankOrSkill: number | null) {
   return DOTA_RANKS[tier as keyof typeof DOTA_RANKS] || 'Unknown';
 }
 
-export function getHeroImageUrl(heroName: string | undefined) {
-  if (!heroName) return '';
-  const name = heroName.replace('npc_dota_hero_', '').toLowerCase();
-  
-  if (name === 'dawnbreaker') {
-    return 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/dawnbreaker.png';
+export function getHeroImageUrl(heroNameOrImg: string | undefined) {
+  if (!heroNameOrImg) return '';
+
+  // If full URL with http:// or https://
+  if (heroNameOrImg.startsWith('http://') || heroNameOrImg.startsWith('https://')) {
+    return heroNameOrImg.replace('http://', 'https://');
   }
-  
-  return `http://cdn.dota2.com/apps/dota2/images/heroes/${name}_full.png`;
+
+  // If absolute path like /apps/dota2/images/...
+  if (heroNameOrImg.startsWith('/')) {
+    return `https://cdn.cloudflare.steamstatic.com${heroNameOrImg}`;
+  }
+
+  const cleanName = heroNameOrImg
+    .replace('npc_dota_hero_', '')
+    .toLowerCase()
+    .trim();
+
+  return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/${cleanName}.png`;
 }
 
 export function getItemImageUrl(itemImg: string | undefined) {
   if (!itemImg) return '';
-  return `http://cdn.dota2.com${itemImg}`;
+
+  if (itemImg.startsWith('http://') || itemImg.startsWith('https://')) {
+    return itemImg.replace('http://', 'https://');
+  }
+
+  if (itemImg.startsWith('/')) {
+    return `https://cdn.cloudflare.steamstatic.com${itemImg}`;
+  }
+
+  return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${itemImg}.png`;
 }
 
 export function getAbilityImageUrl(abilityImg: string | undefined) {
   if (!abilityImg) return '';
-  return `http://cdn.dota2.com${abilityImg}`;
+
+  if (abilityImg.startsWith('http://') || abilityImg.startsWith('https://')) {
+    return abilityImg.replace('http://', 'https://');
+  }
+
+  if (abilityImg.startsWith('/')) {
+    return `https://cdn.cloudflare.steamstatic.com${abilityImg}`;
+  }
+
+  return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${abilityImg}.png`;
 }
 
 export function formatDuration(seconds: number) {

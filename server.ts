@@ -15,9 +15,27 @@ const STRATZ_API = 'https://api.stratz.com/graphql';
 
 const OPENDOTA_API_KEY = process.env.OPENDOTA_API_KEY;
 const STEAM_WEB_API_KEY = process.env.STEAM_WEB_API_KEY;
+const STRATZ_API_KEY = process.env.STRATZ_API_KEY;
 
-// Create API instances
-const api = axios.create();
+// Memory cache for constants and stats
+const memoryCache = new Map<string, { data: any; expiresAt: number }>();
+
+function getCache<T>(key: string): T | null {
+  const cached = memoryCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data as T;
+  }
+  return null;
+}
+
+function setCache(key: string, data: any, ttlMs: number = 60 * 60 * 1000) {
+  memoryCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+// Create API instances with reasonable timeouts
+const api = axios.create({
+  timeout: 8000,
+});
 
 // Helper to check if a key looks like a Steam Web API key (32 hex characters)
 const isLikelySteamKey = (key: string) => /^[0-9A-F]{32}$/i.test(key.trim());
@@ -28,7 +46,6 @@ api.interceptors.request.use((config) => {
     const cleanKey = OPENDOTA_API_KEY.replace(/["']/g, '').trim();
     
     // Safety: don't send the key to OpenDota if it's actually the Steam key 
-    // or if it's explicitly the same as the steam key (unless user knows what they are doing)
     const steamKey = STEAM_WEB_API_KEY?.replace(/["']/g, '').trim();
     
     if (cleanKey !== steamKey && !isLikelySteamKey(cleanKey)) {
@@ -36,9 +53,6 @@ api.interceptors.request.use((config) => {
         ...config.params,
         api_key: cleanKey
       };
-    } else {
-      // If it looks like a steam key, we'll log it once but not send it to avoid 400 errors
-      // console.warn('OpenDota API Key looks like a Steam Key. Skipping to avoid 400 errors.');
     }
   }
   
@@ -80,8 +94,6 @@ api.interceptors.response.use(
   }
 );
 
-const STRATZ_API_KEY = process.env.STRATZ_API_KEY;
-
 // Simplified instance for Stratz
 const stratzClient = axios.create({
   baseURL: STRATZ_API,
@@ -105,6 +117,8 @@ const FRIENDS = [
   { id: '332882599', name: '社长' },
   { id: '192373602', name: '盖哥' },
   { id: '139964979', name: '小烨' },
+  { id: '151521331', name: '迷拟Q' },
+  { id: '814487126', name: '小刘' },
 ];
 
 async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
@@ -113,20 +127,24 @@ async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) 
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      if (error.response?.status === 404) {
-        // 404 is normal for players or data not yet indexed on OpenDota
+      const status = error.response?.status;
+      if (status === 404) {
         return defaultValue;
       }
-      if (error.response?.status === 500 || error.response?.status === 403) {
-        console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
+      if (status && status >= 500) {
+        console.warn(`OpenDota API Warning [${status}] for ${url} (upstream server issue)`);
         return defaultValue;
       }
-      console.warn(`OpenDota API Warning [${error.response?.status}] for ${url}: ${error.message}`);
+      if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+        console.warn(`OpenDota API Timeout for ${url}`);
+        return defaultValue;
+      }
+      console.warn(`OpenDota API Warning [${status || error.code}] for ${url}`);
       return defaultValue;
     } else {
       console.error(`Unexpected error fetching from ${url}:`, error);
     }
-    throw error;
+    return defaultValue;
   }
 }
 
@@ -182,22 +200,31 @@ async function getStratzPlayerProfile(playerId: string) {
 
 async function getStratzMatches(playerId: string) {
   if (!STRATZ_API_KEY) {
-    console.warn('STRATZ_API_KEY is missing in environment variables. Searching fallback...');
     return [];
   }
   
   const cleanKey = STRATZ_API_KEY.replace(/["']/g, '').trim();
-  console.log(`Stratz API Key loaded (length: ${cleanKey.length})`);
 
   const query = `
   query ($playerId: Long!) {
     player(steamAccountId: $playerId) {
       matches(request: { take: 100 }) {
         id
+        didRadiantWin
+        durationSeconds
+        startDateTime
+        gameMode
+        lobbyType
         players {
           steamAccountId
+          isRadiant
+          isVictory
+          kills
+          deaths
+          assists
           lane
           role
+          heroId
           hero {
             id
             name
@@ -227,17 +254,6 @@ async function getStratzMatches(playerId: string) {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status;
       console.error(`Stratz API Error [${status}]:`, error.message);
-      
-      if (status === 403) {
-        console.error('Cloudflare Challenge detected or Access Forbidden.');
-        if (error.response?.data) {
-          const dataStr = typeof error.response.data === 'string' 
-            ? error.response.data 
-            : JSON.stringify(error.response.data);
-          console.error('Response data (first 300 chars):', dataStr.substring(0, 300));
-        }
-        console.log(`Key verification: Starts with "${cleanKey.substring(0, 10)}..." Length: ${cleanKey.length}`);
-      }
     } else {
       console.error('Unexpected Stratz Error:', error);
     }
@@ -246,21 +262,28 @@ async function getStratzMatches(playerId: string) {
 }
 
 // Proxy to OpenDota to avoid CORS and potentially use API Key if available
-app.get('/api/heroStats', async (req, res) => {
-  try {
-    const data = await fetchOpenDota(`${OPENDOTA_API}/heroStats`);
-    res.json(data);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch hero stats' });
+app.get(['/api/heroStats', '/api/heroes/stats'], async (req, res) => {
+  const cached = getCache('heroStats');
+  if (cached) {
+    return res.json(cached);
   }
-});
 
-app.get('/api/heroes/stats', async (req, res) => {
   try {
-    const data = await fetchOpenDota(`${OPENDOTA_API}/heroStats`);
-    res.json(data);
+    let data = await fetchOpenDota(`${OPENDOTA_API}/heroStats`, undefined, null);
+    if (!data || !Array.isArray(data) || data.length === 0) {
+      // Fallback to GitHub dotaconstants
+      const fallbackUrl = 'https://raw.githubusercontent.com/odota/dotaconstants/master/build/hero_stats.json';
+      const fallbackRes = await axios.get(fallbackUrl, { timeout: 6000 });
+      data = Object.values(fallbackRes.data || {});
+    }
+
+    if (data && Array.isArray(data) && data.length > 0) {
+      setCache('heroStats', data, 2 * 60 * 60 * 1000); // 2 hours
+      return res.json(data);
+    }
+    res.json(data || []);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch hero stats' });
+    res.json([]);
   }
 });
 
@@ -269,7 +292,7 @@ app.get('/api/players/:id', async (req, res) => {
     const { id } = req.params;
     let data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {});
     
-    // If OpenDota has no profile for this player (404 or empty profile object)
+    // If OpenDota has no profile for this player (404, 522, or empty profile object)
     if (!data || !data.profile || Object.keys(data).length === 0) {
       // Trigger OpenDota refresh in the background so it queues player parsing
       api.post(`${OPENDOTA_API}/players/${id}/refresh`).catch(() => {});
@@ -293,7 +316,16 @@ app.get('/api/players/:id', async (req, res) => {
     }
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch player info' });
+    const friend = FRIENDS.find(f => f.id === req.params.id);
+    res.json({
+      profile: {
+        account_id: parseInt(req.params.id),
+        personaname: friend?.name || req.params.id,
+        avatarfull: '',
+        profileurl: `https://steamcommunity.com/profiles/${BigInt(req.params.id) + 76561197960265728n}`,
+      },
+      rank_tier: null
+    });
   }
 });
 
@@ -313,67 +345,124 @@ app.get('/api/players/:id/matches', async (req, res) => {
       ]
     };
 
-    const odPromise = fetchOpenDota(`${OPENDOTA_API}/players/${id}/matches`, odParams);
+    const odPromise = fetchOpenDota(`${OPENDOTA_API}/players/${id}/matches`, odParams, []);
     const stratzPromise = getStratzMatches(id);
 
     const [odMatches, stratzMatches] = await Promise.all([odPromise, stratzPromise]);
     
-    // Merge Stratz data into OpenDota matches
-    const mergedMatches = odMatches.map((m: any) => {
-      const sMatch = stratzMatches.find((sm: any) => sm.id === m.match_id);
-      if (sMatch) {
-         const sPlayer = sMatch.players?.find((p: any) => p.steamAccountId === parseInt(id));
-         if (sPlayer) {
-           m.stratz_lane = sPlayer.lane;
-           m.stratz_role = sPlayer.role;
-         }
-      }
-      return m;
-    });
+    // If OpenDota returned matches, merge Stratz data
+    if (Array.isArray(odMatches) && odMatches.length > 0) {
+      const mergedMatches = odMatches.map((m: any) => {
+        const sMatch = stratzMatches.find((sm: any) => sm.id === m.match_id);
+        if (sMatch) {
+           const sPlayer = sMatch.players?.find((p: any) => p.steamAccountId === parseInt(id));
+           if (sPlayer) {
+             m.stratz_lane = sPlayer.lane;
+             m.stratz_role = sPlayer.role;
+           }
+        }
+        return m;
+      });
+      return res.json(mergedMatches);
+    }
 
-    res.json(mergedMatches);
+    // Fallback: If OpenDota matches is empty or 522'd, transform Stratz matches
+    if (Array.isArray(stratzMatches) && stratzMatches.length > 0) {
+      const mappedStratzMatches = stratzMatches.map((sm: any) => {
+        const player = sm.players?.find((p: any) => p.steamAccountId === parseInt(id));
+        const isRadiant = player?.isRadiant ?? false;
+        return {
+          match_id: sm.id,
+          player_slot: isRadiant ? 0 : 128,
+          radiant_win: sm.didRadiantWin,
+          duration: sm.durationSeconds || 0,
+          game_mode: sm.gameMode || 22,
+          lobby_type: sm.lobbyType || 7,
+          hero_id: player?.heroId || player?.hero?.id || 0,
+          start_time: sm.startDateTime || 0,
+          version: null,
+          kills: player?.kills || 0,
+          deaths: player?.deaths || 0,
+          assists: player?.assists || 0,
+          skill: null,
+          average_rank: null,
+          leaver_status: 0,
+          party_size: null,
+          lane: null,
+          lane_role: null,
+          stratz_lane: player?.lane,
+          stratz_role: player?.role
+        };
+      });
+      return res.json(mappedStratzMatches);
+    }
+
+    res.json([]);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch player matches' });
+    res.json([]);
   }
 });
 
 app.get('/api/players/:id/heroes', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/heroes`);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/heroes`, undefined, []);
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch player hero stats' });
+    res.json([]);
   }
 });
 
 app.get('/api/players/:id/wl', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, undefined, { win: 0, lose: 0 });
-    res.json(data);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, undefined, null);
+    if (data && typeof data === 'object' && ('win' in data || 'lose' in data)) {
+      if (data.win > 0 || data.lose > 0) {
+        return res.json(data);
+      }
+    }
+    
+    // Stratz calculation fallback if OpenDota returned 0/0 or 522
+    const stratzMatches = await getStratzMatches(id);
+    if (stratzMatches && stratzMatches.length > 0) {
+      let win = 0;
+      let lose = 0;
+      for (const sm of stratzMatches) {
+        const player = sm.players?.find((p: any) => p.steamAccountId === parseInt(id));
+        if (player) {
+          if (player.isVictory) win++;
+          else lose++;
+        }
+      }
+      if (win > 0 || lose > 0) {
+        return res.json({ win, lose });
+      }
+    }
+
+    res.json(data || { win: 0, lose: 0 });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch win/loss' });
+    res.json({ win: 0, lose: 0 });
   }
 });
 
 app.get('/api/players/:id/rankings', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/rankings`);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/rankings`, undefined, []);
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch player rankings' });
+    res.json([]);
   }
 });
 
 app.get('/api/players/:id/totals', async (req, res) => {
   try {
     const { id } = req.params;
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`);
+    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, undefined, []);
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch player totals' });
+    res.json([]);
   }
 });
 
@@ -383,7 +472,7 @@ app.get('/api/players/:id/wardmap', async (req, res) => {
     const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wardmap`, undefined, { obs: {}, sen: {} });
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch wardmap' });
+    res.json({ obs: {}, sen: {} });
   }
 });
 
@@ -393,29 +482,43 @@ app.get('/api/matches/:id', async (req, res) => {
     const data = await fetchOpenDota(`${OPENDOTA_API}/matches/${id}`, undefined, {});
     res.json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch match details' });
+    res.json({});
   }
 });
 
-// Constants for heroes and items (proxied from OpenDota or fallback to static)
+// Constants for heroes and items (proxied from GitHub/OpenDota and cached)
 app.get('/api/constants/:type', async (req, res) => {
   const { type } = req.params;
-  try {
-    // Try OpenDota API first
-    const response = await api.get(`${OPENDOTA_API}/constants/${type}`);
-    res.json(response.data);
-  } catch (error) {
-    console.warn(`Failed to fetch constants for ${type} from OpenDota, trying GitHub fallback...`);
-    try {
-      // Fallback to GitHub raw content which is often more stable for constants
-      const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/${type}.json`;
-      const fallbackResponse = await axios.get(fallbackUrl);
-      res.json(fallbackResponse.data);
-    } catch (fallbackError) {
-      console.error(`Final failure fetching constants for ${type}:`, fallbackError);
-      res.status(500).json({ error: `Failed to fetch constants for ${type}` });
-    }
+  const cacheKey = `constants_${type}`;
+  const cached = getCache(cacheKey);
+  if (cached) {
+    return res.json(cached);
   }
+
+  // 1. Fetch from GitHub dotaconstants CDN/Raw directly (fast & highly reliable)
+  try {
+    const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/${type}.json`;
+    const response = await axios.get(fallbackUrl, { timeout: 6000 });
+    if (response.data) {
+      setCache(cacheKey, response.data, 24 * 60 * 60 * 1000); // 24 hours
+      return res.json(response.data);
+    }
+  } catch (gitErr) {
+    // Try OpenDota as secondary fallback
+  }
+
+  // 2. Try OpenDota API
+  try {
+    const response = await api.get(`${OPENDOTA_API}/constants/${type}`);
+    if (response.data) {
+      setCache(cacheKey, response.data, 24 * 60 * 60 * 1000);
+      return res.json(response.data);
+    }
+  } catch (odErr) {
+    // Neither succeeded
+  }
+
+  res.json({});
 });
 
 async function startServer() {

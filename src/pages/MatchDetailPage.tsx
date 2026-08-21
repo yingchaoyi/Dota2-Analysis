@@ -13,6 +13,7 @@ export default function MatchDetailPage() {
   const [heroes, setHeroes] = useState<any>({});
   const [items, setItems] = useState<any>({});
   const [abilities, setAbilities] = useState<any>({});
+  const [abilityIds, setAbilityIds] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -25,12 +26,41 @@ export default function MatchDetailPage() {
   }, [items]);
 
   const abilitiesById = useMemo(() => {
-    const map: any = {};
-    Object.values(abilities).forEach((ability: any) => {
-      map[ability.id] = ability;
+    const map: Record<string | number, any> = {};
+    if (!abilityIds || !abilities) return map;
+
+    Object.entries(abilityIds).forEach(([id, name]) => {
+      const abilityName = name as string;
+      const abilityDetail = abilities[abilityName];
+      const numId = Number(id);
+      
+      const isAttributeBonus = 
+        abilityName === 'special_bonus_attributes' || 
+        abilityName === 'attribute_bonus' || 
+        abilityName === 'invoker_attribute_bonus' ||
+        numId === 730 || 
+        numId === 5002 || 
+        numId === 5690;
+
+      const isTalent = !isAttributeBonus && (
+        abilityName.startsWith('special_bonus_') || 
+        abilityName.startsWith('talent_') ||
+        abilityName.includes('_talent_')
+      );
+      
+      map[id] = {
+        id: numId,
+        name: abilityName,
+        dname: abilityDetail?.dname || (isAttributeBonus ? '+2 全属性 (属性点)' : abilityName.replace(/_/g, ' ')),
+        img: abilityDetail?.img || `/apps/dota2/images/dota_react/abilities/${abilityName}.png`,
+        isTalent,
+        isAttributeBonus,
+        behavior: abilityDetail?.behavior,
+        desc: abilityDetail?.desc,
+      };
     });
     return map;
-  }, [abilities]);
+  }, [abilityIds, abilities]);
 
   const { radiantPlayers, direPlayers } = useMemo(() => {
     if (!match) return { radiantPlayers: [], direPlayers: [] };
@@ -46,16 +76,18 @@ export default function MatchDetailPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [matchRes, heroesRes, itemsRes, abilitiesRes] = await Promise.all([
+        const [matchRes, heroesRes, itemsRes, abilitiesRes, abilityIdsRes] = await Promise.all([
           axios.get(`/api/matches/${id}`),
           axios.get('/api/constants/heroes'),
           axios.get('/api/constants/items'),
           axios.get('/api/constants/abilities'),
+          axios.get('/api/constants/ability_ids'),
         ]);
         setMatch(matchRes.data);
         setHeroes(heroesRes.data);
         setItems(itemsRes.data);
         setAbilities(abilitiesRes.data);
+        setAbilityIds(abilityIdsRes.data);
       } catch (err) {
         console.error(err);
       } finally {
@@ -83,7 +115,8 @@ export default function MatchDetailPage() {
           <div className="flex items-center gap-3">
             <div className="w-10 h-6 bg-slate-100 rounded overflow-hidden border border-slate-200 flex-shrink-0 shadow-inner">
                <img 
-                  src={getHeroImageUrl(hero?.name)} 
+                  src={getHeroImageUrl(hero?.img || hero?.name)} 
+                  alt={hero?.localized_name}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -183,23 +216,80 @@ export default function MatchDetailPage() {
           </div>
         </td>
         <td className="px-4 py-3">
-           <div className="flex gap-0.5 flex-wrap max-w-[100px]">
-              {player.ability_upgrades_arr?.slice(0, 10).map((id, idx) => {
-                const ability = abilitiesById[id];
-                return (
-                  <div key={idx} className="w-4 h-4 bg-slate-100 rounded border border-slate-200 flex-shrink-0 overflow-hidden relative group/skill shadow-inner" title={ability?.dname}>
-                     {ability && (
-                       <img 
-                        src={getAbilityImageUrl(ability.img)} 
-                        alt={ability.dname}
-                        className="w-full h-full object-cover"
-                        referrerPolicy="no-referrer"
-                       />
-                     )}
-                  </div>
-                );
-              })}
-           </div>
+          {(() => {
+            const upgrades: number[] = player.ability_upgrades_arr || 
+              (Array.isArray((player as any).ability_upgrades) 
+                ? (player as any).ability_upgrades.map((u: any) => (typeof u === 'object' ? u.ability : u)) 
+                : []);
+
+            if (!upgrades || upgrades.length === 0) {
+              return <span className="text-[10px] text-slate-300 italic">No skill log</span>;
+            }
+
+            return (
+              <div className="flex gap-1 flex-wrap min-w-[200px] max-w-[280px]">
+                {upgrades.map((id, idx) => {
+                  const ability = abilitiesById[id];
+                  const levelNum = idx + 1;
+                  const numId = Number(id);
+                  const isAttributeBonus = ability?.isAttributeBonus || numId === 730 || numId === 5002 || numId === 5690;
+                  const isTalent = !isAttributeBonus && (ability?.isTalent || (ability?.name && ability.name.startsWith('special_bonus_')));
+                  const title = isAttributeBonus
+                    ? `Lv ${levelNum}: +2 全属性 (属性黄点)`
+                    : isTalent
+                      ? `Lv ${levelNum}: 天赋 - ${ability?.dname || `Talent #${id}`}`
+                      : `Lv ${levelNum}: ${ability?.dname || `Ability #${id}`}`;
+
+                  if (isAttributeBonus) {
+                    return (
+                      <div 
+                        key={idx} 
+                        className="w-5 h-5 bg-amber-400 text-slate-950 font-black text-xs rounded border border-amber-500 flex items-center justify-center flex-shrink-0 shadow-sm cursor-help hover:scale-110 transition-transform select-none font-mono leading-none" 
+                        title={title}
+                      >
+                        +
+                      </div>
+                    );
+                  }
+
+                  if (isTalent) {
+                    return (
+                      <div 
+                        key={idx} 
+                        className="w-5 h-5 bg-slate-900 text-amber-400 rounded-full border border-amber-400/90 flex items-center justify-center flex-shrink-0 shadow-sm cursor-help hover:scale-110 transition-transform" 
+                        title={title}
+                      >
+                        <Zap size={11} className="fill-amber-400 text-amber-400" />
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div 
+                      key={idx} 
+                      className="w-5 h-5 bg-slate-100 rounded border border-slate-200 flex-shrink-0 overflow-hidden relative shadow-inner cursor-help hover:scale-110 hover:border-slate-400 transition-all" 
+                      title={title}
+                    >
+                      {ability ? (
+                        <img 
+                          src={getAbilityImageUrl(ability.img || ability.name)} 
+                          alt={ability.dname}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            // Fallback if image fails to load
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <span className="text-[8px] font-mono flex items-center justify-center h-full text-slate-400">{levelNum}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </td>
       </tr>
     );

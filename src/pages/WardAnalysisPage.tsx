@@ -212,6 +212,13 @@ export default function WardAnalysisPage() {
              <div className="absolute inset-0">
                {showObs && renderWards(data?.obs, "bg-yellow-400", "监察守卫")}
                {showSen && renderWards(data?.sen, "bg-purple-500", "岗哨守卫")}
+               {Object.keys(data?.obs || {}).length === 0 && Object.keys(data?.sen || {}).length === 0 && (
+                 <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center text-white">
+                   <EyeOff size={36} className="text-amber-400 mb-2 opacity-80" />
+                   <p className="font-bold text-sm">暂无公开眼位数据</p>
+                   <p className="text-xs text-white/70 mt-1 max-w-xs">该玩家尚未公开比赛数据或近期无解析对局的插眼记录</p>
+                 </div>
+               )}
              </div>
           </div>
         </div>
