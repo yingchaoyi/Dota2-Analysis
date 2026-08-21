@@ -25,13 +25,15 @@ function Navbar() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 sm:px-6 z-50 shadow-xs">
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <div className="w-8 h-8 bg-slate-900 rounded-lg flex items-center justify-center font-bold text-white italic text-sm shadow-xs">D2</div>
-        <span className="font-bold text-base sm:text-lg tracking-tight text-slate-800">
-          SQUAD<span className="text-slate-400 font-light underline decoration-slate-200 underline-offset-4 ml-1 uppercase text-xs sm:text-sm">Analytics</span>
+      <Link to="/" className="flex items-center gap-2 shrink-0 group">
+        <div className="w-8 h-8 bg-slate-900 group-hover:bg-slate-800 rounded-lg flex items-center justify-center font-bold text-white italic text-sm shadow-xs transition-colors">
+          D2
+        </div>
+        <span className="hidden md:inline-block font-bold text-base tracking-tight text-slate-800">
+          SQUAD<span className="text-slate-400 font-light underline decoration-slate-200 underline-offset-4 ml-1 uppercase text-xs">Analytics</span>
         </span>
-      </div>
-      <div className="flex items-center gap-3 sm:gap-6 md:gap-8 overflow-x-auto scrollbar-none py-1">
+      </Link>
+      <div className="flex items-center gap-1 sm:gap-3 md:gap-6 shrink-0">
         {navItems.map((item) => {
           const isActive = item.path === '/' 
             ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis'))
@@ -41,14 +43,14 @@ function Navbar() {
               key={item.path}
               to={item.path}
               className={cn(
-                "flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap px-1.5 py-1 rounded-md",
+                "flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold transition-all px-2.5 sm:px-3 py-1.5 rounded-lg",
                 isActive 
-                  ? "text-slate-950 font-bold bg-slate-100/80 sm:bg-transparent" 
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "text-slate-900 bg-slate-100 shadow-2xs font-bold" 
+                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
               )}
             >
-              <item.icon size={16} className={cn("sm:w-[18px] sm:h-[18px]", isActive ? "text-slate-900" : "text-slate-400")} />
-              <span>{item.name}</span>
+              <item.icon size={15} className={cn("sm:w-[17px] sm:h-[17px] shrink-0", isActive ? "text-slate-900" : "text-slate-400")} />
+              <span className="whitespace-nowrap">{item.name}</span>
             </Link>
           );
         })}
