@@ -10,7 +10,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Trophy, User, History, PieChart as PieChartIcon, 
   ChevronRight, Filter, TrendingUp, TrendingDown, BarChart2, X, Eye,
-  Lock, ShieldAlert, RefreshCw, ExternalLink, HelpCircle, ArrowRight
+  Lock, ShieldAlert, RefreshCw, ExternalLink, HelpCircle, ArrowRight,
+  Users, ChevronDown, Check, Search
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -32,6 +33,8 @@ export default function DashboardPage() {
   const [trendRange, setTrendRange] = useState(25);
   const [dismissPrivateAlert, setDismissPrivateAlert] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isMobileSquadDrawerOpen, setIsMobileSquadDrawerOpen] = useState(false);
+  const [mobileSearchQuery, setMobileSearchQuery] = useState('');
   
   // Pagination
   const [page, setPage] = useState(0);
@@ -321,12 +324,25 @@ export default function DashboardPage() {
 
   if (loading && !friends.length) return <div className="p-8">Loading friends list...</div>;
 
+  const filteredMobileFriends = friends.filter(f => 
+    f.name.toLowerCase().includes(mobileSearchQuery.toLowerCase()) || 
+    f.id.includes(mobileSearchQuery)
+  );
+
   return (
     <div className="flex bg-slate-50 min-h-screen">
-      {/* Sidebar for Friends */}
+      {/* Sidebar for Friends (Desktop) */}
       <div className="w-64 border-r border-slate-200 bg-white hidden lg:block overflow-y-auto h-[calc(100vh-64px)] fixed z-40">
-        <div className="p-6">
-          <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">我的战友</h2>
+        <div className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+              <Users size={12} className="text-slate-400" />
+              <span>我的战友</span>
+            </h2>
+            <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
+              {friends.length}人
+            </span>
+          </div>
           <div className="space-y-1">
             {friends.map(friend => (
               <button
@@ -335,24 +351,74 @@ export default function DashboardPage() {
                   navigate(`/${friend.id}`);
                 }}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-left",
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left",
                   selectedFriend?.id === friend.id 
-                    ? "bg-slate-100 text-slate-900 shadow-sm" 
-                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                    ? "bg-slate-900 text-white shadow-xs" 
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                 )}
               >
                 <div className={cn(
-                  "w-2 h-2 rounded-full",
-                  selectedFriend?.id === friend.id ? "bg-slate-900" : "bg-slate-200"
+                  "w-2 h-2 rounded-full shrink-0",
+                  selectedFriend?.id === friend.id ? "bg-emerald-400 animate-pulse" : "bg-slate-300"
                 )} />
-                {friend.name}
+                <span className="truncate">{friend.name}</span>
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="flex-1 lg:ml-64 p-4 lg:p-8 overflow-x-hidden relative">
+      <div className="flex-1 lg:ml-64 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden relative">
+        {/* Mobile Squad Teammates Switcher Bar (Mobile & Tablet) */}
+        <div className="lg:hidden mb-4 bg-white border border-slate-200/90 rounded-2xl p-3 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
+            <div className="flex items-center gap-1.5">
+              <Users size={14} className="text-slate-700" />
+              <span className="text-xs font-bold text-slate-800 tracking-tight">我的战友</span>
+              <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-bold">
+                {friends.length}人
+              </span>
+            </div>
+            <button
+              onClick={() => {
+                setMobileSearchQuery('');
+                setIsMobileSquadDrawerOpen(true);
+              }}
+              className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-indigo-50 transition-colors"
+            >
+              <span>全部列表</span>
+              <ChevronDown size={14} />
+            </button>
+          </div>
+
+          {/* Touch-Friendly Horizontal Scrolling Selector */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1 touch-pan-x">
+            {friends.map(friend => {
+              const isSelected = selectedFriend?.id === friend.id;
+              return (
+                <button
+                  key={friend.id}
+                  onClick={() => {
+                    navigate(`/${friend.id}`);
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all shrink-0 border",
+                    isSelected
+                      ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                      : "bg-slate-50 text-slate-600 border-slate-200/70 hover:bg-slate-100 hover:text-slate-900"
+                  )}
+                >
+                  <span className={cn(
+                    "w-1.5 h-1.5 rounded-full",
+                    isSelected ? "bg-emerald-400 animate-pulse" : "bg-slate-300"
+                  )} />
+                  <span>{friend.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {loading && (
           <div className="absolute inset-0 bg-slate-50/50 backdrop-blur-[1px] z-50 flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
@@ -396,9 +462,22 @@ export default function DashboardPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200">
               <div>
                 <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest block mb-2 underline decoration-slate-200 underline-offset-4">玩家档案</span>
-                <h1 className="text-4xl font-light text-slate-800 tracking-tight">{selectedFriend.name}</h1>
-                <div className="flex items-center gap-4 mt-3 text-slate-400 text-sm">
-                  <span className="flex items-center gap-1.5 bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-3xl sm:text-4xl font-light text-slate-800 tracking-tight">{selectedFriend.name}</h1>
+                  <button
+                    onClick={() => {
+                      setMobileSearchQuery('');
+                      setIsMobileSquadDrawerOpen(true);
+                    }}
+                    className="lg:hidden inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    <Users size={13} className="text-slate-600" />
+                    <span>切换战友</span>
+                    <ChevronDown size={13} className="text-slate-400" />
+                  </button>
+                </div>
+                <div className="flex items-center gap-3 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
+                  <span className="flex items-center gap-1.5 bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium text-xs sm:text-sm">
                     <Trophy size={14} className="text-amber-500" />
                     {getRankName(playerInfo?.rank_tier)}
                   </span>
@@ -407,14 +486,14 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/ward-analysis/${selectedFriend.id}`)}
-                    className="flex items-center bg-white border border-indigo-100 text-indigo-600 px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 transition-all shadow-sm ml-2"
+                    className="flex items-center bg-white border border-indigo-100 text-indigo-600 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 transition-all shadow-xs"
                   >
                     眼位分析
                   </motion.button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-8">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-6 md:gap-8">
                 <div className="text-center">
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">总场次</p>
                   <p className="text-2xl font-light text-slate-800 tracking-tighter">{(wl.win || 0) + (wl.lose || 0)}</p>
@@ -947,6 +1026,126 @@ export default function DashboardPage() {
         )}
         <Footer />
       </div>
+
+      {/* Mobile Squad Drawer / Bottom Sheet Modal */}
+      <AnimatePresence>
+        {isMobileSquadDrawerOpen && (
+          <>
+            {/* Backdrop Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileSquadDrawerOpen(false)}
+              className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-50 lg:hidden"
+            />
+
+            {/* Bottom Sheet Drawer */}
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 300 }}
+              className="fixed inset-x-0 bottom-0 max-h-[85vh] bg-white rounded-t-3xl shadow-2xl z-50 flex flex-col lg:hidden border-t border-slate-200 overflow-hidden"
+            >
+              {/* Drag Handle Bar */}
+              <div className="flex justify-center pt-3 pb-1">
+                <div className="w-10 h-1.2 bg-slate-300 rounded-full" />
+              </div>
+
+              {/* Drawer Header */}
+              <div className="px-5 py-3 flex items-center justify-between border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <Users size={18} className="text-slate-800" />
+                  <h3 className="font-bold text-base text-slate-800 tracking-tight">切换车队战友</h3>
+                  <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
+                    共 {friends.length} 人
+                  </span>
+                </div>
+                <button
+                  onClick={() => setIsMobileSquadDrawerOpen(false)}
+                  className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Search Box */}
+              <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+                  <input
+                    type="text"
+                    value={mobileSearchQuery}
+                    onChange={(e) => setMobileSearchQuery(e.target.value)}
+                    placeholder="搜索战友昵称或 ID..."
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-8 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-slate-400 shadow-xs"
+                  />
+                  {mobileSearchQuery && (
+                    <button
+                      onClick={() => setMobileSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Teammates List */}
+              <div className="p-4 overflow-y-auto max-h-[calc(85vh-160px)] space-y-1.5">
+                {filteredMobileFriends.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    未找到匹配的战友
+                  </div>
+                ) : (
+                  filteredMobileFriends.map(friend => {
+                    const isSelected = selectedFriend?.id === friend.id;
+                    return (
+                      <button
+                        key={friend.id}
+                        onClick={() => {
+                          navigate(`/${friend.id}`);
+                          setIsMobileSquadDrawerOpen(false);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition-all text-left border",
+                          isSelected
+                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                            : "bg-white text-slate-700 border-slate-100 hover:bg-slate-50 hover:border-slate-200"
+                        )}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={cn(
+                            "w-2.5 h-2.5 rounded-full shrink-0",
+                            isSelected ? "bg-emerald-400 animate-pulse" : "bg-slate-300"
+                          )} />
+                          <div className="min-w-0">
+                            <span className="font-semibold block truncate text-xs sm:text-sm">{friend.name}</span>
+                            <span className={cn(
+                              "text-[10px] font-mono",
+                              isSelected ? "text-slate-300" : "text-slate-400"
+                            )}>
+                              ID: {friend.id}
+                            </span>
+                          </div>
+                        </div>
+
+                        {isSelected && (
+                          <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold shrink-0">
+                            当前查看
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

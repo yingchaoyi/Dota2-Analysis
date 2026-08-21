@@ -315,7 +315,7 @@ export default function SynergyLeaderboardPage() {
               <span className="text-[11px] text-slate-400">已登记 {friends.length} 位车队玩家</span>
             </div>
             
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none touch-pan-x -mx-1 px-1">
               {friends.map((friend) => {
                 const isSelected = friend.id === selectedPlayerId;
                 return (
