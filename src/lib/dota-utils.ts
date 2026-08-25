@@ -6,7 +6,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export const DOTA_RANK_TIERS: Record<number, { name: string; enName: string; short: string }> = {
+  0: { name: '暂未定级', enName: 'Uncalibrated', short: '未定级' },
+  1: { name: '先锋', enName: 'Herald', short: '先锋' },
+  2: { name: '卫士', enName: 'Guardian', short: '卫士' },
+  3: { name: '中军', enName: 'Crusader', short: '中军' },
+  4: { name: '统帅', enName: 'Archon', short: '统帅' },
+  5: { name: '传奇', enName: 'Legend', short: '传奇' },
+  6: { name: '万古流芳', enName: 'Ancient', short: '万古' },
+  7: { name: '超凡入圣', enName: 'Divine', short: '超凡' },
+  8: { name: '冠绝一世', enName: 'Immortal', short: '冠绝' },
+};
+
 export const DOTA_RANKS = {
+  0: 'Uncalibrated',
   1: 'Herald',
   2: 'Guardian',
   3: 'Crusader',
@@ -17,17 +30,155 @@ export const DOTA_RANKS = {
   8: 'Immortal',
 };
 
-export function getRankName(rankOrSkill: number | null) {
-  if (!rankOrSkill) return 'Unknown';
-  
-  // If it's a skill bracket (1, 2, 3)
-  if (rankOrSkill === 1) return 'Normal Skill';
-  if (rankOrSkill === 2) return 'High Skill';
-  if (rankOrSkill === 3) return 'Very High Skill';
+export interface RankInfo {
+  tier: number; // 0..8
+  stars: number; // 0..5
+  tierName: string; // e.g. "统帅", "万古流芳", "冠绝一世"
+  tierEnName: string; // e.g. "Archon", "Ancient", "Immortal"
+  name: string; // e.g. "万古流芳2", "冠绝一世 #23", "统帅2", "暂未定级"
+  shortName: string; // e.g. "万古2", "统帅2", "冠绝"
+  enName: string; // e.g. "Ancient [2]", "Archon [2]", "Immortal"
+  badgeUrl: string; // official base badge URL
+  starUrl: string | null; // official star overlay URL
+  leaderboardRank: number | null;
+  isCalibrated: boolean;
+}
 
-  // If it's a rank tier (e.g., 81)
-  const tier = Math.floor(rankOrSkill / 10);
-  return DOTA_RANKS[tier as keyof typeof DOTA_RANKS] || 'Unknown';
+export function getRankInfo(rankOrSkill: number | null | undefined, leaderboardRank?: number | null): RankInfo {
+  const lbRank = leaderboardRank && leaderboardRank > 0 ? leaderboardRank : null;
+
+  if (rankOrSkill === null || rankOrSkill === undefined || rankOrSkill === 0) {
+    return {
+      tier: 0,
+      stars: 0,
+      tierName: '暂未定级',
+      tierEnName: 'Uncalibrated',
+      name: '暂未定级',
+      shortName: '未定级',
+      enName: 'Uncalibrated',
+      badgeUrl: 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_0.png',
+      starUrl: null,
+      leaderboardRank: null,
+      isCalibrated: false,
+    };
+  }
+
+  // If it's a match skill bracket (1: Normal, 2: High, 3: Very High)
+  if (rankOrSkill === 1) {
+    return {
+      tier: 3,
+      stars: 0,
+      tierName: '普通常规',
+      tierEnName: 'Normal Skill',
+      name: '普通常规 (中军及以下)',
+      shortName: '常规',
+      enName: 'Normal Skill',
+      badgeUrl: 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_3.png',
+      starUrl: null,
+      leaderboardRank: null,
+      isCalibrated: true,
+    };
+  }
+  if (rankOrSkill === 2) {
+    return {
+      tier: 5,
+      stars: 0,
+      tierName: '高阶技巧',
+      tierEnName: 'High Skill',
+      name: '高阶技巧 (统帅~传奇)',
+      shortName: '高阶',
+      enName: 'High Skill',
+      badgeUrl: 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_5.png',
+      starUrl: null,
+      leaderboardRank: null,
+      isCalibrated: true,
+    };
+  }
+  if (rankOrSkill === 3) {
+    return {
+      tier: 7,
+      stars: 0,
+      tierName: '顶尖对局',
+      tierEnName: 'Very High Skill',
+      name: '顶尖对局 (万古及以上)',
+      shortName: '顶尖',
+      enName: 'Very High Skill',
+      badgeUrl: 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_7.png',
+      starUrl: null,
+      leaderboardRank: null,
+      isCalibrated: true,
+    };
+  }
+
+  // If it's a rank tier number (e.g., 61, 80, 44, 8)
+  let tier = Math.floor(rankOrSkill / 10);
+  let stars = rankOrSkill % 10;
+
+  // Single digit tier (e.g., 1..8)
+  if (rankOrSkill >= 1 && rankOrSkill <= 8) {
+    tier = rankOrSkill;
+    stars = 0;
+  }
+
+  // Safety clamps
+  tier = Math.min(8, Math.max(1, tier));
+  stars = tier === 8 ? 0 : Math.min(5, Math.max(0, stars));
+
+  const tierMeta = DOTA_RANK_TIERS[tier] || { name: '未知', enName: 'Unknown', short: '未知' };
+
+  // Determine official badge URL
+  let badgeUrl = `https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_${tier}.png`;
+  if (tier === 8) {
+    if (lbRank && lbRank === 1) {
+      badgeUrl = 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_8c.png';
+    } else if (lbRank && lbRank <= 10) {
+      badgeUrl = 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_8b.png';
+    } else if (lbRank && lbRank <= 100) {
+      badgeUrl = 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_8a.png';
+    } else {
+      badgeUrl = 'https://www.opendota.com/assets/images/dota2/rank_icons/rank_icon_8.png';
+    }
+  }
+
+  // Determine star overlay URL
+  const starUrl = (tier >= 1 && tier < 8 && stars > 0)
+    ? `https://www.opendota.com/assets/images/dota2/rank_icons/rank_star_${stars}.png`
+    : null;
+
+  let name = tierMeta.name;
+  let shortName = tierMeta.short;
+  let enName = tierMeta.enName;
+
+  if (tier === 8) {
+    if (lbRank) {
+      name = `冠绝一世 #${lbRank}`;
+      shortName = `冠绝 #${lbRank}`;
+      enName = `Immortal #${lbRank}`;
+    }
+  } else if (stars > 0) {
+    name = `${tierMeta.name}${stars}`;
+    shortName = `${tierMeta.short}${stars}`;
+    enName = `${tierMeta.enName} ${stars}`;
+  }
+
+  return {
+    tier,
+    stars,
+    tierName: tierMeta.name,
+    tierEnName: tierMeta.enName,
+    name,
+    shortName,
+    enName,
+    badgeUrl,
+    starUrl,
+    leaderboardRank: lbRank,
+    isCalibrated: true,
+  };
+}
+
+export function getRankName(rankOrSkill: number | null | undefined, leaderboardRank?: number | null): string {
+  const info = getRankInfo(rankOrSkill, leaderboardRank);
+  return info.name;
 }
 
 export function getHeroImageUrl(heroIdOrNameOrImg: string | number | undefined | null) {

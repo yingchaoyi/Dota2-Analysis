@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Friend, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getHeroImageUrl } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
+import DotaRankBadge from '../components/DotaRankBadge';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   LineChart, Line, CartesianGrid, Legend 
@@ -477,10 +478,15 @@ export default function DashboardPage() {
                   </button>
                 </div>
                 <div className="flex items-center gap-3 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
-                  <span className="flex items-center gap-1.5 bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-medium text-xs sm:text-sm">
-                    <Trophy size={14} className="text-amber-500" />
-                    {getRankName(playerInfo?.rank_tier)}
-                  </span>
+                  <div className="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-1.5 pr-2.5 py-0.5 rounded-xl shadow-2xs">
+                    <DotaRankBadge 
+                      rankTier={playerInfo?.rank_tier} 
+                      leaderboardRank={playerInfo?.leaderboard_rank}
+                      size="sm" 
+                      showText={true}
+                      textClassName="text-xs sm:text-sm font-semibold"
+                    />
+                  </div>
                   <span className="font-mono text-xs text-slate-400">ID: {selectedFriend.id}</span>
                   <motion.button 
                     whileHover={{ scale: 1.02, y: -1 }}
@@ -797,7 +803,7 @@ export default function DashboardPage() {
                       <th className="px-6 py-3">Hero / MVP</th>
                       <th className="px-6 py-3 text-center">Result</th>
                       <th className="px-6 py-3">K / D / A</th>
-                      <th className="px-6 py-3">Rank</th>
+                      <th className="px-6 py-3">对局段位 (Rank)</th>
                       <th className="px-6 py-3">Duration</th>
                       <th className="px-6 py-3 text-right">Played At</th>
                     </tr>
@@ -844,9 +850,16 @@ export default function DashboardPage() {
                       <td className="px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
                             {match.kills || 0} / <span className="text-rose-500">{match.deaths || 0}</span> / {match.assists || 0}
                           </td>
-                          <td className="px-6 py-3">
-                            <div className="w-8 h-8 rounded-full bg-slate-800 border-2 border-slate-200 flex items-center justify-center text-[9px] text-white font-bold" title={getRankName(match.average_rank || match.skill || playerInfo?.rank_tier)}>
-                              {getRankName(match.average_rank || match.skill || playerInfo?.rank_tier).substring(0, 3).toUpperCase()}
+                          <td className="px-6 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <DotaRankBadge 
+                                rankTier={match.average_rank || match.skill || playerInfo?.rank_tier} 
+                                size="sm" 
+                                showText={false}
+                              />
+                              <span className="text-[11px] font-medium text-slate-600 hidden sm:inline-block">
+                                {getRankInfo(match.average_rank || match.skill || playerInfo?.rank_tier).shortName}
+                              </span>
                             </div>
                           </td>
                           <td className="px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap">

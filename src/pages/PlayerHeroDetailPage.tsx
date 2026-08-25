@@ -12,7 +12,8 @@ import {
   Eye, ChevronLeft, ChevronRight, BarChart2, Flame, Award
 } from 'lucide-react';
 import { Friend, Hero, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getHeroImageUrl } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
+import DotaRankBadge from '../components/DotaRankBadge';
 
 interface HeroRanking {
   hero_id: number;
@@ -349,11 +350,22 @@ export default function PlayerHeroDetailPage() {
               </div>
 
               {/* Player connection badge */}
-              <div className="flex items-center gap-2 text-xs text-slate-500 pt-1">
+              <div className="flex items-center gap-2 text-xs text-slate-500 pt-1 flex-wrap">
                 <span>战友专属数据档案：</span>
                 <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
                   {friend?.name}
                 </span>
+                {playerInfo?.rank_tier && (
+                  <div className="inline-flex items-center bg-slate-100 px-1.5 py-0.5 rounded-lg border border-slate-200/60">
+                    <DotaRankBadge 
+                      rankTier={playerInfo?.rank_tier} 
+                      leaderboardRank={playerInfo?.leaderboard_rank}
+                      size="xs" 
+                      showText={true}
+                      textClassName="text-[10px]"
+                    />
+                  </div>
+                )}
                 <span className="text-slate-400 text-[10px] font-mono">(ID: {playerId})</span>
               </div>
             </div>
@@ -776,9 +788,16 @@ export default function PlayerHeroDetailPage() {
 
                     {/* Average Rank */}
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                        {getRankName(match.average_rank || match.skill)}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-50 border border-slate-200/80">
+                        <DotaRankBadge 
+                          rankTier={match.average_rank || match.skill} 
+                          size="xs" 
+                          showText={false}
+                        />
+                        <span className="text-[10px] font-medium text-slate-700">
+                          {getRankInfo(match.average_rank || match.skill).shortName}
+                        </span>
+                      </div>
                     </td>
 
                     {/* Actions */}

@@ -1,21 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { HeroStats } from '../types';
-import { cn, getHeroImageUrl } from '../lib/dota-utils';
-import { Search, Filter, TrendingUp, TrendingDown, Layers } from 'lucide-react';
+import { cn, getHeroImageUrl, DOTA_RANK_TIERS } from '../lib/dota-utils';
+import DotaRankBadge from '../components/DotaRankBadge';
+import { Search, Filter, TrendingUp, TrendingDown, Layers, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import Footer from '../components/Footer';
 
 const RANK_TIERS = [
-  { id: 'pro', name: 'Professional' },
-  { id: 1, name: 'Herald' },
-  { id: 2, name: 'Guardian' },
-  { id: 3, name: 'Crusader' },
-  { id: 4, name: 'Archon' },
-  { id: 5, name: 'Legend' },
-  { id: 6, name: 'Ancient' },
-  { id: 7, name: 'Divine' },
-  { id: 8, name: 'Immortal' },
+  { id: 'pro', name: '职业比赛', enName: 'Pro Matches', isPro: true },
+  { id: 8, name: '冠绝一世', enName: 'Immortal', tier: 8 },
+  { id: 7, name: '超凡入圣', enName: 'Divine', tier: 7 },
+  { id: 6, name: '万古流芳', enName: 'Ancient', tier: 6 },
+  { id: 5, name: '传奇', enName: 'Legend', tier: 5 },
+  { id: 4, name: '统帅', enName: 'Archon', tier: 4 },
+  { id: 3, name: '中军', enName: 'Crusader', tier: 3 },
+  { id: 2, name: '卫士', enName: 'Guardian', tier: 2 },
+  { id: 1, name: '先锋', enName: 'Herald', tier: 1 },
 ];
 
 export default function HeroStatsPage() {
@@ -73,39 +74,59 @@ export default function HeroStatsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-        <div>
-          <h1 className="text-3xl font-light text-slate-800 flex items-center gap-3 tracking-tight">
-            <TrendingUp className="text-emerald-500" />
-            Meta Hero Trend
-          </h1>
-          <p className="text-slate-400 text-sm mt-1 uppercase tracking-widest font-bold">OpenDota Live Analytics • Based on Rank Tiers</p>
-        </div>
+      <div className="flex flex-col gap-6 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-light text-slate-800 flex items-center gap-3 tracking-tight">
+              <TrendingUp className="text-emerald-500" />
+              全英雄大数据与段位梯队
+            </h1>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1 uppercase tracking-widest font-bold">OpenDota Live Analytics • 根据段位筛选天梯热门与胜率英雄</p>
+          </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <select
-            className="bg-white border border-slate-200 rounded-lg px-4 py-1.5 text-xs focus:outline-none focus:border-slate-400 transition-colors cursor-pointer shadow-sm font-bold text-slate-500 uppercase tracking-widest"
-            value={selectedRank}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSelectedRank(val === 'pro' ? 'pro' : Number(val));
-            }}
-          >
-            {RANK_TIERS.map(tier => (
-              <option key={tier.id} value={tier.id}>{tier.name}</option>
-            ))}
-          </select>
-
-          <div className="relative">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
               type="text"
-              placeholder="Search Hero..."
-              className="bg-white border border-slate-200 rounded-lg pl-9 pr-4 py-1.5 text-xs focus:outline-none focus:border-slate-400 transition-colors w-full sm:w-64 shadow-sm"
+              placeholder="搜索英雄 (支持中文/英文)..."
+              className="bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-slate-400 transition-colors w-full shadow-2xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+        </div>
+
+        {/* Visual Rank Tier Selector */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex-shrink-0 mr-1 flex items-center gap-1">
+            <Filter size={12} /> 段位选择:
+          </span>
+          {RANK_TIERS.map((tier) => {
+            const isSelected = selectedRank === tier.id;
+            return (
+              <button
+                key={tier.id}
+                onClick={() => setSelectedRank(tier.id)}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex-shrink-0 border",
+                  isSelected 
+                    ? "bg-slate-900 text-white border-slate-900 shadow-xs" 
+                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-2xs"
+                )}
+              >
+                {tier.isPro ? (
+                  <Trophy size={15} className={isSelected ? "text-amber-400" : "text-amber-500"} />
+                ) : (
+                  <DotaRankBadge 
+                    rankTier={tier.tier} 
+                    size="xs" 
+                    showText={false}
+                  />
+                )}
+                <span>{tier.name}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
