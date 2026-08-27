@@ -83,6 +83,7 @@ export interface MatchDetail extends Match {
 export interface PlayerDetail {
   account_id: number;
   personaname: string;
+  name?: string;
   hero_id: number;
   kills: number;
   deaths: number;
@@ -92,6 +93,7 @@ export interface PlayerDetail {
   gold_per_min: number;
   xp_per_min: number;
   level: number;
+  net_worth?: number;
   item_0: number;
   item_1: number;
   item_2: number;
@@ -108,7 +110,52 @@ export interface PlayerDetail {
   total_xp: number;
   isRadiant: boolean;
   hero_damage: number;
+  tower_damage?: number;
   hero_healing: number;
+  damage_taken?: Record<string, number> | number;
+  aghanims_scepter?: number;
+  aghanims_shard?: number;
+  moonshard?: number;
+  permanent_buffs?: Array<{ permanent_buff: number; stack_count: number; grant_time: number }>;
+  // Support & Wards
+  purchase_ward_observer?: number;
+  purchase_ward_sentry?: number;
+  purchase_dust?: number;
+  purchase_smoke_of_deceit?: number;
+  purchase_gem?: number;
+  purchase_tpscroll?: number;
+  purchase?: Record<string, number>;
+  obs_placed?: number;
+  sen_placed?: number;
+  obs_log?: Array<{ time: number; key?: string; ehandle?: number; [key: string]: any }>;
+  obs_left_log?: Array<{ time: number; key?: string; ehandle?: number; attackername?: string; [key: string]: any }>;
+  sen_log?: Array<{ time: number; key?: string; ehandle?: number; [key: string]: any }>;
+  sen_left_log?: Array<{ time: number; key?: string; ehandle?: number; [key: string]: any }>;
+  observer_wards_destroyed?: number;
+  sentry_wards_destroyed?: number;
+  ward_destruction_count?: number;
+  observer_kills?: number;
+  sentry_kills?: number;
+  camps_stacked?: number;
+  creeps_stacked?: number;
+  // CS & Laning
+  lh_t?: number[];
+  dn_t?: number[];
+  gold_t?: number[];
+  xp_t?: number[];
+  lane?: number | null;
+  lane_role?: number | null;
+  lane_efficiency?: number;
+  lane_efficiency_pct?: number;
+  // Runes
+  rune_pickups?: number;
+  runes?: Record<string, number>;
+  runes_log?: Array<{ time: number; key: string | number }>;
+  // Kill breakdown
+  killed?: Record<string, number>;
+  killed_by?: Record<string, number>;
+  kills_log?: Array<{ time: number; key: string; smoke?: boolean }>;
+  benchmarks?: Record<string, { raw: number; pct: number }>;
 }
 
 export interface SquadPeer {

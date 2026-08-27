@@ -816,6 +816,16 @@ app.get('/api/matches/:id', async (req, res) => {
   }
 });
 
+app.post('/api/matches/:id/request_parse', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const response = await api.post(`${OPENDOTA_API}/request/${id}`);
+    res.json(response.data || { success: true });
+  } catch (error) {
+    res.json({ error: 'Failed to queue parse' });
+  }
+});
+
 // Constants for heroes and items (proxied from GitHub/OpenDota and cached)
 app.get('/api/heroes', async (req, res) => {
   const cacheKey = 'constants_heroes';

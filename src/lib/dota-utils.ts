@@ -300,3 +300,61 @@ export const GAME_MODES = {
   22: 'All Pick',
   23: 'Turbo',
 };
+
+export const DOTA_RUNES: Record<string | number, { name: string; enName: string; color: string; bg: string }> = {
+  0: { name: '双倍伤害', enName: 'Double Damage', color: 'text-sky-500', bg: 'bg-sky-50 border-sky-200' },
+  1: { name: '极速', enName: 'Haste', color: 'text-rose-500', bg: 'bg-rose-50 border-rose-200' },
+  2: { name: '幻象', enName: 'Illusion', color: 'text-amber-500', bg: 'bg-amber-50 border-amber-200' },
+  3: { name: '隐身', enName: 'Invisibility', color: 'text-purple-500', bg: 'bg-purple-50 border-purple-200' },
+  4: { name: '回复', enName: 'Regeneration', color: 'text-emerald-500', bg: 'bg-emerald-50 border-emerald-200' },
+  5: { name: '赏金神符', enName: 'Bounty Rune', color: 'text-amber-600', bg: 'bg-amber-100/70 border-amber-300' },
+  6: { name: '奥术神符', enName: 'Arcane Rune', color: 'text-indigo-500', bg: 'bg-indigo-50 border-indigo-200' },
+  7: { name: '水符', enName: 'Water Rune', color: 'text-cyan-500', bg: 'bg-cyan-50 border-cyan-200' },
+  8: { name: '智慧神符', enName: 'Wisdom Rune', color: 'text-violet-600', bg: 'bg-violet-50 border-violet-200' },
+  9: { name: '护盾神符', enName: 'Shield Rune', color: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
+};
+
+export const DOTA_LANES: Record<number, string> = {
+  1: '优势路 (Safe Lane)',
+  2: '中路 (Mid Lane)',
+  3: '劣势路 (Off Lane)',
+  4: '打野 (Jungle)',
+  5: '游走 (Roaming)',
+};
+
+/**
+ * Check if player acquired Aghanim's Scepter
+ */
+export function hasAghanimsScepter(player: any): boolean {
+  if (!player) return false;
+  if (player.aghanims_scepter === 1) return true;
+  const items = [player.item_0, player.item_1, player.item_2, player.item_3, player.item_4, player.item_5, player.backpack_0, player.backpack_1, player.backpack_2];
+  // 108: ultimate_scepter, 271: ultimate_scepter_2, 727: ultimate_scepter_roshan
+  if (items.some(id => id === 108 || id === 271 || id === 727)) return true;
+  if (player.permanent_buffs?.some((b: any) => b.permanent_buff === 2 || b.permanent_buff === 12 || b.permanent_buff === 13)) return true;
+  return false;
+}
+
+/**
+ * Check if player acquired Aghanim's Shard
+ */
+export function hasAghanimsShard(player: any): boolean {
+  if (!player) return false;
+  if (player.aghanims_shard === 1) return true;
+  const items = [player.item_0, player.item_1, player.item_2, player.item_3, player.item_4, player.item_5, player.backpack_0, player.backpack_1, player.backpack_2];
+  // 609: aghanims_shard, 725: aghanims_shard_roshan
+  if (items.some(id => id === 609 || id === 725)) return true;
+  if (player.permanent_buffs?.some((b: any) => b.permanent_buff === 12 || b.permanent_buff === 13)) return true;
+  return false;
+}
+
+/**
+ * Check if player consumed Moon Shard
+ */
+export function hasMoonShard(player: any): boolean {
+  if (!player) return false;
+  if (player.moonshard === 1) return true;
+  if (player.permanent_buffs?.some((b: any) => b.permanent_buff === 1)) return true;
+  return false;
+}
+
