@@ -1,3 +1,8 @@
+/**
+ * @file HeroStatsPage.tsx
+ * @description Dota 2 全英雄大数据与各天梯分段（先锋至冠绝一世及职业比赛）胜率/选取率天梯榜
+ */
+
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { HeroStats } from '../types';
@@ -7,6 +12,9 @@ import { Search, Filter, TrendingUp, TrendingDown, Layers, Trophy } from 'lucide
 import { motion } from 'motion/react';
 import Footer from '../components/Footer';
 
+/**
+ * 可供筛选的天梯段位阶梯配置
+ */
 const RANK_TIERS = [
   { id: 'pro', name: '职业比赛', enName: 'Pro Matches', isPro: true },
   { id: 8, name: '冠绝一世', enName: 'Immortal', tier: 8 },
@@ -19,19 +27,22 @@ const RANK_TIERS = [
   { id: 1, name: '先锋', enName: 'Herald', tier: 1 },
 ];
 
+/**
+ * 全英雄段位胜率榜页面组件
+ */
 export default function HeroStatsPage() {
   const [stats, setStats] = useState<HeroStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedRank, setSelectedRank] = useState<any>(8); 
 
+  // 1. 初始化拉取 OpenDota 全局英雄分段统计数据
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await axios.get('/api/heroStats'); // Use direct server route if possible
+        const res = await axios.get('/api/heroStats');
         setStats(res.data);
       } catch (err) {
-        // Fallback to proStats endpoint if heroStats is empty or failing
         try {
            const res2 = await axios.get('/api/heroes/stats');
            setStats(res2.data);
@@ -45,6 +56,9 @@ export default function HeroStatsPage() {
     fetchData();
   }, []);
 
+  /**
+   * 根据选中的天梯段位（如冠绝 8 / 职业 pro）和搜索词，动态聚合该英雄在该分段的出场与胜率
+   */
   const filteredStats = stats
     .filter(hero => hero.localized_name.toLowerCase().includes(search.toLowerCase()))
     .map(hero => {

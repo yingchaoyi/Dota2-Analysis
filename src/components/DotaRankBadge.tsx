@@ -1,20 +1,43 @@
+/**
+ * @file DotaRankBadge.tsx
+ * @description Dota 2 官方天梯段位徽章渲染组件
+ * 支持先锋、卫士、中军、统帅、传奇、万古流芳、超凡入圣、冠绝一世以及未定级徽章与星级叠加层的多尺寸渲染
+ */
+
 import React from 'react';
 import { getRankInfo, cn } from '../lib/dota-utils';
 
+/**
+ * 段位徽章组件属性接口
+ */
 export interface DotaRankBadgeProps {
+  /** OpenDota / Stratz 返回的 rank_tier 数值 (如 61 代表万古流芳1, 80 代表冠绝一世) */
   rankTier?: number | null;
+  /** 冠绝一世天梯排名数字 (如 23 代表冠绝 #23) */
   leaderboardRank?: number | null;
+  /** 徽章尺寸尺寸阶梯 */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** 是否在徽章旁展示文字名称 */
   showText?: boolean;
+  /** 文字格式 ('full': 万古流芳1 | 'short': 万古1 | 'en': Ancient 1 | 'tierOnly': 万古流芳) */
   textFormat?: 'full' | 'short' | 'en' | 'tierOnly';
+  /** 仅展示图标（强制隐藏文字） */
   iconOnly?: boolean;
+  /** 外层容器自定义 CSS 类名 */
   className?: string;
+  /** 图标容器自定义 CSS 类名 */
   badgeClassName?: string;
+  /** 文字容器自定义 CSS 类名 */
   textClassName?: string;
+  /** 是否渲染星级叠加图层 */
   showStarsBadge?: boolean;
+  /** 是否具备交互悬浮效果 */
   interactive?: boolean;
 }
 
+/**
+ * 各尺寸图标像素与文字尺寸映射表
+ */
 const SIZE_MAP = {
   xs: { icon: 20, starOffset: 0, text: 'text-[11px]' },
   sm: { icon: 28, starOffset: 0, text: 'text-xs' },
@@ -23,6 +46,9 @@ const SIZE_MAP = {
   xl: { icon: 68, starOffset: 0, text: 'text-lg' },
 };
 
+/**
+ * 段位徽章渲染组件
+ */
 export const DotaRankBadge: React.FC<DotaRankBadgeProps> = ({
   rankTier,
   leaderboardRank,

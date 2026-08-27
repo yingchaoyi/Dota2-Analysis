@@ -1,3 +1,9 @@
+/**
+ * @file PlayerHeroDetailPage.tsx
+ * @description 单个选手的特定专属英雄深度绝活数据分析页面
+ * 包含该英雄的生涯场次胜率、英雄天梯评分与全球百分位、KDA/GPM/XPM均值、以及近期该英雄比赛表现与胜负曲线
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
@@ -15,12 +21,18 @@ import { Friend, Hero, Match, WL } from '../types';
 import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
 
+/**
+ * OpenDota 单英雄天梯评分与分段排名接口
+ */
 interface HeroRanking {
   hero_id: number;
   score: number;
   percent_rank: number;
 }
 
+/**
+ * 选手单英雄深度绝活主页面组件
+ */
 export default function PlayerHeroDetailPage() {
   const { playerId, heroId } = useParams<{ playerId: string; heroId: string }>();
   const navigate = useNavigate();
@@ -34,13 +46,14 @@ export default function PlayerHeroDetailPage() {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Pagination for match list
+  // 比赛列表分页状态
   const [matchPage, setMatchPage] = useState(0);
   const matchesPerPage = 15;
 
-  // Range filter for MMR trend chart
+  // 战力/胜负走势图时间跨度
   const [chartRange, setChartRange] = useState<'all' | '20' | '50'>('all');
 
+  // 1. 初始化并行拉取该选手的该英雄专属场次、胜负、累积均值与天梯评分
   useEffect(() => {
     async function loadData() {
       if (!playerId || !heroId) return;
@@ -86,17 +99,22 @@ export default function PlayerHeroDetailPage() {
     loadData();
   }, [playerId, heroId]);
 
+  // 获取当前英雄的字典对象
   const currentHero = useMemo(() => {
     if (!heroId || !heroes) return null;
     return heroes[heroId] || null;
   }, [heroId, heroes]);
 
+  // 获取当前选手在该英雄上的全球天梯评分排位
   const currentHeroRanking = useMemo(() => {
     if (!heroId || !heroRankings) return null;
     return heroRankings.find(r => r.hero_id === parseInt(heroId)) || null;
   }, [heroId, heroRankings]);
 
-  // Derived aggregate metrics from totals API and matches fallback
+  /**
+   * 汇总计算核心指标（KDA、GPM、XPM、伤害、参战、击杀死亡比）
+   * 优先使用 totals 统计聚合值，缺失时回退至 matches 样本均值计算
+   */
   const heroStats = useMemo(() => {
     const totalGames = (wl.win || 0) + (wl.lose || 0) || matches.length;
     const wins = wl.win || matches.filter(m => (m.player_slot < 128 ? m.radiant_win : !m.radiant_win)).length;

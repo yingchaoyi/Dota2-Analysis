@@ -1,3 +1,9 @@
+/**
+ * @file WardAnalysisPage.tsx
+ * @description 选手全天梯/历史真假眼眼位偏好热力图分布分析页面
+ * 包含 OpenDota [64, 192] 坐标系归一化映射算法、真眼/假眼图层切换、点位热度尺寸动态缩放
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -6,11 +12,20 @@ import { ChevronLeft, Eye, EyeOff, Info } from 'lucide-react';
 import { cn } from '../lib/dota-utils';
 import Footer from '../components/Footer';
 
+/**
+ * OpenDota 眼位热力数据接口
+ * 格式形如：{ obs: { [x]: { [y]: count } }, sen: { [x]: { [y]: count } } }
+ */
 interface WardData {
+  /** 假眼 (侦查守卫) 坐标与放置频次字典 */
   obs: Record<string, Record<string, number>>;
+  /** 真眼 (岗哨守卫) 坐标与放置频次字典 */
   sen: Record<string, Record<string, number>>;
 }
 
+/**
+ * 眼位热力图分析页面组件
+ */
 export default function WardAnalysisPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -33,6 +48,7 @@ export default function WardAnalysisPage() {
           return;
         }
 
+        // 并行拉取眼位分布和玩家资料
         const [wardRes, playerRes] = await Promise.all([
           axios.get(`/api/players/${id}/wardmap`).then(res => res.data).catch(err => {
             console.error('Wardmap API Error:', err);
@@ -50,7 +66,7 @@ export default function WardAnalysisPage() {
           return;
         }
 
-        // OpenDota returns: { obs: { [x]: { [y]: count } }, sen: { ... } }
+        // OpenDota 返回格式: { obs: { [x]: { [y]: count } }, sen: { ... } }
         if (wardRes) {
           setData(wardRes);
         }
@@ -68,12 +84,19 @@ export default function WardAnalysisPage() {
     fetchData();
   }, [id]);
 
+  /**
+   * 渲染眼位热力光晕圆点
+   * 坐标算法：
+   * OpenDota 的 Dota2 地图坐标通常处于 [64, 192] 区间：
+   * 64 代表地图左下角 (西南方向)，192 代表地图右上角 (东北方向)。
+   * 1. normalizedX = (x - 64) / (192 - 64)
+   * 2. normalizedY = (y - 64) / (192 - 64)
+   * 3. CSS 绝对定位：left = normalizedX * 100%, top = (1 - normalizedY) * 100%
+   */
   const renderWards = (wards: Record<string, Record<string, number>> | undefined, color: string, label: string) => {
     if (!wards) return null;
     const elements: React.ReactNode[] = [];
     
-    // OpenDota wardmap coordinates are typically in the range [64, 192].
-    // 64 is the bottom-left, 192 is the top-right.
     const minCoord = 64;
     const maxCoord = 192;
     const range = maxCoord - minCoord; // 128
@@ -83,11 +106,11 @@ export default function WardAnalysisPage() {
       Object.entries(yMap).forEach(([yStr, count]) => {
         const y = parseInt(yStr, 10);
         
-        // Normalize coordinates to 0-1 range based on the 64-192 system
+        // 归一化为 0-1 比例
         const normalizedX = (x - minCoord) / range;
         const normalizedY = (y - minCoord) / range;
 
-        // Convert to percentage (0-100%) for the 600x600 container
+        // 转化为 CSS 容器定位百分比 (Y轴翻转)
         const left = normalizedX * 100;
         const top = (1 - normalizedY) * 100;
 

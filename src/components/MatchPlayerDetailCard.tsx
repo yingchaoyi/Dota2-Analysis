@@ -1,3 +1,15 @@
+/**
+ * @file MatchPlayerDetailCard.tsx
+ * @description 单场比赛单选手的深度战绩展开详情卡片组件
+ * 核心功能模块包括：
+ * 1. 核心战斗力指标：KDA、参战率 (Kill Participation)、输出经济比 (Damage to NW Ratio)、全场伤害占比
+ * 2. 辅助物资与视野投入：6 项消耗品（真假眼、粉、雾、宝石、TP）、视野资金占比 (Vision Investment %)、假眼平均存活时间 (Observer Lifespan)、反眼成功率 (De-ward Rate)
+ * 3. 对线发育全景对比：全场正反补、前 10 分钟正反补、10 分钟净资产 (10-Min Gold) & 经验 (10-Min XP)、10 分钟对线补刀率进度条
+ * 4. 终局神装、A杖/魔晶/月之银标吞噬状态、背包与中立装备槽展示
+ * 5. 控符全景（10 类神符分布）与堆野统计（拉野营地数/堆叠总只数）
+ * 6. 技能加点时间序列树 (Skill Upgrade Sequence Timeline)
+ */
+
 import React from 'react';
 import { PlayerDetail, MatchDetail } from '../types';
 import { 
@@ -29,17 +41,31 @@ import {
   Flame,
 } from 'lucide-react';
 
+/**
+ * 选手展开卡片入参接口
+ */
 interface MatchPlayerDetailCardProps {
+  /** 当前选手深度明细数据 */
   player: PlayerDetail;
+  /** 比赛完整明细数据 */
   match: MatchDetail;
+  /** 全场全部 10 名选手数据（用于横向比对） */
   allPlayers: PlayerDetail[];
+  /** 英雄元数据字典 */
   heroes: any;
+  /** 物品元数据字典 */
   itemsById: any;
+  /** 技能元数据字典 */
   abilitiesById?: Record<string | number, any>;
+  /** 该选手所在阵营造成的全队总伤害 */
   teamTotalDamage: number;
+  /** 该选手所在阵营获取的全队总击杀 */
   teamTotalKills: number;
 }
 
+/**
+ * 单场比赛选手深度战绩展开卡片组件
+ */
 export default function MatchPlayerDetailCard({
   player,
   match,
@@ -53,18 +79,26 @@ export default function MatchPlayerDetailCard({
   const hero = heroes[player.hero_id];
   const durationMin = Math.max(1, match.duration / 60);
 
-  // 1. A杖与魔晶
+  // -------------------------------------------------------------
+  // 1. 阿哈利姆神杖 (A杖) / 阿哈利姆魔晶 / 月之银标吞噬状态判定
+  // -------------------------------------------------------------
   const scepterActive = hasAghanimsScepter(player);
   const shardActive = hasAghanimsShard(player);
   const moonshardActive = hasMoonShard(player);
 
-  // 2. 参战率
+  // -------------------------------------------------------------
+  // 2. 参战率 (Kill Participation Rate)
+  // 算法：(选手击杀数 + 选手助攻数) / 团队总击杀数 * 100%
+  // -------------------------------------------------------------
   const playerKillPart = (player.kills || 0) + (player.assists || 0);
   const kpPercent = teamTotalKills > 0 
     ? ((playerKillPart / teamTotalKills) * 100).toFixed(1) 
     : '0.0';
 
-  // 3. 输出经济比 (Damage to Net Worth Ratio)
+  // -------------------------------------------------------------
+  // 3. 输出经济比 (Damage to Net Worth Ratio) 与 团队伤害占比
+  // 算法：选手英雄总伤害 / 选手总资产 (衡量将每1块钱经济转化为有效输出的效率)
+  // -------------------------------------------------------------
   const netWorth = player.net_worth || player.total_gold || 1;
   const dmgToGoldRatio = ((player.hero_damage || 0) / netWorth).toFixed(2);
   const dmgToGoldPercent = (((player.hero_damage || 0) / netWorth) * 100).toFixed(0);
@@ -72,8 +106,10 @@ export default function MatchPlayerDetailCard({
     ? (((player.hero_damage || 0) / teamTotalDamage) * 100).toFixed(1) 
     : '0.0';
 
-  // 4. 正反补与 10 分钟补刀计算
+  // -------------------------------------------------------------
+  // 4. 正反补、10分钟对线经济/经验与补刀效率计算
   // 前 10 分钟单线理论总出兵数：20 波 × 4 兵 + 2 辆攻城车 (5:00 & 10:00) = 82 兵
+  // -------------------------------------------------------------
   const TOTAL_LANE_CREEPS_AT_10 = 82;
 
   let csAt10: number | null = null;
@@ -81,6 +117,7 @@ export default function MatchPlayerDetailCard({
   let goldAt10: number | null = null;
   let xpAt10: number | null = null;
 
+  // 从深度解析时间序列 lh_t (正补序列) 提取第 10 分钟累计正补
   if (Array.isArray(player.lh_t) && player.lh_t.length > 0) {
     if (player.lh_t.length > 10) {
       csAt10 = player.lh_t[10];
@@ -91,6 +128,7 @@ export default function MatchPlayerDetailCard({
     csAt10 = (player as any).benchmarks.lhten.raw;
   }
 
+  // 从 dn_t (反补序列) 提取第 10 分钟累计反补
   if (Array.isArray(player.dn_t) && player.dn_t.length > 0) {
     if (player.dn_t.length > 10) {
       dnAt10 = player.dn_t[10];
@@ -99,6 +137,7 @@ export default function MatchPlayerDetailCard({
     }
   }
 
+  // 从 gold_t (经济序列) 提取第 10 分钟累计经济
   if (Array.isArray(player.gold_t) && player.gold_t.length > 0) {
     if (player.gold_t.length > 10) {
       goldAt10 = player.gold_t[10];
@@ -107,6 +146,7 @@ export default function MatchPlayerDetailCard({
     }
   }
 
+  // 从 xp_t (经验序列) 提取第 10 分钟累计经验
   if (Array.isArray(player.xp_t) && player.xp_t.length > 0) {
     if (player.xp_t.length > 10) {
       xpAt10 = player.xp_t[10];
@@ -115,11 +155,12 @@ export default function MatchPlayerDetailCard({
     }
   }
 
+  // 10 分钟分均 GPM / XPM
   const effective10Min = Math.min(10, Math.max(1, durationMin));
   const gpmAt10 = goldAt10 !== null ? Math.round(goldAt10 / effective10Min) : null;
   const xpmAt10 = xpAt10 !== null ? Math.round(xpAt10 / effective10Min) : null;
 
-  // 10 分钟补刀率
+  // 10 分钟对线补刀效率计算
   let cs10EfficiencyPctStr: string | null = null;
   let cs10RateNum = 0;
 
@@ -132,11 +173,13 @@ export default function MatchPlayerDetailCard({
     cs10EfficiencyPctStr = cs10RateNum.toFixed(1) + '%';
   }
 
-  // 全场分均补刀
+  // 全场分均正反补
   const csPerMin = ((player.last_hits || 0) / durationMin).toFixed(1);
   const dnPerMin = ((player.denies || 0) / durationMin).toFixed(1);
 
-  // 5. 辅助道具购买
+  // -------------------------------------------------------------
+  // 5. 辅助消耗品与视野物资购买量归一化
+  // -------------------------------------------------------------
   const obsBought = player.purchase_ward_observer ?? player.purchase?.ward_observer ?? player.obs_placed ?? 0;
   const senBought = player.purchase_ward_sentry ?? player.purchase?.ward_sentry ?? player.sen_placed ?? 0;
   const dustBought = player.purchase_dust ?? player.purchase?.dust ?? 0;
@@ -144,7 +187,9 @@ export default function MatchPlayerDetailCard({
   const gemBought = player.purchase_gem ?? player.purchase?.gem ?? 0;
   const tpBought = player.purchase_tpscroll ?? player.purchase?.tpscroll ?? 0;
 
-  // 6. 摧毁真假眼
+  // -------------------------------------------------------------
+  // 6. 摧毁真假眼 (De-ward) 统计
+  // -------------------------------------------------------------
   let obsDestroyed = player.observer_wards_destroyed ?? 0;
   let senDestroyed = player.sentry_wards_destroyed ?? 0;
   if (!obsDestroyed && (player.killed?.npc_dota_observer_wards || player.observer_kills)) {
@@ -155,15 +200,21 @@ export default function MatchPlayerDetailCard({
   }
   const totalWardsDestroyed = obsDestroyed + senDestroyed;
 
-  // 视野资金与占比计算 (Vision Investment %)
-  // 真眼: 50金, 粉: 80金, 雾: 50金, 宝石: 900金, 假眼: 0金
+  // -------------------------------------------------------------
+  // 7. 视野资金占比计算 (Vision Investment %)
+  // 官方单价：真眼 50金, 粉 80金, 雾 50金, 宝石 900金, 假眼 0金
+  // 占比 = 视野投入金币 / 选手终局净资产 (NW)
+  // -------------------------------------------------------------
   const visionGoldSpent = (senBought * 50) + (dustBought * 80) + (smokeBought * 50) + (gemBought * 900);
   const playerNW = player.net_worth || player.total_gold || ((player.gold_per_min || 0) * durationMin);
   const visionInvestmentPct = playerNW > 0 
     ? ((visionGoldSpent / playerNW) * 100).toFixed(1) + '%' 
     : '0.0%';
 
-  // 假眼平均存活时间计算 (Observer Ward Lifespan, 满额 360 秒 / 6 分钟)
+  // -------------------------------------------------------------
+  // 8. 假眼平均存活时间计算 (Observer Ward Lifespan, 满额 360 秒 / 6 分钟)
+  // 算法：匹配 obs_log 放置时间与 obs_left_log 离场时间，得出每个假眼的在场秒数并求均值
+  // -------------------------------------------------------------
   let avgObsLifespanSeconds: number | null = null;
   let avgObsLifespanStr = '未解析';
   let obsLifespanPct = 0;
@@ -210,16 +261,23 @@ export default function MatchPlayerDetailCard({
     avgObsLifespanStr = '未插假眼';
   }
 
-  // 反眼成功率 (De-ward Rate)
+  // -------------------------------------------------------------
+  // 9. 反眼成功率 (De-ward Rate)
+  // 算法：拆除敌方假眼数量 / 购买真眼数量
+  // -------------------------------------------------------------
   const dewardEfficiencyPct = senBought > 0 
     ? ((obsDestroyed / senBought) * 100).toFixed(0) + '%' 
     : (obsDestroyed > 0 ? '100%' : '0%');
 
-  // 7. 堆野 (Camps Stacked)
+  // -------------------------------------------------------------
+  // 10. 堆野统计 (Camps Stacked & Creeps Stacked)
+  // -------------------------------------------------------------
   const campsStacked = player.camps_stacked ?? 0;
   const creepsStacked = player.creeps_stacked ?? 0;
 
-  // 8. 控符明细提取
+  // -------------------------------------------------------------
+  // 11. 神符拾取明细提取与聚合 (Rune Pickups)
+  // -------------------------------------------------------------
   const runeCounts: Record<string | number, number> = {};
   let totalRunes = player.rune_pickups || 0;
 
@@ -244,7 +302,9 @@ export default function MatchPlayerDetailCard({
     totalRunes = sumOfRunes;
   }
 
-  // 9. 判断是否为已深度解析的比赛
+  // -------------------------------------------------------------
+  // 12. 判断比赛是否已完成深度录像解析
+  // -------------------------------------------------------------
   const isParsed = Boolean(
     match.version || 
     player.lh_t?.length || 
@@ -254,7 +314,9 @@ export default function MatchPlayerDetailCard({
     player.rune_pickups !== undefined
   );
 
-  // 10. 完整技能加点列表提取
+  // -------------------------------------------------------------
+  // 13. 技能加点序列提取与天赋/黄点分类
+  // -------------------------------------------------------------
   const rawUpgrades: number[] = player.ability_upgrades_arr || 
     (Array.isArray((player as any).ability_upgrades) 
       ? (player as any).ability_upgrades.map((u: any) => (typeof u === 'object' ? u.ability : u)) 

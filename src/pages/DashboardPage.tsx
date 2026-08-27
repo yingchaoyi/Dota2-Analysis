@@ -1,3 +1,9 @@
+/**
+ * @file DashboardPage.tsx
+ * @description Dota 2 战队数据大盘总览页面
+ * 包含战队成员切换、个人综合胜率与天梯段位、APM/对线效率指标、英雄池胜率分布、近期战绩列表及多维筛选器
+ */
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Friend, Match, WL } from '../types';
@@ -18,10 +24,17 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import Footer from '../components/Footer';
 
+/**
+ * 战队大盘总览主页面组件
+ */
 export default function DashboardPage() {
   const { playerId } = useParams();
+  
+  // ----- 战队成员与当前选中选手状态 -----
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
+  
+  // ----- 比赛数据与统计总览状态 -----
   const [matches, setMatches] = useState<Match[]>([]);
   const [wl, setWl] = useState<WL>({ win: 0, lose: 0 });
   const [playerInfo, setPlayerInfo] = useState<any>(null);
@@ -37,12 +50,12 @@ export default function DashboardPage() {
   const [isMobileSquadDrawerOpen, setIsMobileSquadDrawerOpen] = useState(false);
   const [mobileSearchQuery, setMobileSearchQuery] = useState('');
   
-  // Pagination
+  // ----- 分页控制 -----
   const [page, setPage] = useState(0);
   const pageSize = 20;
   const [isPaginated, setIsPaginated] = useState(false);
   
-  // Filters
+  // ----- 多维筛选状态 (英雄名、分路位置、起止日期) -----
   const [heroFilter, setHeroFilter] = useState('');
   const [posFilter, setPosFilter] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -51,14 +64,14 @@ export default function DashboardPage() {
   
   const navigate = useNavigate();
 
+  // 1. 页面初次加载时初始化好友列表与英雄元数据
   useEffect(() => {
     async function init() {
       try {
-        // Fetch friends first as it's critical and local
         const friendsRes = await axios.get('/api/friends');
         setFriends(friendsRes.data);
         
-        // Use playerId from URL if present, otherwise default to first friend
+        // 优先使用 URL 中携带的 playerId，否则默认选中第一位战队成员
         if (friendsRes.data.length > 0) {
           const initialFriend = playerId 
             ? (friendsRes.data.find((f: Friend) => f.id === playerId) || friendsRes.data[0])
@@ -66,13 +79,11 @@ export default function DashboardPage() {
           setSelectedFriend(initialFriend);
         }
 
-        // Fetch heroes separately so failure doesn't block friends
         try {
           const heroesRes = await axios.get('/api/constants/heroes');
           setHeroes(heroesRes.data);
         } catch (heroErr) {
           console.error('Failed to load hero data:', heroErr);
-          // App can survive with empty heroes object
         }
       } catch (err) {
         console.error('Core initialization failed:', err);
@@ -81,24 +92,23 @@ export default function DashboardPage() {
     init();
   }, []);
 
-  // Handle playerId change from URL
+  // 2. 监听 URL 路由中 playerId 参数变化
   useEffect(() => {
     if (playerId && friends.length > 0) {
       const friend = friends.find(f => f.id === playerId);
       if (friend && (!selectedFriend || selectedFriend.id !== friend.id)) {
         setSelectedFriend(friend);
-        // Reset pagination when switching friends via URL
         setPage(0);
         setIsPaginated(false);
       }
     }
   }, [playerId, friends, selectedFriend]);
 
+  // 3. 并行拉取当前选手的全部战绩、胜率、段位、APM及天梯分段数据
   const fetchPlayerData = useCallback(async () => {
     if (!selectedFriend) return;
     setLoading(true);
     setIsRefreshing(true);
-    // Clear previous player's data immediately to avoid showing stale info
     setMatches([]);
     setWl({ win: 0, lose: 0 });
     setPlayerInfo(null);
@@ -119,6 +129,7 @@ export default function DashboardPage() {
       setWl(wlRes.data || { win: 0, lose: 0 });
       setPlayerInfo(playerInfoRes.data);
       
+      // 解析 APM (Actions Per Minute) 均值
       const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
       if (apmData && apmData.n > 0) {
         setApm(Math.round(apmData.sum / apmData.n));
@@ -126,6 +137,7 @@ export default function DashboardPage() {
         setApm(null);
       }
 
+      // 解析前 10 分钟对线补刀效率均值
       const laneData = (totalsRes.data || []).find((t: any) => t.field === 'lane_efficiency_pct');
       if (laneData && laneData.n > 0) {
         setLaneEfficiency(Math.round(laneData.sum / laneData.n));
@@ -147,12 +159,14 @@ export default function DashboardPage() {
     fetchPlayerData();
   }, [fetchPlayerData]);
 
+  // 判断是否未开启 Dota 2 客户端内“暴露公共比赛数据”
   const isPrivateProfile = useMemo(() => {
     if (loading || !selectedFriend) return false;
     const totalWL = (wl.win || 0) + (wl.lose || 0);
     return matches.length === 0 && totalWL === 0;
   }, [loading, selectedFriend, matches.length, wl]);
 
+  // 生涯总胜率计算
   const lifetimeWinRate = useMemo(() => {
     const wins = wl.win || 0;
     const losses = wl.lose || 0;
@@ -160,13 +174,16 @@ export default function DashboardPage() {
     return total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0';
   }, [wl]);
 
-  // Helper to classify roles based on Match data and Hero roles
+  /**
+   * 比赛分路角色判定启发式算法
+   * 综合考量 Stratz 标注、OpenDota 分路代号、英雄属性定位标签，将比赛归类为 1/2/3/4 号位
+   */
   const getMatchPosition = (m: Match, heroesData: any) => {
     const lane = m.lane;
     const laneRole = m.lane_role;
     const hero = heroesData?.[m.hero_id];
     
-    // Priority 0: Use Stratz data if available
+    // 优先级 0：优先采纳 Stratz 的分路与角色判定
     if (m.stratz_lane && m.stratz_role) {
       if (m.stratz_lane === 'SAFE_LANE' && m.stratz_role === 'CORE') return '1';
       if (m.stratz_lane === 'MID_LANE' && m.stratz_role === 'CORE') return '2';
@@ -175,24 +192,22 @@ export default function DashboardPage() {
       if (m.stratz_lane === 'OFF_LANE' && m.stratz_role === 'LIGHT_SUPPORT') return '4';
     }
 
-    // Check if hero info is available for better classification
     const isSupportHero = hero?.roles?.includes('Support');
     const isCarryHero = hero?.roles?.includes('Carry');
     const isMidHero = hero?.roles?.includes('Nuker') && !isSupportHero;
 
-    // Priority 1: Use OpenDota's lane_role directly
-    // 1: Safe Lane (P1), 2: Mid Lane (P2), 3: Offlane (P3), 4: Support (P4/P5)
+    // 优先级 1：OpenDota lane_role (1: 优势路核心, 2: 中路, 3: 劣势路核心, 4: 辅助)
     if (laneRole === 1) return '1';
     if (laneRole === 2) return '2';
     if (laneRole === 3) return '3';
     if (laneRole === 4) return '4'; 
 
-    // Priority 2: Use lane heuristic if lane_role is missing
+    // 优先级 2：根据 lane 分路推断
     if (lane === 2) return '2';
     if (lane === 3) return isSupportHero ? '4' : '3';
     if (lane === 1) return isSupportHero ? '4' : '1';
 
-    // Priority 3: Extreme fallback based only on hero roles
+    // 优先级 3：英雄基础角色标签保底
     if (isCarryHero) return '1';
     if (isMidHero) return '2';
     if (isSupportHero) return '4';

@@ -1,3 +1,9 @@
+/**
+ * @file MatchDetailPage.tsx
+ * @description 单场比赛深度复盘详情页面
+ * 包含天辉/夜魇全场总览、经济经验领先曲线、10 名选手全景战绩表、录像解析触发器 (Request Parse)、以及每位选手的战术明细卡片
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -33,6 +39,9 @@ import {
 import Footer from '../components/Footer';
 import MatchPlayerDetailCard from '../components/MatchPlayerDetailCard';
 
+/**
+ * 单场比赛深度详情页面组件
+ */
 export default function MatchDetailPage() {
   const { id } = useParams();
   const [match, setMatch] = useState<MatchDetail | null>(null);
@@ -41,11 +50,16 @@ export default function MatchDetailPage() {
   const [abilities, setAbilities] = useState<any>({});
   const [abilityIds, setAbilityIds] = useState<any>({});
   const [loading, setLoading] = useState(true);
+  
+  // 记录展开详情的选手 Key 集合
   const [expandedPlayers, setExpandedPlayers] = useState<Set<number>>(new Set());
+  
+  // 录像深度解析状态
   const [isParsing, setIsParsing] = useState(false);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  // 切换单个选手卡片展开/收起
   const togglePlayerExpand = (playerKey: number) => {
     setExpandedPlayers(prev => {
       const next = new Set(prev);
@@ -58,6 +72,7 @@ export default function MatchDetailPage() {
     });
   };
 
+  // 一键展开 / 折叠全部 10 名选手卡片
   const expandAll = () => {
     if (!match) return;
     const allKeys = match.players.map((p, idx) => p.account_id || p.hero_id || idx);
@@ -68,6 +83,7 @@ export default function MatchDetailPage() {
     }
   };
 
+  // 向 OpenDota 队列提交录像深度解析请求
   const handleRequestParse = async () => {
     if (!id || isParsing) return;
     setIsParsing(true);
@@ -76,7 +92,7 @@ export default function MatchDetailPage() {
       const res = await axios.post(`/api/matches/${id}/request_parse`);
       if (res.data?.job?.jobId || res.data?.success) {
         setParseStatus('已提交录像解析队列，正在后台抓取深度事件...');
-        // Refresh match after 3 seconds
+        // 延时 3.5 秒后重新拉取解析后的深度比赛详情
         setTimeout(async () => {
           try {
             const refreshed = await axios.get(`/api/matches/${id}`);
@@ -97,6 +113,7 @@ export default function MatchDetailPage() {
     }
   };
 
+  // 物品 ID 到元数据对象的快速哈希映射
   const itemsById = useMemo(() => {
     const map: any = {};
     Object.values(items).forEach((item: any) => {
@@ -105,6 +122,7 @@ export default function MatchDetailPage() {
     return map;
   }, [items]);
 
+  // 技能 ID 到技能名称及属性图标的哈希映射
   const abilitiesById = useMemo(() => {
     const map: Record<string | number, any> = {};
     if (!abilityIds || !abilities) return map;

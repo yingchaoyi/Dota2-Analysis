@@ -1,3 +1,9 @@
+/**
+ * @file SynergyLeaderboardPage.tsx
+ * @description 战队羁绊与黑红榜（双人开黑胜率天梯）分析页面
+ * 包含队友同队胜率榜、对手相遇胜率分析、双人开黑英雄组合池与对线胜率矩阵
+ */
+
 import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { Friend, SquadPeer, DuoSynergyData, Hero } from '../types';
@@ -30,35 +36,38 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
 
+/**
+ * 战队羁绊与黑红榜分析页面组件
+ */
 export default function SynergyLeaderboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Friends and global heroes
+  // 基础数据状态 (好友列表与英雄映射)
   const [friends, setFriends] = useState<Friend[]>([]);
   const [heroes, setHeroes] = useState<Record<number, Hero>>({});
   
-  // Primary selected player
+  // 选中的主分析选手
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
   
-  // Synergy peers for selected player
+  // 主分析选手的开黑队友与路人同场数据
   const [squadPeers, setSquadPeers] = useState<SquadPeer[]>([]);
   const [externalPeers, setExternalPeers] = useState<SquadPeer[]>([]);
   const [loadingPeers, setLoadingPeers] = useState<boolean>(true);
   
-  // View filters and sorting
+  // 视图筛选（全部/红榜大腿/黑榜卧底/矩阵）与排序
   const [viewFilter, setViewFilter] = useState<'all' | 'red' | 'black' | 'matrix'>('all');
   const [sortBy, setSortBy] = useState<'win_rate' | 'with_games' | 'with_win' | 'recent'>('win_rate');
   const [minGamesFilter, setMinGamesFilter] = useState<number>(0);
 
-  // Custom Duo Query State (two dropdowns)
+  // 双人开黑对决/同队自定义查询状态
   const [duoPlayer1, setDuoPlayer1] = useState<string>('');
   const [duoPlayer2, setDuoPlayer2] = useState<string>('');
   const [duoData, setDuoData] = useState<DuoSynergyData | null>(null);
   const [loadingDuo, setLoadingDuo] = useState<boolean>(false);
   const [loadingMoreDuo, setLoadingMoreDuo] = useState<boolean>(false);
 
-  // Initial Load: Friends list & Heroes list
+  // 1. 初始化拉取好友列表和英雄元数据
   useEffect(() => {
     async function initData() {
       try {
@@ -86,7 +95,7 @@ export default function SynergyLeaderboardPage() {
         }
         setHeroes(hMap);
 
-        // Check query params for initial player selection
+        // 检查 URL 中是否有预设查询的两位玩家 p1, p2
         const queryP1 = searchParams.get('p1');
         const queryP2 = searchParams.get('p2');
         
@@ -105,7 +114,7 @@ export default function SynergyLeaderboardPage() {
     initData();
   }, []);
 
-  // Fetch squad peers whenever selectedPlayerId changes
+  // 2. 当选中的主选手变化时，拉取其 peers 开黑与对决战绩
   useEffect(() => {
     if (!selectedPlayerId) return;
 
@@ -129,7 +138,7 @@ export default function SynergyLeaderboardPage() {
     return () => { isMounted = false; };
   }, [selectedPlayerId]);
 
-  // Fetch custom Duo synergy when duoPlayer1 or duoPlayer2 change
+  // 3. 当 duoPlayer1 或 duoPlayer2 发生变化时，拉取双人开黑专属战报
   useEffect(() => {
     if (!duoPlayer1 || !duoPlayer2 || duoPlayer1 === duoPlayer2) {
       setDuoData(null);

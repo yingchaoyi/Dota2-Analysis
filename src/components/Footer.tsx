@@ -1,5 +1,13 @@
+/**
+ * @file Footer.tsx
+ * @description 应用全局底部版权与合规信息组件
+ */
+
 import React from 'react';
 
+/**
+ * 全局底部页脚组件
+ */
 export default function Footer() {
   return (
     <footer className="w-full bg-slate-100/30 py-8 px-4 border-t border-slate-200 mt-12 shrink-0">

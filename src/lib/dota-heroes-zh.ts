@@ -1,13 +1,28 @@
-// Dota 2 Hero Chinese Name & Asset Mapping
+/**
+ * @file dota-heroes-zh.ts
+ * @description Dota 2 英雄中文本地化名称字典与静态资源标识映射表
+ * 包含官方数字 ID、内部单位名、简短资源代号、中文译名与英文原名
+ */
 
+/**
+ * 英雄本地化元数据接口
+ */
 export interface DotaHeroMeta {
+  /** 英雄官方数字 ID (如 14: 帕吉) */
   id: number;
-  name: string; // e.g. "npc_dota_hero_pudge"
-  shortName: string; // e.g. "pudge"
-  zhName: string; // e.g. "帕吉"
-  enName: string; // e.g. "Pudge"
+  /** 游戏底层内部代号 (如 "npc_dota_hero_pudge") */
+  name: string;
+  /** 资源 CDN 简短代号 (如 "pudge") */
+  shortName: string;
+  /** 中文官方译名 (如 "帕吉") */
+  zhName: string;
+  /** 英文官方名称 (如 "Pudge") */
+  enName: string;
 }
 
+/**
+ * Dota 2 全英雄数字 ID 到本地化元数据对象的字典映射 (覆盖最新至百戏大王、凯 Kez 等全部英雄)
+ */
 export const DOTA_HEROES_DICT: Record<number, DotaHeroMeta> = {
   1: { id: 1, name: 'npc_dota_hero_antimage', shortName: 'antimage', zhName: '敌法师', enName: 'Anti-Mage' },
   2: { id: 2, name: 'npc_dota_hero_axe', shortName: 'axe', zhName: '斧王', enName: 'Axe' },
@@ -137,14 +152,21 @@ export const DOTA_HEROES_DICT: Record<number, DotaHeroMeta> = {
   145: { id: 145, name: 'npc_dota_hero_kez', shortName: 'kez', zhName: '凯', enName: 'Kez' },
 };
 
-export function getHeroInfo(heroIdOrName: number | string | undefined | null) {
+/**
+ * 根据英雄数字 ID、代号或中英文名称快速检索英雄元数据
+ * @param heroIdOrName 英雄数字 ID (如 14) 或字符串代号 (如 "pudge", "npc_dota_hero_pudge")
+ * @returns 匹配到的 DotaHeroMeta 对象，未找到时返回 null
+ */
+export function getHeroInfo(heroIdOrName: number | string | undefined | null): DotaHeroMeta | null {
   if (!heroIdOrName) return null;
   
+  // 数字 ID 直接常量级哈希查找
   if (typeof heroIdOrName === 'number' || !isNaN(Number(heroIdOrName))) {
     const numId = Number(heroIdOrName);
     return DOTA_HEROES_DICT[numId] || null;
   }
   
+  // 字符串别名模糊匹配
   const cleanStr = String(heroIdOrName).replace('npc_dota_hero_', '').toLowerCase();
   for (const meta of Object.values(DOTA_HEROES_DICT)) {
     if (meta.shortName === cleanStr || meta.name === heroIdOrName || meta.enName.toLowerCase() === cleanStr) {
