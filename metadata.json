@@ -1,6 +1,6 @@
 {
   "name": "DOTA2 Squad Analytics",
-  "description": "A comprehensive Dota 2 match analysis and player statistics dashboard for friends.",
+  "description": "A comprehensive Dota 2 match analysis and squad analytics dashboard, featuring TI2026 pro players statistics and S-Tier tournament data.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

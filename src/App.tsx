@@ -4,7 +4,7 @@
  */
 
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, BarChart2, Search, Flame } from 'lucide-react';
+import { LayoutDashboard, Users, BarChart2, Search, Flame, Trophy, Swords } from 'lucide-react';
 import { cn } from './lib/dota-utils';
 import { motion, AnimatePresence } from 'motion/react';
 import HeroStatsPage from './pages/HeroStatsPage';
@@ -12,7 +12,11 @@ import DashboardPage from './pages/DashboardPage';
 import MatchDetailPage from './pages/MatchDetailPage';
 import WardAnalysisPage from './pages/WardAnalysisPage';
 import PlayerHeroDetailPage from './pages/PlayerHeroDetailPage';
+import PlayerAllHeroesPage from './pages/PlayerAllHeroesPage';
 import SynergyLeaderboardPage from './pages/SynergyLeaderboardPage';
+import ProPlayersPage from './pages/ProPlayersPage';
+import { TI2026HeroStatsPage } from './pages/TI2026HeroStatsPage';
+import { SeriesDetailPage } from './pages/SeriesDetailPage';
 
 function Navbar() {
   const location = useLocation();
@@ -21,6 +25,7 @@ function Navbar() {
     { name: '仪表盘', path: '/', icon: LayoutDashboard },
     { name: '英雄数据', path: '/heroes', icon: BarChart2 },
     { name: '开黑红黑榜', path: '/synergy', icon: Flame },
+    { name: '职业选手比赛', path: '/pro-players', icon: Trophy },
   ];
 
   return (
@@ -36,7 +41,7 @@ function Navbar() {
       <div className="flex items-center gap-1 sm:gap-3 md:gap-6 shrink-0">
         {navItems.map((item) => {
           const isActive = item.path === '/' 
-            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis'))
+            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis'))
             : location.pathname.startsWith(item.path);
           return (
             <Link
@@ -66,6 +71,10 @@ export default function App() {
         <Navbar />
         <main className="pt-16 flex-grow">
           <Routes>
+            <Route path="/pro-players" element={<ProPlayersPage />} />
+            <Route path="/ti2026-heroes" element={<TI2026HeroStatsPage />} />
+            <Route path="/series/:seriesId" element={<SeriesDetailPage />} />
+            <Route path="/player/:playerId/heroes" element={<PlayerAllHeroesPage />} />
             <Route path="/player/:playerId/hero/:heroId" element={<PlayerHeroDetailPage />} />
             <Route path="/synergy" element={<SynergyLeaderboardPage />} />
             <Route path="/heroes" element={<HeroStatsPage />} />

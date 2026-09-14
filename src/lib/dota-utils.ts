@@ -7,6 +7,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { DOTA_HEROES_DICT, getHeroInfo } from './dota-heroes-zh';
+import { getItemMeta, DotaItemMeta } from './dota-items';
 
 /**
  * Tailwind 类名条件合并工具函数 (结合 clsx 与 tailwind-merge)
@@ -285,19 +286,45 @@ export function getHeroDisplayName(
 
 /**
  * 物品装备图标 CDN 路径解析器
+ * 支持数字 ID、代码代号、完整相对路径或完整 URL
  */
-export function getItemImageUrl(itemImg: string | undefined) {
-  if (!itemImg) return '';
+export function getItemImageUrl(itemImg: string | number | undefined) {
+  if (!itemImg && itemImg !== 0) return '';
 
-  if (itemImg.startsWith('http://') || itemImg.startsWith('https://')) {
-    return itemImg.replace('http://', 'https://');
+  const str = String(itemImg).trim();
+  if (!str || str === '0') return '';
+
+  // 1. 如果包含 URL 协议头，标准化为 HTTPS
+  if (str.startsWith('http://') || str.startsWith('https://')) {
+    return str.replace('http://', 'https://');
   }
 
-  if (itemImg.startsWith('/')) {
-    return `https://cdn.cloudflare.steamstatic.com${itemImg}`;
+  // 2. 如果包含相对路径前缀，拼接 Valve CDN
+  if (str.startsWith('/')) {
+    return `https://cdn.cloudflare.steamstatic.com${str}`;
   }
 
-  return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${itemImg}.png`;
+  // 3. 检查是否为数字 ID 或已知物品代码
+  const meta = getItemMeta(str);
+  if (meta && meta.code) {
+    return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${meta.code}.png`;
+  }
+
+  // 4. 清理可能的后缀后拼接
+  const cleanCode = str.replace(/\.png$/i, '');
+  return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${cleanCode}.png`;
+}
+
+/**
+ * 获取物品装备中文或官方名称
+ */
+export function getItemName(itemIdOrCode: number | string | undefined | null): string {
+  if (!itemIdOrCode && itemIdOrCode !== 0) return '';
+  const meta = getItemMeta(itemIdOrCode);
+  if (meta) {
+    return meta.zhName || meta.name;
+  }
+  return itemIdOrCode ? `物品 #${itemIdOrCode}` : '';
 }
 
 /**

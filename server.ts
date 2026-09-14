@@ -3,6 +3,8 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import axios from 'axios';
 import dotenv from 'dotenv';
+import { S_TIER_TOURNAMENTS, TI2026_PLAYERS, S_TIER_MATCHES, TI2026_SERIES } from './src/data/pro-ti2026-data';
+import { buildFullTI2026MatchDetail, isTI2026Match } from './src/lib/ti2026-detail-builder';
 
 dotenv.config();
 
@@ -809,8 +811,33 @@ app.get('/api/players/:id/wardmap', async (req, res) => {
 app.get('/api/matches/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    const cacheKey = `match_${id}`;
+    const cached = getCache(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    // 优先匹配 TI2026 或 S-Tier 职业单场比赛 (毫秒级响应，数据完备，无需等待外部 API 超时)
+    if (isTI2026Match(id)) {
+      const fullDetail = buildFullTI2026MatchDetail(id);
+      setCache(cacheKey, fullDetail, 2 * 60 * 60 * 1000);
+      return res.json(fullDetail);
+    }
+
+    const proMatch = S_TIER_MATCHES.find(m => String(m.match_id) === String(id));
+    if (proMatch) {
+      const fullDetail = buildFullTI2026MatchDetail(proMatch);
+      setCache(cacheKey, fullDetail, 2 * 60 * 60 * 1000);
+      return res.json(fullDetail);
+    }
+
     const data = await fetchOpenDota(`${OPENDOTA_API}/matches/${id}`, undefined, {});
-    res.json(data);
+    if (data && data.match_id) {
+      setCache(cacheKey, data, 2 * 60 * 60 * 1000); // Cache for 2 hours
+      return res.json(data);
+    }
+
+    res.json(data || {});
   } catch (error) {
     res.json({});
   }
@@ -876,6 +903,138 @@ app.get('/api/constants/:type', async (req, res) => {
   }
 
   res.json({});
+});
+
+// ==========================================
+// 职业选手与 S-Tier 级别赛事 (TI2026 专属模块) API 路由
+// ==========================================
+
+/**
+ * 获取所有与 TI2026 同级别的顶级 S-Tier 职业赛事列表
+ */
+app.get('/api/pro/tournaments', (req, res) => {
+  res.json({
+    tournaments: S_TIER_TOURNAMENTS,
+    total: S_TIER_TOURNAMENTS.length,
+  });
+});
+
+/**
+ * 获取 TI2026 参赛选手列表及 S-Tier 聚合战力统计
+ * 支持按赛事 (tournament_id)、战队 (team_tag)、位置 (position)、关键词 (q) 过滤
+ */
+app.get('/api/pro/players', (req, res) => {
+  const { tournament_id, team_tag, position, q } = req.query;
+  
+  let players = TI2026_PLAYERS.map(player => {
+    // 若指定了特定单一 S-Tier 赛事，则动态提取对应赛事的切片战绩
+    if (tournament_id && tournament_id !== 'all' && player.tournament_stats && player.tournament_stats[String(tournament_id)]) {
+      const tStat = player.tournament_stats[String(tournament_id)];
+      return {
+        ...player,
+        active_tournament_id: tournament_id,
+        total_games: tStat.games,
+        wins: tStat.wins,
+        losses: tStat.losses,
+        win_rate: tStat.win_rate,
+        avg_kda: tStat.avg_kda,
+        avg_gpm: tStat.avg_gpm,
+        avg_xpm: tStat.avg_xpm,
+      };
+    }
+    return {
+      ...player,
+      active_tournament_id: 'all',
+    };
+  });
+
+  // 战队过滤
+  if (team_tag && team_tag !== 'all') {
+    players = players.filter(p => p.team_tag.toLowerCase() === String(team_tag).toLowerCase());
+  }
+
+  // 位置过滤 (1-5号位)
+  if (position && position !== 'all') {
+    players = players.filter(p => p.position === Number(position));
+  }
+
+  // 关键词过滤 (昵称、真名、战队全称)
+  if (q && typeof q === 'string' && q.trim()) {
+    const keyword = q.trim().toLowerCase();
+    players = players.filter(p => 
+      p.name.toLowerCase().includes(keyword) || 
+      p.real_name.toLowerCase().includes(keyword) ||
+      p.team_name.toLowerCase().includes(keyword) ||
+      p.team_tag.toLowerCase().includes(keyword)
+    );
+  }
+
+  res.json({
+    players,
+    total: players.length,
+    active_tournament: tournament_id || 'all',
+  });
+});
+
+/**
+ * 获取特定 TI2026 职业选手的全景档案与 S-Tier 比赛记录
+ */
+app.get('/api/pro/players/:id', (req, res) => {
+  const accountId = Number(req.params.id);
+  const player = TI2026_PLAYERS.find(p => p.account_id === accountId);
+  if (!player) {
+    return res.status(404).json({ error: 'Player not found in TI2026 roster' });
+  }
+
+  // 筛选该选手的 S-Tier 比赛列表
+  const playerMatches = S_TIER_MATCHES.filter(m => m.player_account_id === accountId);
+
+  res.json({
+    player,
+    matches: playerMatches,
+    tournaments: S_TIER_TOURNAMENTS,
+  });
+});
+
+/**
+ * 获取 S-Tier 级别职业比赛对局列表
+ * 支持按赛事 ID 与选手 ID 过滤
+ */
+app.get('/api/pro/matches', (req, res) => {
+  const { tournament_id, player_id } = req.query;
+  let matches = [...S_TIER_MATCHES];
+
+  if (tournament_id && tournament_id !== 'all') {
+    matches = matches.filter(m => m.tournament_id === String(tournament_id));
+  }
+
+  if (player_id) {
+    matches = matches.filter(m => m.player_account_id === Number(player_id));
+  }
+
+  res.json({
+    matches,
+    total: matches.length,
+  });
+});
+
+/**
+ * 获取 TI2026 全部系列赛对阵 (58个官方系列赛，涵盖 Group Stage, Elimination Round, Playoffs 及 427702 终极总决赛)
+ */
+app.get('/api/pro/series', (req, res) => {
+  const { stage, team } = req.query;
+  let list = [...TI2026_SERIES];
+  if (stage && stage !== 'all') {
+    list = list.filter(s => s.stage_type === stage || s.round_label.includes(String(stage)));
+  }
+  if (team && team !== 'all') {
+    const t = String(team).toLowerCase();
+    list = list.filter(s => s.team1_tag.toLowerCase() === t || s.team2_tag.toLowerCase() === t);
+  }
+  res.json({
+    series: list,
+    total: list.length,
+  });
 });
 
 async function startServer() {

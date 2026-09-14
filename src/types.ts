@@ -159,13 +159,43 @@ export interface WL {
 /**
  * 单场比赛完整深度明细接口（包含全部 10 名选手数据、版本、地区）
  */
-export interface MatchDetail extends Match {
+export interface MatchDetail extends Partial<Match> {
+  /** 比赛唯一数字 ID */
+  match_id: number;
+  /** 是否天辉方获胜 */
+  radiant_win: boolean;
+  /** 比赛时长 (秒) */
+  duration: number;
+  /** 比赛开始时间戳 */
+  start_time: number;
   /** 参赛全部 10 名选手的深度战绩数据 */
   players: PlayerDetail[];
   /** 游戏补丁版本编号 (如 56) */
-  patch: number;
+  patch?: number;
   /** 比赛服务器地区编号 (如 2: US West, 15: China) */
-  region: number;
+  region?: number;
+  /** 天辉比分 */
+  radiant_score?: number;
+  /** 夜魇比分 */
+  dire_score?: number;
+  /** 比赛经济领先曲线 (正数代表天辉领先，负数代表夜魇领先) */
+  radiant_gold_adv?: number[];
+  /** 比赛经验领先曲线 (正数代表天辉领先，负数代表夜魇领先) */
+  radiant_xp_adv?: number[];
+  /** 天辉战队信息 */
+  radiant_team?: {
+    team_id?: number;
+    name?: string;
+    tag?: string;
+    logo_url?: string;
+  };
+  /** 夜魇战队信息 */
+  dire_team?: {
+    team_id?: number;
+    name?: string;
+    tag?: string;
+    logo_url?: string;
+  };
 }
 
 /**
@@ -420,5 +450,192 @@ export interface DuoSynergyData {
   hasMore?: boolean;
   /** 共同出战的比赛列表明细 */
   matches: DuoMatch[];
+}
+
+/**
+ * S-Tier 顶级职业赛事定义 (与 TI2026 同级别)
+ */
+export interface STierTournament {
+  /** 赛事唯一识别 ID (如 'ti2026', 'riyadh2026') */
+  id: string;
+  /** 赛事正式完整名称 (如 'The International 2026') */
+  name: string;
+  /** 赛事简写显示名 (如 'TI 2026', 'Riyadh 2026') */
+  short_name: string;
+  /** 赛事级别 (固定为 'S-Tier') */
+  tier: 'S-Tier';
+  /** 举办时间范围 (如 '2026.09') */
+  dates: string;
+  /** 举办城市/地区 (如 '德国 汉堡', '沙特 利雅得') */
+  location: string;
+  /** 总奖金池 (如 '$3,500,000+', '$5,000,000') */
+  prize_pool: string;
+  /** 赛事简述与背景说明 */
+  description: string;
+  /** 赛事主题主色系 Hex (如 '#e11d48', '#0284c7') */
+  color: string;
+  /** 联赛关联 OpenDota league_id */
+  league_id?: number;
+}
+
+/**
+ * TI2026 职业选手招牌英雄胜率模型
+ */
+export interface ProSignatureHero {
+  hero_id: number;
+  games: number;
+  wins: number;
+  win_rate: number;
+  kda: number;
+}
+
+/**
+ * 参加 TI2026 的职业选手完整数据模型
+ */
+export interface ProPlayer {
+  /** 选手 32位 Steam Account ID */
+  account_id: number;
+  /** 比赛常用昵称 (如 'Yatoro', 'Ame', 'Nisha') */
+  name: string;
+  /** 真实姓名 (如 'Illya Mulyarchuk', '王淳煜') */
+  real_name: string;
+  /** 所属战队 ID */
+  team_id: number;
+  /** 战队全称 (如 'Team Spirit', 'Xtreme Gaming') */
+  team_name: string;
+  /** 战队缩写 (如 'Spirit', 'XG', 'Falcons') */
+  team_tag: string;
+  /** 战队图标/Logo URL */
+  team_logo: string;
+  /** 选手所属国家/地区代码 (如 'ua', 'cn', 'pl', 'sk') */
+  country_code: string;
+  /** 场上主打位置 (1: 优势路核心, 2: 中单, 3: 劣势路, 4: 游走辅助, 5: 优势路辅助) */
+  position: 1 | 2 | 3 | 4 | 5;
+  /** 场上位置中文名 (如 '1号位 · 核心Carry') */
+  position_name: string;
+  /** 选手官方或高保真头像 URL */
+  avatar: string;
+  /** 是否参加 TI2026 (严格校验: true) */
+  is_ti2026: boolean;
+  /** TI2026 晋级资格来源 (如 '直邀 · DPT积分榜首', '中国区预选赛冠军') */
+  ti_seed: string;
+  /** 在 S-Tier 赛事中的总场次 */
+  total_games: number;
+  /** 在 S-Tier 赛事中的胜场数 */
+  wins: number;
+  /** 在 S-Tier 赛事中的败场数 */
+  losses: number;
+  /** 在 S-Tier 赛事中的胜率 (0-100) */
+  win_rate: number;
+  /** 场均 KDA 比值 */
+  avg_kda: number;
+  /** 场均击杀 */
+  avg_kills: number;
+  /** 场均阵亡 */
+  avg_deaths: number;
+  /** 场均助攻 */
+  avg_assists: number;
+  /** 场均每分钟金钱 (GPM) */
+  avg_gpm: number;
+  /** 场均每分钟经验 (XPM) */
+  avg_xpm: number;
+  /** 绝活/高胜率招牌英雄列表 */
+  signature_heroes: ProSignatureHero[];
+  /** 各 S-Tier 赛事专属数据对比切片 */
+  tournament_stats?: Record<string, {
+    tournament_id: string;
+    games: number;
+    wins: number;
+    losses: number;
+    win_rate: number;
+    avg_kda: number;
+    avg_gpm: number;
+    avg_xpm: number;
+  }>;
+}
+
+/**
+ * S-Tier 级别职业比赛单场记录模型
+ */
+export interface ProMatch {
+  /** 比赛唯一数字 ID */
+  match_id: number;
+  /** 所属 S-Tier 赛事 ID (如 'ti2026', 'riyadh2026') */
+  tournament_id: string;
+  /** 所属赛事显示全名 */
+  tournament_name: string;
+  /** 赛事级别 (固定为 'S-Tier') */
+  tournament_tier: 'S-Tier';
+  /** 赛程阶段 (如 '总决赛 BO5 决胜局', '胜者组半决赛 BO3') */
+  stage: string;
+  /** 比赛开始时间戳 (秒) */
+  start_time: number;
+  /** 比赛持续时间 (秒) */
+  duration: number;
+  /** 天辉战队名称 */
+  radiant_team_name: string;
+  /** 天辉战队简称 */
+  radiant_team_tag: string;
+  /** 夜魇战队名称 */
+  dire_team_name: string;
+  /** 夜魇战队简称 */
+  dire_team_tag: string;
+  /** 是否天辉方胜利 */
+  radiant_win: boolean;
+  /** 该选手是否作为当前行焦点 */
+  player_account_id: number;
+  /** 该选手昵称 */
+  player_name: string;
+  /** 该选手所属战队简称 */
+  player_team_tag: string;
+  /** 对手战队简称 */
+  opponent_team_tag: string;
+  /** 该选手阵营是否获胜 */
+  is_win: boolean;
+  /** 选手使用的英雄 ID */
+  hero_id: number;
+  /** 击杀 */
+  kills: number;
+  /** 死亡 */
+  deaths: number;
+  /** 助攻 */
+  assists: number;
+  /** KDA */
+  kda: number;
+  /** GPM */
+  gold_per_min: number;
+  /** XPM */
+  xp_per_min: number;
+  /** 正补 */
+  last_hits: number;
+  /** 反补 */
+  denies: number;
+  /** 英雄伤害 */
+  hero_damage: number;
+  /** 建筑物伤害 */
+  tower_damage: number;
+  /** 终局核心六神装/装备物品 ID 列表 */
+  items: number[];
+  /** 所属系列赛 ID (如 427702 为总决赛) */
+  series_id?: number;
+}
+
+/**
+ * TI2026 官方系列赛 (Series) 结构
+ */
+export interface TI2026Series {
+  series_id: number;
+  stage_name: string;
+  stage_type: 'group' | 'elimination' | 'playoff';
+  round_label: string;
+  team1_name: string;
+  team1_tag: string;
+  team1_score: number;
+  team2_name: string;
+  team2_tag: string;
+  team2_score: number;
+  winner_tag: string;
+  date: string;
+  format: 'BO3' | 'BO5' | 'BO1';
 }
 

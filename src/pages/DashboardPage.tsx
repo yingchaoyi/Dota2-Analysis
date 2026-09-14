@@ -44,6 +44,7 @@ export default function DashboardPage() {
   const [limit, setLimit] = useState(100);
   const [heroes, setHeroes] = useState<any>({});
   const [loading, setLoading] = useState(true);
+  const [matchesLoading, setMatchesLoading] = useState(false);
   const [trendRange, setTrendRange] = useState(25);
   const [dismissPrivateAlert, setDismissPrivateAlert] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -100,6 +101,7 @@ export default function DashboardPage() {
         setSelectedFriend(friend);
         setPage(0);
         setIsPaginated(false);
+        setLimit(100);
       }
     }
   }, [playerId, friends, selectedFriend]);
@@ -110,6 +112,10 @@ export default function DashboardPage() {
     setLoading(true);
     setIsRefreshing(true);
     setMatches([]);
+    setLimit(100);
+    setPage(0);
+    setIsPaginated(false);
+    setMatchesLoading(false);
     setWl({ win: 0, lose: 0 });
     setPlayerInfo(null);
     setApm(null);
@@ -118,7 +124,7 @@ export default function DashboardPage() {
 
     try {
       const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes] = await Promise.all([
-        axios.get(`/api/players/${selectedFriend.id}/matches`, { params: { limit } }),
+        axios.get(`/api/players/${selectedFriend.id}/matches`, { params: { limit: 100 } }),
         axios.get(`/api/players/${selectedFriend.id}/wl`),
         axios.get(`/api/players/${selectedFriend.id}`),
         axios.get(`/api/players/${selectedFriend.id}/rankings`),
@@ -152,7 +158,31 @@ export default function DashboardPage() {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [selectedFriend, limit]);
+  }, [selectedFriend]);
+
+  // 4. 单独异步加载更多/全部比赛对局数据 (局部更新，绝不触发上方内容重载)
+  const handleLoadAllMatches = useCallback(async () => {
+    if (!selectedFriend || matchesLoading) return;
+    setMatchesLoading(true);
+    try {
+      const res = await axios.get(`/api/players/${selectedFriend.id}/matches`, { 
+        params: { limit: 1000 } 
+      });
+      setMatches(res.data || []);
+      setLimit(1000);
+      setIsPaginated(true);
+      setPage(0);
+    } catch (err) {
+      console.error('Failed to load all matches:', err);
+    } finally {
+      setMatchesLoading(false);
+    }
+  }, [selectedFriend, matchesLoading]);
+
+  const handleShowRecentOnly = useCallback(() => {
+    setIsPaginated(false);
+    setPage(0);
+  }, []);
 
   useEffect(() => {
     setDismissPrivateAlert(false);
@@ -251,7 +281,7 @@ export default function DashboardPage() {
 
   const topHeroes = useMemo(() => {
     const heroStats: Record<number, { id: number, count: number, wins: number }> = {};
-    matches.forEach(m => {
+    matches.slice(0, 100).forEach(m => {
       if (!heroStats[m.hero_id]) {
         heroStats[m.hero_id] = { id: m.hero_id, count: 0, wins: 0 };
       }
@@ -324,7 +354,7 @@ export default function DashboardPage() {
 
     if (!heroes || Object.keys(heroes).length === 0) return Object.values(stats);
 
-    matches.forEach(m => {
+    matches.slice(0, 100).forEach(m => {
       const isRadiant = m.player_slot < 128;
       const win = m.radiant_win === isRadiant;
       const pos = getMatchPosition(m, heroes);
@@ -511,6 +541,16 @@ export default function DashboardPage() {
                   >
                     眼位分析
                   </motion.button>
+                  <motion.button 
+                    whileHover={{ scale: 1.02, y: -1 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
+                    className="flex items-center gap-1.5 bg-white border border-emerald-200 text-emerald-700 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800 transition-all shadow-xs"
+                    title="查看该玩家所有英雄的详细出场、胜率与战绩数据"
+                  >
+                    <BarChart2 size={13} className="text-emerald-600" />
+                    <span>全英雄战绩</span>
+                  </motion.button>
                 </div>
               </div>
 
@@ -655,7 +695,15 @@ export default function DashboardPage() {
             {/* Top Heroes Bar */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">常用英雄 TOP 6</h3>
+                <div className="flex items-center gap-3">
+                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">常用英雄 TOP 6</h3>
+                  <button
+                    onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
+                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1"
+                  >
+                    全部英雄战绩 →
+                  </button>
+                </div>
                 <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
@@ -702,7 +750,15 @@ export default function DashboardPage() {
             {/* Highest MMR Hero Top 6 */}
             <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Highest MMR Hero TOP 6</h3>
+                <div className="flex items-center gap-3">
+                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Highest MMR Hero TOP 6</h3>
+                  <button
+                    onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
+                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1"
+                  >
+                    全部英雄战绩 →
+                  </button>
+                </div>
                 <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
               </div>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
@@ -744,10 +800,18 @@ export default function DashboardPage() {
             {/* Matches List */}
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
               <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                  <History size={14} className="text-slate-400" />
-                  Recent Ranked Matches
-                </h3>
+                <div className="flex items-center gap-2.5">
+                  <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <History size={14} className="text-slate-400" />
+                    <span>Recent Ranked Matches</span>
+                  </h3>
+                  {matchesLoading && (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
+                      <RefreshCw size={10} className="animate-spin" />
+                      <span>载入比赛中...</span>
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-4">
                    <AnimatePresence>
                      {isFilterOpen && (
@@ -811,7 +875,15 @@ export default function DashboardPage() {
                   </button>
                 </div>
               </div>
-              <div className="overflow-x-auto min-h-[300px]">
+              <div className="overflow-x-auto min-h-[300px] relative">
+                {matchesLoading && (
+                  <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3">
+                    <div className="w-8 h-8 border-3 border-slate-200 border-t-amber-600 rounded-full animate-spin" />
+                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      正在载入全部对局记录...
+                    </p>
+                  </div>
+                )}
                 <table className="w-full text-left">
                   <thead>
                     <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
@@ -862,7 +934,7 @@ export default function DashboardPage() {
                               {isWinner ? 'Won' : 'Lost'}
                             </span>
                           </td>
-                      <td className="px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
+                          <td className="px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
                             {match.kills || 0} / <span className="text-rose-500">{match.deaths || 0}</span> / {match.assists || 0}
                           </td>
                           <td className="px-6 py-3 whitespace-nowrap">
@@ -892,34 +964,51 @@ export default function DashboardPage() {
                   <div className="p-12 text-center text-slate-400 text-sm">No matches found with current filters.</div>
                 )}
               </div>
-              <div className="p-4 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
+              <div className="p-4 bg-slate-50/50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                 {!isPaginated ? (
                   <button 
-                    onClick={() => {
-                      setIsPaginated(true);
-                      setLimit(1000); // Fetch more to demonstrate "all" matches
-                    }}
-                    className="text-[10px] font-bold text-amber-600 hover:text-amber-700 transition-colors uppercase tracking-widest flex items-center gap-2 mx-auto"
+                    onClick={handleLoadAllMatches}
+                    disabled={matchesLoading}
+                    className="text-xs font-bold text-amber-600 hover:text-amber-700 transition-colors uppercase tracking-wider flex items-center gap-2 mx-auto disabled:opacity-50 cursor-pointer"
                   >
-                    Showing {paginatedMatches.length} Recent Matches <span className="underlineDecoration">LOAD MORE / ALL MATCHES</span>
+                    {matchesLoading ? (
+                      <>
+                        <RefreshCw size={12} className="animate-spin text-amber-600" />
+                        <span>正在载入全部比赛记录...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Showing {paginatedMatches.length} Recent Matches</span>
+                        <span className="underline underline-offset-4 font-black">LOAD MORE / ALL MATCHES</span>
+                      </>
+                    )}
                   </button>
                 ) : (
                   <>
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      Page {page + 1} of {totalPages} ({filteredMatches.length} Matches)
+                    <div className="flex items-center gap-3">
+                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span>Page {page + 1} of {totalPages} ({filteredMatches.length} Matches)</span>
+                        {matchesLoading && <RefreshCw size={11} className="animate-spin text-amber-600" />}
+                      </div>
+                      <button
+                        onClick={handleShowRecentOnly}
+                        className="text-[10px] font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2 transition-colors cursor-pointer"
+                      >
+                        收起为最近20场
+                      </button>
                     </div>
                     <div className="flex gap-2">
                       <button 
-                        disabled={page === 0}
+                        disabled={page === 0 || matchesLoading}
                         onClick={() => setPage(prev => Math.max(0, prev - 1))}
-                        className="px-3 py-1 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                        className="px-3 py-1 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                       >
                         PREV
                       </button>
                       <button 
-                        disabled={page >= totalPages - 1}
+                        disabled={page >= totalPages - 1 || matchesLoading}
                         onClick={() => setPage(prev => prev + 1)}
-                        className="px-3 py-1 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                        className="px-3 py-1 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-500 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
                       >
                         NEXT
                       </button>
