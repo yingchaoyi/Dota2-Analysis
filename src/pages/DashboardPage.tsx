@@ -23,6 +23,7 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 
 import Footer from '../components/Footer';
+import { TI2026_PLAYERS } from '../data/pro-ti2026-data';
 
 /**
  * 战队大盘总览主页面组件
@@ -33,6 +34,33 @@ export default function DashboardPage() {
   // ----- 战队成员与当前选中选手状态 -----
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
+  
+  // 解析选手身份（优先战队成员，其次 TI2026 职业选手，再次普通玩家 ID）
+  const resolvePlayer = useCallback((id: string, friendsList: Friend[]): Friend => {
+    const friend = friendsList.find(f => f.id === id);
+    if (friend) return friend;
+    
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
+    if (pro) {
+      return {
+        id: String(pro.account_id),
+        name: pro.name,
+        isPro: true,
+        teamTag: pro.team_tag,
+        teamName: pro.team_name,
+        positionName: pro.position_name,
+        avatar: pro.avatar,
+        countryCode: pro.country_code,
+        realName: pro.real_name,
+        tiSeed: pro.ti_seed
+      };
+    }
+
+    return {
+      id,
+      name: `选手 #${id}`,
+    };
+  }, []);
   
   // ----- 比赛数据与统计总览状态 -----
   const [matches, setMatches] = useState<Match[]>([]);
@@ -73,11 +101,11 @@ export default function DashboardPage() {
         setFriends(friendsRes.data);
         
         // 优先使用 URL 中携带的 playerId，否则默认选中第一位战队成员
-        if (friendsRes.data.length > 0) {
-          const initialFriend = playerId 
-            ? (friendsRes.data.find((f: Friend) => f.id === playerId) || friendsRes.data[0])
-            : friendsRes.data[0];
-          setSelectedFriend(initialFriend);
+        if (playerId) {
+          const matched = resolvePlayer(playerId, friendsRes.data);
+          setSelectedFriend(matched);
+        } else if (friendsRes.data.length > 0) {
+          setSelectedFriend(friendsRes.data[0]);
         }
 
         try {
@@ -91,20 +119,22 @@ export default function DashboardPage() {
       }
     }
     init();
-  }, []);
+  }, [playerId, resolvePlayer]);
 
   // 2. 监听 URL 路由中 playerId 参数变化
   useEffect(() => {
-    if (playerId && friends.length > 0) {
-      const friend = friends.find(f => f.id === playerId);
-      if (friend && (!selectedFriend || selectedFriend.id !== friend.id)) {
-        setSelectedFriend(friend);
+    if (playerId) {
+      const resolved = resolvePlayer(playerId, friends);
+      if (!selectedFriend || selectedFriend.id !== resolved.id) {
+        setSelectedFriend(resolved);
         setPage(0);
         setIsPaginated(false);
         setLimit(100);
       }
+    } else if (friends.length > 0 && !selectedFriend) {
+      setSelectedFriend(friends[0]);
     }
-  }, [playerId, friends, selectedFriend]);
+  }, [playerId, friends, selectedFriend, resolvePlayer]);
 
   // 3. 并行拉取当前选手的全部战绩、胜率、段位、APM及天梯分段数据
   const fetchPlayerData = useCallback(async () => {
@@ -134,6 +164,14 @@ export default function DashboardPage() {
       setMatches(matchesRes.data || []);
       setWl(wlRes.data || { win: 0, lose: 0 });
       setPlayerInfo(playerInfoRes.data);
+
+      // 若为普通玩家占位名且已拉取到公开 Steam 昵称，则更新名称显示
+      if (playerInfoRes.data?.profile) {
+        const publicName = playerInfoRes.data.profile.name || playerInfoRes.data.profile.personaname;
+        if (publicName && selectedFriend.name.startsWith('选手 #')) {
+          setSelectedFriend(prev => prev ? { ...prev, name: publicName } : prev);
+        }
+      }
       
       // 解析 APM (Actions Per Minute) 均值
       const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
@@ -192,6 +230,7 @@ export default function DashboardPage() {
   // 判断是否未开启 Dota 2 客户端内“暴露公共比赛数据”
   const isPrivateProfile = useMemo(() => {
     if (loading || !selectedFriend) return false;
+    if (selectedFriend.isPro) return false;
     const totalWL = (wl.win || 0) + (wl.lose || 0);
     return matches.length === 0 && totalWL === 0;
   }, [loading, selectedFriend, matches.length, wl]);
@@ -380,6 +419,57 @@ export default function DashboardPage() {
       {/* Sidebar for Friends (Desktop) */}
       <div className="w-64 border-r border-slate-200 bg-white hidden lg:block overflow-y-auto h-[calc(100vh-64px)] fixed z-40">
         <div className="p-5">
+          {/* 若当前选中的是职业选手（非战队好友），在侧边栏置顶展示选手卡片与快速切换 */}
+          {selectedFriend && !friends.some(f => f.id === selectedFriend.id) && (
+            <div className="mb-5 p-3.5 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-2xl text-white shadow-sm border border-slate-700/80">
+              <div className="flex items-center justify-between gap-1 mb-2.5">
+                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 flex items-center gap-1">
+                  <Trophy size={10} className="text-amber-400" />
+                  <span>职业选手档案</span>
+                </span>
+                <button 
+                  onClick={() => navigate('/pro-players')} 
+                  className="text-[11px] text-slate-300 hover:text-white flex items-center gap-0.5 hover:underline cursor-pointer"
+                >
+                  <span>名册</span>
+                  <ChevronRight size={12} />
+                </button>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <img 
+                  src={playerInfo?.profile?.avatarfull || selectedFriend.avatar || 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png'} 
+                  alt={selectedFriend.name}
+                  className="w-10 h-10 rounded-xl object-cover border border-slate-600 bg-slate-700 shadow-2xs shrink-0"
+                  onError={(e) => { (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png'; }}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-sm text-white truncate flex items-center gap-1.5">
+                    <span>{selectedFriend.name}</span>
+                    {selectedFriend.teamTag && (
+                      <span className="text-[10px] bg-slate-800 text-amber-300 border border-slate-700 px-1.5 py-0.2 rounded font-semibold">
+                        {selectedFriend.teamTag}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate font-mono">
+                    ID: {selectedFriend.id}
+                  </div>
+                </div>
+              </div>
+              <div className="mt-2.5 pt-2 border-t border-slate-700/60 flex items-center justify-between text-[11px]">
+                <span className="text-slate-400">正在查看天梯与战绩</span>
+                <button 
+                  onClick={() => {
+                    if (friends.length > 0) navigate(`/${friends[0].id}`);
+                  }}
+                  className="text-amber-400 hover:text-amber-300 font-bold cursor-pointer"
+                >
+                  切回战友 →
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
               <Users size={12} className="text-slate-400" />
@@ -417,6 +507,24 @@ export default function DashboardPage() {
       <div className="flex-1 lg:ml-64 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden relative">
         {/* Mobile Squad Teammates Switcher Bar (Mobile & Tablet) */}
         <div className="lg:hidden mb-4 bg-white border border-slate-200/90 rounded-2xl p-3 shadow-xs">
+          {/* 若处于职业选手查看状态，显示职业提示与切回战友快捷按钮 */}
+          {selectedFriend && !friends.some(f => f.id === selectedFriend.id) && (
+            <div className="mb-2.5 p-2 bg-slate-900 text-white rounded-xl flex items-center justify-between text-xs">
+              <div className="flex items-center gap-1.5 truncate">
+                <Trophy size={13} className="text-amber-400 shrink-0" />
+                <span className="font-bold truncate">当前职业选手: {selectedFriend.name}</span>
+              </div>
+              <button
+                onClick={() => {
+                  if (friends.length > 0) navigate(`/${friends[0].id}`);
+                }}
+                className="text-amber-300 hover:text-amber-200 text-[11px] font-bold shrink-0 ml-2"
+              >
+                切回我的战友 →
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
             <div className="flex items-center gap-1.5">
               <Users size={14} className="text-slate-700" />
@@ -507,9 +615,32 @@ export default function DashboardPage() {
               {/* Header / Summary */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200">
               <div>
-                <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest block mb-2 underline decoration-slate-200 underline-offset-4">玩家档案</span>
+                <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest block mb-2 underline decoration-slate-200 underline-offset-4">
+                  {selectedFriend.isPro ? "TI2026 职业选手天梯战报" : "玩家档案"}
+                </span>
                 <div className="flex items-center gap-3 flex-wrap">
                   <h1 className="text-3xl sm:text-4xl font-light text-slate-800 tracking-tight">{selectedFriend.name}</h1>
+                  {selectedFriend.isPro && (
+                    <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500/15 to-amber-600/10 border border-amber-300/80 text-amber-900 px-3 py-1 rounded-xl text-xs font-bold shadow-2xs">
+                      <Trophy size={13} className="text-amber-600 shrink-0" />
+                      <span>职业选手</span>
+                      {selectedFriend.teamTag && (
+                        <span className="bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded text-[11px] font-black">
+                          {selectedFriend.teamTag}
+                        </span>
+                      )}
+                      {selectedFriend.positionName && (
+                        <span className="text-amber-700 font-medium">
+                          · {selectedFriend.positionName.split(' · ')[0]}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {selectedFriend.realName && (
+                    <span className="text-xs text-slate-400 font-medium">
+                      ({selectedFriend.realName})
+                    </span>
+                  )}
                   <button
                     onClick={() => {
                       setMobileSearchQuery('');
@@ -525,8 +656,8 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-3 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
                   <div className="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-1.5 pr-2.5 py-0.5 rounded-xl shadow-2xs">
                     <DotaRankBadge 
-                      rankTier={playerInfo?.rank_tier} 
-                      leaderboardRank={playerInfo?.leaderboard_rank}
+                      rankTier={playerInfo?.rank_tier || (selectedFriend.isPro ? 80 : null)} 
+                      leaderboardRank={playerInfo?.leaderboard_rank || (selectedFriend.isPro ? 3 : null)}
                       size="sm" 
                       showText={true}
                       textClassName="text-xs sm:text-sm font-semibold"
@@ -551,6 +682,18 @@ export default function DashboardPage() {
                     <BarChart2 size={13} className="text-emerald-600" />
                     <span>全英雄战绩</span>
                   </motion.button>
+                  {selectedFriend.isPro && (
+                    <motion.button 
+                      whileHover={{ scale: 1.02, y: -1 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => navigate(`/pro-players?tab=players&player=${selectedFriend.name}`)}
+                      className="flex items-center gap-1.5 bg-white border border-amber-300 text-amber-800 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-amber-400 hover:bg-amber-50 transition-all shadow-xs"
+                      title="返回查看该选手的 TI2026 赛事战报与绝活英雄"
+                    >
+                      <Trophy size={13} className="text-amber-600" />
+                      <span>TI2026 赛事档案</span>
+                    </motion.button>
+                  )}
                 </div>
               </div>
 

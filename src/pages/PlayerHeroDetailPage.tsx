@@ -306,7 +306,15 @@ export default function PlayerHeroDetailPage() {
         <div className="flex items-center gap-2 text-xs text-slate-500 font-medium flex-wrap">
           <Link to={`/${playerId}`} className="hover:text-slate-900 transition-colors flex items-center gap-1">
             <ChevronLeft size={14} />
-            <span>返回战友仪表盘</span>
+            <span>个人仪表盘</span>
+          </Link>
+          <span className="text-slate-300">/</span>
+          <Link 
+            to={`/player/${playerId}/heroes`} 
+            className="hover:text-indigo-600 font-semibold text-slate-600 transition-colors flex items-center gap-1"
+          >
+            <BarChart2 size={12} className="text-indigo-500" />
+            <span>全英雄战绩</span>
           </Link>
           <span className="text-slate-300">/</span>
           <span className="text-slate-700 font-semibold">{friend?.name}</span>
@@ -314,13 +322,23 @@ export default function PlayerHeroDetailPage() {
           <span className="text-slate-900 font-bold">{currentHero?.localized_name || '英雄详情'}</span>
         </div>
 
-        <button
-          onClick={() => navigate(`/${playerId}`)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 shadow-sm transition-all"
-        >
-          <ArrowLeft size={13} />
-          返回个人主页
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate(`/player/${playerId}/heroes`)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100/80 text-xs font-bold text-emerald-800 shadow-2xs transition-all"
+            title="返回该玩家全英雄战绩详情页"
+          >
+            <BarChart2 size={13} className="text-emerald-600" />
+            返回全英雄战绩
+          </button>
+          <button
+            onClick={() => navigate(`/${playerId}`)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 shadow-2xs transition-all"
+          >
+            <ArrowLeft size={13} />
+            返回个人主页
+          </button>
+        </div>
       </div>
 
       {/* Hero & Player Header Banner */}

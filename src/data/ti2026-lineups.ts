@@ -165,9 +165,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 4,
-        account_id: 847565596,
-        personaname: 'rue',
-        name: 'Aleksandr Filin',
+        account_id: 1198547285,
+        personaname: 'not me',
+        name: 'Vladislav Vyrostkov',
         hero_id: 15, // 剃刀 (Razor)
         kills: 6,
         deaths: 6,
@@ -180,9 +180,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 5,
-        account_id: 218231587,
-        personaname: 'Miposhka',
-        name: 'Yaroslav Naidenov',
+        account_id: 847565596,
+        personaname: 'rue',
+        name: 'Aleksandr Filin',
         hero_id: 9, // 米拉娜 (Mirana)
         kills: 4,
         deaths: 5,
@@ -328,9 +328,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 4,
-        account_id: 847565596,
-        personaname: 'rue',
-        name: 'Aleksandr Filin',
+        account_id: 1198547285,
+        personaname: 'not me',
+        name: 'Vladislav Vyrostkov',
         hero_id: 85, // 不朽尸王 (Undying)
         kills: 1,
         deaths: 8,
@@ -343,9 +343,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 5,
-        account_id: 218231587,
-        personaname: 'Miposhka',
-        name: 'Yaroslav Naidenov',
+        account_id: 847565596,
+        personaname: 'rue',
+        name: 'Aleksandr Filin',
         hero_id: 3, // 祸乱之源 (Bane)
         kills: 1,
         deaths: 9,
@@ -414,9 +414,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 4,
-        account_id: 847565596,
-        personaname: 'rue',
-        name: 'Aleksandr Filin',
+        account_id: 1198547285,
+        personaname: 'not me',
+        name: 'Vladislav Vyrostkov',
         hero_id: 51, // 发条技师 (Clockwerk)
         kills: 4,
         deaths: 4,
@@ -429,9 +429,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 5,
-        account_id: 218231587,
-        personaname: 'Miposhka',
-        name: 'Yaroslav Naidenov',
+        account_id: 847565596,
+        personaname: 'rue',
+        name: 'Aleksandr Filin',
         hero_id: 21, // 风行者 (Windranger)
         kills: 3,
         deaths: 4,
@@ -654,9 +654,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 4,
-        account_id: 847565596,
-        personaname: 'rue',
-        name: 'Aleksandr Filin',
+        account_id: 1198547285,
+        personaname: 'not me',
+        name: 'Vladislav Vyrostkov',
         hero_id: 100, // 巨牙海民 (Tusk)
         kills: 4,
         deaths: 11,
@@ -669,9 +669,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 5,
-        account_id: 218231587,
-        personaname: 'Miposhka',
-        name: 'Yaroslav Naidenov',
+        account_id: 847565596,
+        personaname: 'rue',
+        name: 'Aleksandr Filin',
         hero_id: 30, // 巫医 (Witch Doctor)
         kills: 3,
         deaths: 13,
@@ -740,9 +740,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 4,
-        account_id: 847565596,
-        personaname: 'rue',
-        name: 'Aleksandr Filin',
+        account_id: 1198547285,
+        personaname: 'not me',
+        name: 'Vladislav Vyrostkov',
         hero_id: 112, // 寒冬飞龙 (Winter Wyvern)
         kills: 3,
         deaths: 3,
@@ -755,9 +755,9 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
       },
       {
         position: 5,
-        account_id: 218231587,
-        personaname: 'Miposhka',
-        name: 'Yaroslav Naidenov',
+        account_id: 847565596,
+        personaname: 'rue',
+        name: 'Aleksandr Filin',
         hero_id: 119, // 邪影芳灵 (Dark Willow)
         kills: 2,
         deaths: 4,

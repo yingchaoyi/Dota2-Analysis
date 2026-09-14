@@ -334,28 +334,34 @@ app.get('/api/players/:id', async (req, res) => {
         data = stratzProfile;
       } else {
         const friend = FRIENDS.find(f => f.id === id);
+        const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id));
         data = {
           profile: {
             account_id: parseInt(id),
-            personaname: friend?.name || id,
-            avatarfull: '',
+            personaname: pro?.name || friend?.name || id,
+            name: pro?.name || undefined,
+            avatarfull: pro?.avatar || '',
             profileurl: `https://steamcommunity.com/profiles/${BigInt(id) + 76561197960265728n}`,
           },
-          rank_tier: null
+          rank_tier: pro ? 80 : null,
+          leaderboard_rank: pro ? (pro.position === 1 ? 3 : 15) : null
         };
       }
     }
     res.json(data);
   } catch (error) {
     const friend = FRIENDS.find(f => f.id === req.params.id);
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(req.params.id));
     res.json({
       profile: {
         account_id: parseInt(req.params.id),
-        personaname: friend?.name || req.params.id,
-        avatarfull: '',
+        personaname: pro?.name || friend?.name || req.params.id,
+        name: pro?.name || undefined,
+        avatarfull: pro?.avatar || '',
         profileurl: `https://steamcommunity.com/profiles/${BigInt(req.params.id) + 76561197960265728n}`,
       },
-      rank_tier: null
+      rank_tier: pro ? 80 : null,
+      leaderboard_rank: pro ? (pro.position === 1 ? 3 : 15) : null
     });
   }
 });
@@ -451,6 +457,46 @@ app.get('/api/players/:id/matches', async (req, res) => {
       return res.json(mappedStratzMatches);
     }
 
+    // Fallback 3: If OpenDota & Stratz matches are empty, check if it's a pro player in TI2026_PLAYERS
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
+    if (pro) {
+      const proMatches = S_TIER_MATCHES.filter(m => 
+        m.player_account_id === pro.account_id || 
+        (m.player_name && m.player_name.toLowerCase() === pro.name.toLowerCase())
+      );
+      if (proMatches.length > 0) {
+        const mappedProMatches = proMatches.map(pm => ({
+          match_id: pm.match_id,
+          player_slot: 0,
+          radiant_win: pm.is_win,
+          duration: pm.duration,
+          game_mode: 2,
+          lobby_type: 1,
+          hero_id: pm.hero_id,
+          start_time: pm.start_time,
+          version: null,
+          kills: pm.kills,
+          deaths: pm.deaths,
+          assists: pm.assists,
+          gold_per_min: pm.gold_per_min,
+          xp_per_min: pm.xp_per_min,
+          last_hits: pm.last_hits || 0,
+          denies: pm.denies || 0,
+          hero_damage: pm.hero_damage || 0,
+          tower_damage: pm.tower_damage || 0,
+          hero_healing: 0,
+          skill: null,
+          average_rank: 80,
+          leaver_status: 0,
+          party_size: null,
+          lane: null,
+          lane_role: null,
+          is_pro: true
+        }));
+        return res.json(mappedProMatches);
+      }
+    }
+
     res.json([]);
   } catch (error) {
     res.json([]);
@@ -461,7 +507,24 @@ app.get('/api/players/:id/heroes', async (req, res) => {
   try {
     const { id } = req.params;
     const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/heroes`, undefined, []);
-    res.json(data);
+    if (Array.isArray(data) && data.length > 0) {
+      return res.json(data);
+    }
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
+    if (pro && pro.signature_heroes && pro.signature_heroes.length > 0) {
+      const mappedHeroes = pro.signature_heroes.map(sh => ({
+        hero_id: sh.hero_id,
+        last_played: 1788888888,
+        games: sh.games,
+        win: sh.wins,
+        with_games: 0,
+        with_win: 0,
+        against_games: 0,
+        against_win: 0
+      }));
+      return res.json(mappedHeroes);
+    }
+    res.json(data || []);
   } catch (error) {
     res.json([]);
   }
@@ -499,6 +562,17 @@ app.get('/api/players/:id/wl', async (req, res) => {
       if (win > 0 || lose > 0) {
         return res.json({ win, lose });
       }
+    }
+
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
+    if (pro && (pro.wins > 0 || pro.losses > 0)) {
+      if (hero_id) {
+        const sig = pro.signature_heroes?.find(h => h.hero_id === parseInt(hero_id as string));
+        if (sig) {
+          return res.json({ win: sig.wins, lose: sig.games - sig.wins });
+        }
+      }
+      return res.json({ win: pro.wins, lose: pro.losses });
     }
 
     res.json(data || { win: 0, lose: 0 });

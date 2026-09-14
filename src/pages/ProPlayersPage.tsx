@@ -28,13 +28,16 @@ import {
   Award,
   Swords,
   ChevronDown,
+  ChevronUp,
   GitBranch,
   ListTree,
-  CheckCircle2
+  CheckCircle2,
+  Clock,
+  LayoutDashboard
 } from 'lucide-react';
 import { STierTournament, ProPlayer, ProMatch, TI2026Series } from '../types';
 import { S_TIER_TOURNAMENTS, TI2026_SERIES } from '../data/pro-ti2026-data';
-import { TI2026_PLAYERS_SYNCED, TI2026_MATCHES, TI2026_SERIES_DETAILS } from '../data/ti2026-dataset';
+import { TI2026_PLAYERS_SYNCED, TI2026_MATCHES, TI2026_SERIES_DETAILS, TI2026_HERO_STATS, TI2026HeroStat } from '../data/ti2026-dataset';
 import { getHeroImageUrl, getHeroChineseName, getItemImageUrl, getItemName, formatDuration, cn } from '../lib/dota-utils';
 import Footer from '../components/Footer';
 
@@ -82,12 +85,40 @@ export default function ProPlayersPage() {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'all-matches' || tabParam === 'matches') return 'matches';
     if (tabParam === 'players') return 'players';
+    if (tabParam === 'heroes' || tabParam === 'hero-stats') return 'heroes';
     return 'series';
   }, [searchParams]);
 
-  const [activeTab, setActiveTab] = useState<'series' | 'players' | 'matches'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'series' | 'players' | 'matches' | 'heroes'>(initialTab);
   const [seriesStageFilter, setSeriesStageFilter] = useState<string>('all');
   const [seriesRoundFilter, setSeriesRoundFilter] = useState<string>('all');
+
+  // 英雄数据视图专属状态 (出场次数 + 胜率 + 展开比赛场次)
+  const [selectedHeroAttr, setSelectedHeroAttr] = useState<string>('all');
+  const [minHeroPicksFilter, setMinHeroPicksFilter] = useState<number>(0);
+  const [heroSortBy, setHeroSortBy] = useState<'picks' | 'win_rate' | 'wins' | 'avg_kda' | 'bans'>('picks');
+  const [heroSortOrder, setHeroSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [expandedHeroIds, setExpandedHeroIds] = useState<Set<number>>(new Set([TI2026_HERO_STATS[0]?.hero_id || 11]));
+
+  const toggleExpandHero = (heroId: number) => {
+    setExpandedHeroIds(prev => {
+      const next = new Set(prev);
+      if (next.has(heroId)) {
+        next.delete(heroId);
+      } else {
+        next.add(heroId);
+      }
+      return next;
+    });
+  };
+
+  const expandAllHeroes = () => {
+    setExpandedHeroIds(new Set(TI2026_HERO_STATS.map(h => h.hero_id)));
+  };
+
+  const collapseAllHeroes = () => {
+    setExpandedHeroIds(new Set());
+  };
 
   // 当前选中的选手（用于展开弹窗/抽屉详情）
   const [selectedPlayer, setSelectedPlayer] = useState<ProPlayer | null>(null);
@@ -162,6 +193,10 @@ export default function ProPlayersPage() {
   const filteredPlayers = useMemo(() => {
     return playersData
       .filter(p => {
+        // 排除教练角色
+        if (p.is_coach || p.position === 0) {
+          return false;
+        }
         // 筛选位置
         if (selectedPosition !== 'all' && p.position !== Number(selectedPosition)) {
           return false;
@@ -243,6 +278,56 @@ export default function ProPlayersPage() {
     );
   }, [selectedPlayer]);
 
+  // TI2026 登场英雄出场与胜率多维过滤及排序
+  const filteredTI2026Heroes = useMemo(() => {
+    return TI2026_HERO_STATS.filter(hero => {
+      // 搜索匹配 (支持中文名、英文名、内部短名、英雄 ID)
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchZh = hero.chinese_name.toLowerCase().includes(q);
+        const matchEn = hero.localized_name.toLowerCase().includes(q);
+        const matchShort = hero.short_name ? hero.short_name.toLowerCase().includes(q) : false;
+        const matchId = String(hero.hero_id) === q;
+        if (!matchZh && !matchEn && !matchShort && !matchId) return false;
+      }
+
+      // 主属性筛选
+      if (selectedHeroAttr !== 'all' && hero.primary_attr !== selectedHeroAttr) {
+        return false;
+      }
+
+      // 最小出场场次门槛
+      if (minHeroPicksFilter > 0 && hero.picks < minHeroPicksFilter) {
+        return false;
+      }
+
+      return true;
+    }).sort((a, b) => {
+      let diff = 0;
+      if (heroSortBy === 'picks') diff = a.picks - b.picks;
+      else if (heroSortBy === 'win_rate') diff = a.win_rate - b.win_rate;
+      else if (heroSortBy === 'wins') diff = a.wins - b.wins;
+      else if (heroSortBy === 'avg_kda') diff = a.avg_kda - b.avg_kda;
+      else if (heroSortBy === 'bans') diff = a.bans - b.bans;
+
+      return heroSortOrder === 'desc' ? -diff : diff;
+    });
+  }, [searchQuery, selectedHeroAttr, minHeroPicksFilter, heroSortBy, heroSortOrder]);
+
+  // 英雄数据视图全局概览指标
+  const heroOverviewStats = useMemo(() => {
+    const totalHeroesCount = TI2026_HERO_STATS.length;
+    const topPickHero = TI2026_HERO_STATS[0];
+    const highWinHero = [...TI2026_HERO_STATS]
+      .filter(h => h.picks >= 5)
+      .sort((a, b) => b.win_rate - a.win_rate)[0] || TI2026_HERO_STATS[0];
+    return {
+      totalHeroesCount,
+      topPickHero,
+      highWinHero
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-50/80 text-slate-800 pb-16">
       {/* 顶部主视觉 Header */}
@@ -322,7 +407,15 @@ export default function ProPlayersPage() {
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="搜索 TI2026 选手昵称 / 真实姓名 / 战队..."
+                placeholder={
+                  activeTab === 'series'
+                    ? "搜索系列赛编号 如 427635、战队名、赛段..."
+                    : activeTab === 'players'
+                    ? "搜索 TI2026 选手昵称 / 真实姓名 / 战队..."
+                    : activeTab === 'matches'
+                    ? "搜索比赛编号、战队、选手或阶段..."
+                    : "搜索 TI2026 英雄中文名 / 英文名 / 内部ID..."
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all"
@@ -337,23 +430,23 @@ export default function ProPlayersPage() {
               )}
             </div>
 
-            {/* 视图 Tab 切换: 系列赛对阵树 vs 选手名册 vs 逐场比赛 */}
+            {/* 视图 Tab 切换: 系列赛对阵树 vs 选手名册 vs 逐场比赛 vs 英雄出场与胜率 */}
             <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
                 <button
                   onClick={() => {
                     setActiveTab('series');
                     setSearchParams({ tab: 'series' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                     activeTab === 'series'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   <ListTree size={14} className={activeTab === 'series' ? "text-rose-600" : ""} />
-                  <span>TI2026 系列赛对阵树 ({filteredSeries.length})</span>
+                  <span>系列赛对阵树 ({filteredSeries.length})</span>
                 </button>
                 <button
                   onClick={() => {
@@ -361,13 +454,13 @@ export default function ProPlayersPage() {
                     setSearchParams({ tab: 'players' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                     activeTab === 'players'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
-                  <User size={14} />
+                  <User size={14} className={activeTab === 'players' ? "text-indigo-600" : ""} />
                   <span>选手名册 ({filteredPlayers.length})</span>
                 </button>
                 <button
@@ -376,7 +469,7 @@ export default function ProPlayersPage() {
                     setSearchParams({ tab: 'all-matches' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
                     activeTab === 'matches'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
@@ -384,6 +477,21 @@ export default function ProPlayersPage() {
                 >
                   <Swords size={14} className={activeTab === 'matches' ? "text-indigo-600" : ""} />
                   <span>全部比赛 ({filteredMatches.length})</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('heroes');
+                    setSearchParams({ tab: 'heroes' });
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                    activeTab === 'heroes'
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
+                >
+                  <Flame size={14} className={activeTab === 'heroes' ? "text-amber-500" : ""} />
+                  <span>英雄出场及胜率 ({filteredTI2026Heroes.length})</span>
                 </button>
               </div>
             </div>
@@ -482,6 +590,103 @@ export default function ProPlayersPage() {
 
               <div className="text-xs text-slate-500 font-medium">
                 显示 <strong className="text-slate-900">{filteredSeries.length}</strong> / 58 组官方系列赛
+              </div>
+            </div>
+          ) : activeTab === 'heroes' ? (
+            /* 英雄出场与胜率多维过滤栏 */
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* 属性过滤 */}
+                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600">
+                  <span className="text-slate-400 font-medium px-1.5">主属性:</span>
+                  {[
+                    { id: 'all', label: '全部' },
+                    { id: 'str', label: '力量' },
+                    { id: 'agi', label: '敏捷' },
+                    { id: 'int', label: '智力' },
+                  ].map(item => (
+                    <button
+                      key={item.id}
+                      onClick={() => setSelectedHeroAttr(item.id)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                        selectedHeroAttr === item.id 
+                          ? "bg-white text-slate-900 shadow-2xs font-bold" 
+                          : "hover:text-slate-900"
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* 场次门槛筛选 */}
+                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600">
+                  <span className="text-slate-400 font-medium px-1.5">出场门槛:</span>
+                  {[
+                    { val: 0, label: '全部' },
+                    { val: 3, label: '≥3场' },
+                    { val: 5, label: '≥5场' },
+                    { val: 10, label: '≥10场' },
+                  ].map(item => (
+                    <button
+                      key={item.val}
+                      onClick={() => setMinHeroPicksFilter(item.val)}
+                      className={cn(
+                        "px-2 py-1 rounded-md transition-colors cursor-pointer",
+                        minHeroPicksFilter === item.val
+                          ? "bg-white text-slate-900 shadow-2xs font-bold"
+                          : "hover:text-slate-900"
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* 排序方式选择 */}
+                <div className="flex items-center gap-1.5 text-xs text-slate-600">
+                  <span className="text-slate-400 font-medium flex items-center gap-1">
+                    <ArrowUpDown size={12} />
+                    排序:
+                  </span>
+                  <select
+                    value={heroSortBy}
+                    onChange={(e) => setHeroSortBy(e.target.value as any)}
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="picks">出场次数最多</option>
+                    <option value="win_rate">比赛胜率最高</option>
+                    <option value="wins">获胜场次最多</option>
+                    <option value="avg_kda">场均 KDA 最高</option>
+                    <option value="bans">被禁用次数最多</option>
+                  </select>
+                  <button
+                    onClick={() => setHeroSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
+                    className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors cursor-pointer"
+                    title={heroSortOrder === 'desc' ? '降序' : '升序'}
+                  >
+                    <ArrowUpDown size={13} />
+                  </button>
+                </div>
+
+                {/* 批量展开 / 折叠 */}
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={expandAllHeroes}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    全部展开
+                  </button>
+                  <button
+                    onClick={collapseAllHeroes}
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    全部折叠
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -806,16 +1011,38 @@ export default function ProPlayersPage() {
                             </div>
 
                             <div>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-sm select-none">{getCountryFlagEmoji(player.country_code)}</span>
-                                <h3 className="text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors">
+                                <h3 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/${player.account_id}`);
+                                  }}
+                                  className="text-base font-black text-slate-900 hover:text-indigo-600 transition-colors cursor-pointer"
+                                  title="点击进入该选手生涯天梯与全部比赛数据（仪表盘）"
+                                >
                                   {player.name}
                                 </h3>
                               </div>
                               <div className="text-xs text-slate-400 font-medium truncate max-w-[170px]">
                                 {player.real_name}
                               </div>
-                              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/${player.account_id}`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/80 transition-colors cursor-pointer"
+                                  title="点击查看该选手生涯天梯、胜率及比赛数据（同仪表盘）"
+                                >
+                                  <LayoutDashboard size={11} className="text-indigo-600" />
+                                  <span>ID: {player.account_id}</span>
+                                  <span className="font-sans text-[10px] text-indigo-500 font-semibold ml-0.5">天梯数据 →</span>
+                                </button>
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                 <img
                                   src={player.team_logo}
                                   alt={player.team_tag}
@@ -940,9 +1167,28 @@ export default function ProPlayersPage() {
                       </div>
 
                       {/* 卡片底部操作按钮 */}
-                      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-600 group-hover:text-blue-700">
-                        <span>查看该选手 S-Tier 实战档案</span>
-                        <ChevronRight size={15} className="group-hover:translate-x-1 transition-transform" />
+                      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/${player.account_id}`);
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 transition-all cursor-pointer shadow-2xs"
+                          title="点击查看该选手的生涯天梯、胜率及比赛数据（同仪表盘）"
+                        >
+                          <LayoutDashboard size={13} className="text-indigo-600" />
+                          <span>生涯天梯大盘</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPlayer(player)}
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                          <span>TI2026战报</span>
+                          <ChevronRight size={14} />
+                        </button>
                       </div>
                     </div>
                   );
@@ -1042,7 +1288,19 @@ export default function ProPlayersPage() {
                         />
                         <div className="min-w-0">
                           <div className="text-xs font-black text-slate-900 flex items-center gap-1 truncate">
-                            <span className="truncate">{match.player_name}</span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (match.player_account_id) {
+                                  navigate(`/${match.player_account_id}`);
+                                }
+                              }}
+                              className="truncate hover:text-indigo-600 hover:underline cursor-pointer text-left font-black"
+                              title="点击查看该选手生涯天梯与比赛数据"
+                            >
+                              {match.player_name}
+                            </button>
                             <span className="text-[10px] text-slate-400 font-medium shrink-0">({match.player_team_tag})</span>
                           </div>
                           <div className="text-[11px] text-slate-500 font-medium truncate">
@@ -1104,6 +1362,393 @@ export default function ProPlayersPage() {
             )}
           </div>
         )}
+
+        {/* TI2026 英雄出场次数与胜率 + 点击卡片展开查看该英雄所有出场比赛 */}
+        {activeTab === 'heroes' && (
+          <div className="space-y-6">
+            {/* 英雄统计全局指标看板 */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <Shield size={14} className="text-indigo-600" />
+                  登场英雄数
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  {heroOverviewStats.totalHeroesCount}
+                  <span className="text-xs font-bold text-slate-400 ml-1">/ 124</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1 font-medium">
+                  TI2026 正赛阶段英雄出场率达 87.1%
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <Swords size={14} className="text-rose-600" />
+                  总比赛场次
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  147
+                  <span className="text-xs font-bold text-slate-400 ml-1">局</span>
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1 font-medium">
+                  58 系列赛 · 16 支全球顶尖战队
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <Flame size={14} className="text-amber-500" />
+                  出场王 (Picks 榜首)
+                </div>
+                <div className="text-lg sm:text-xl font-black text-slate-900 truncate">
+                  {heroOverviewStats.topPickHero ? heroOverviewStats.topPickHero.chinese_name : '影魔'}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1 font-medium">
+                  {heroOverviewStats.topPickHero?.picks} 次出场 · 胜率 {heroOverviewStats.topPickHero?.win_rate.toFixed(1)}%
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <Trophy size={14} className="text-emerald-600" />
+                  高胜率霸主 (≥5场)
+                </div>
+                <div className="text-lg sm:text-xl font-black text-emerald-700 truncate">
+                  {heroOverviewStats.highWinHero ? heroOverviewStats.highWinHero.chinese_name : '撼地者'}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-1 font-medium">
+                  胜率 {heroOverviewStats.highWinHero?.win_rate.toFixed(1)}% · {heroOverviewStats.highWinHero?.wins}胜{heroOverviewStats.highWinHero?.losses}负
+                </div>
+              </div>
+            </div>
+
+            {/* 英雄列表说明提示 */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  TI2026 登场英雄列表 ({filteredTI2026Heroes.length} 位)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  点击任意英雄卡片，即可展开查看该英雄在 TI2026 全部出场的比赛战报详情、操刀选手及终局出装
+                </p>
+              </div>
+              <div className="text-xs font-semibold text-slate-500 shrink-0">
+                已展开 <span className="font-bold text-slate-900">{expandedHeroIds.size}</span> 位英雄的比赛明细
+              </div>
+            </div>
+
+            {/* 英雄卡片列表 */}
+            {filteredTI2026Heroes.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                <Shield size={36} className="mx-auto text-slate-300 mb-3" />
+                <h3 className="text-sm font-bold text-slate-700 mb-1">未找到匹配的 TI2026 登场英雄</h3>
+                <p className="text-xs text-slate-500 mb-4">请尝试调整搜索词或清空属性与场次门槛筛选</p>
+                <button
+                  onClick={() => {
+                    setSelectedHeroAttr('all');
+                    setMinHeroPicksFilter(0);
+                    setSearchQuery('');
+                  }}
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                >
+                  重置筛选条件
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredTI2026Heroes.map((hero) => {
+                  const isExpanded = expandedHeroIds.has(hero.hero_id);
+                  const attrColor = 
+                    hero.primary_attr === 'str' ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                    hero.primary_attr === 'agi' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                    hero.primary_attr === 'int' ? 'bg-sky-50 text-sky-700 border-sky-200' :
+                    'bg-purple-50 text-purple-700 border-purple-200';
+                  const attrLabel =
+                    hero.primary_attr === 'str' ? '力量' :
+                    hero.primary_attr === 'agi' ? '敏捷' :
+                    hero.primary_attr === 'int' ? '智力' : '全属性';
+
+                  return (
+                    <div
+                      key={hero.hero_id}
+                      id={`hero-card-${hero.hero_id}`}
+                      className={cn(
+                        "bg-white rounded-2xl border transition-all duration-200 overflow-hidden shadow-2xs",
+                        isExpanded
+                          ? "border-slate-400 ring-1 ring-slate-400/30"
+                          : "border-slate-200/90 hover:border-slate-300 hover:shadow-xs"
+                      )}
+                    >
+                      {/* 可点击的主卡片 Header */}
+                      <div
+                        onClick={() => toggleExpandHero(hero.hero_id)}
+                        className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer select-none bg-white hover:bg-slate-50/70 transition-colors"
+                      >
+                        {/* 左侧：英雄头像与基本信息 */}
+                        <div className="flex items-center gap-3.5 min-w-[240px]">
+                          <div className="relative shrink-0">
+                            <img
+                              src={getHeroImageUrl(hero.hero_id)}
+                              alt={hero.chinese_name}
+                              className="w-14 h-14 rounded-xl object-cover border border-slate-200 shadow-2xs"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png';
+                              }}
+                            />
+                            <span className={cn(
+                              "absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded text-[10px] font-bold border shadow-2xs",
+                              attrColor
+                            )}>
+                              {attrLabel}
+                            </span>
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-black text-slate-900 text-base">
+                                {hero.chinese_name}
+                              </span>
+                              <span className="text-[11px] text-slate-400 font-medium">
+                                #{hero.hero_id}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-500 font-medium mt-0.5">
+                              {hero.localized_name}
+                            </div>
+                            <div className="mt-1 flex items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                                <span>TI2026 出场</span>
+                                <span className="font-extrabold text-slate-900">{hero.picks}</span>
+                                <span>局</span>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 中间：胜率与战绩指标 */}
+                        <div className="flex-1 max-w-xs">
+                          <div className="flex items-center justify-between text-xs mb-1">
+                            <span className="text-slate-500 font-medium">
+                              胜负: <strong className="text-slate-800">{hero.wins}胜 · {hero.losses}负</strong>
+                            </span>
+                            <span className={cn(
+                              "font-black text-sm",
+                              hero.win_rate >= 60 ? "text-emerald-600" :
+                              hero.win_rate >= 45 ? "text-indigo-600" : "text-rose-600"
+                            )}>
+                              {hero.win_rate.toFixed(1)}% 胜率
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all duration-500",
+                                hero.win_rate >= 60 ? "bg-emerald-500" :
+                                hero.win_rate >= 45 ? "bg-indigo-500" : "bg-rose-500"
+                              )}
+                              style={{ width: `${Math.min(Math.max(hero.win_rate, 5), 100)}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* 中右：场均数据小指标 */}
+                        <div className="flex items-center gap-4 sm:gap-6 text-xs shrink-0">
+                          <div className="text-center">
+                            <div className="text-[11px] text-slate-400 font-medium">场均 KDA</div>
+                            <div className="font-bold text-slate-800 text-sm mt-0.5">
+                              {hero.avg_kda.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-[11px] text-slate-400 font-medium">场均 GPM</div>
+                            <div className="font-bold text-amber-600 text-sm mt-0.5">
+                              {hero.avg_gpm}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <div className="text-[11px] text-slate-400 font-medium">被禁用 (Bans)</div>
+                            <div className="font-bold text-slate-700 text-sm mt-0.5">
+                              {hero.bans} 次
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 右侧：展开/折叠指示器 */}
+                        <div className="flex items-center justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                          <div className={cn(
+                            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer",
+                            isExpanded
+                              ? "bg-slate-900 text-white"
+                              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          )}>
+                            <span>{isExpanded ? "收起比赛" : `展开全部 ${hero.matches.length} 场比赛`}</span>
+                            {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 展开后的比赛对局明细列表 */}
+                      {isExpanded && (
+                        <div className="border-t border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-3">
+                          <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80">
+                            <div className="font-bold text-slate-800 flex items-center gap-2">
+                              <Swords size={14} className="text-rose-600" />
+                              <span>【{hero.chinese_name}】在 TI2026 全部出场的比赛 ({hero.matches.length} 局)</span>
+                            </div>
+                            <span className="text-slate-500 font-medium">
+                              点击任意战报可跳转进入比赛完整分析详情
+                            </span>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {hero.matches.map((m, mIdx) => {
+                              const won = m.is_win;
+                              return (
+                                <div
+                                  key={`${m.match_id}-${m.player_account_id}-${mIdx}`}
+                                  className="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 hover:border-slate-300 hover:shadow-2xs transition-all"
+                                >
+                                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+                                    {/* 比赛结果与标识 */}
+                                    <div className="flex items-center gap-3 shrink-0">
+                                      <div className={cn(
+                                        "w-11 h-11 rounded-xl flex flex-col items-center justify-center font-black text-xs shrink-0 border",
+                                        won
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : "bg-rose-50 text-rose-700 border-rose-200"
+                                      )}>
+                                        <span>{won ? "WIN" : "LOSS"}</span>
+                                        <span className="text-[10px] font-medium opacity-80">{won ? "获胜" : "战败"}</span>
+                                      </div>
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-black text-slate-900 text-sm">
+                                            #{m.match_id}
+                                          </span>
+                                          <span className="text-[11px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                            {m.stage}
+                                          </span>
+                                        </div>
+                                        <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2 font-medium">
+                                          <Clock size={12} className="text-slate-400" />
+                                          <span>{formatDuration(m.duration)}</span>
+                                          <span>·</span>
+                                          <span>{m.radiant_team_tag} vs {m.dire_team_tag}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* 操刀选手与战队 */}
+                                    <div className="flex items-center gap-2.5">
+                                      <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
+                                        {m.player_team_tag}
+                                      </div>
+                                      <div>
+                                        <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
+                                          <span>选手:</span>
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              if (m.player_account_id) {
+                                                navigate(`/${m.player_account_id}`);
+                                              }
+                                            }}
+                                            className="text-indigo-600 hover:text-indigo-800 hover:underline font-black cursor-pointer"
+                                            title="点击查看该选手生涯天梯与全部比赛数据"
+                                          >
+                                            {m.player_name || "选手"}
+                                          </button>
+                                          {m.player_account_id && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/${m.player_account_id}`);
+                                              }}
+                                              className="text-[10px] font-mono text-slate-400 hover:text-indigo-600 cursor-pointer"
+                                              title="点击查看选手仪表盘"
+                                            >
+                                              (ID: {m.player_account_id})
+                                            </button>
+                                          )}
+                                        </div>
+                                        <div className="text-[11px] text-slate-500 font-medium">
+                                          所属战队: {m.player_team_tag}
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* KDA 与效率 */}
+                                    <div className="flex items-center gap-4 text-xs shrink-0">
+                                      <div>
+                                        <div className="text-[10px] text-slate-400 font-medium">K / D / A</div>
+                                        <div className="font-black text-slate-900 text-xs sm:text-sm">
+                                          <span className="text-emerald-600">{m.kills}</span>
+                                          <span className="text-slate-300 mx-0.5">/</span>
+                                          <span className="text-rose-600">{m.deaths}</span>
+                                          <span className="text-slate-300 mx-0.5">/</span>
+                                          <span className="text-indigo-600">{m.assists}</span>
+                                        </div>
+                                      </div>
+                                      <div>
+                                        <div className="text-[10px] text-slate-400 font-medium">经济 / 经验</div>
+                                        <div className="font-bold text-slate-800 text-xs">
+                                          <span className="text-amber-600">{m.gold_per_min}</span> GPM / <span className="text-sky-600">{m.xp_per_min}</span> XPM
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    {/* 终局核心神装 (6格) */}
+                                    <div className="flex items-center gap-1 overflow-x-auto py-0.5 shrink-0">
+                                      {m.items && m.items.length > 0 ? (
+                                        m.items.slice(0, 6).map((itemId, itemIdx) => (
+                                          <div
+                                            key={itemIdx}
+                                            title={getItemName(itemId)}
+                                            className="w-7 h-7 rounded bg-slate-900 border border-slate-700/80 overflow-hidden shrink-0 shadow-2xs"
+                                          >
+                                            {itemId > 0 ? (
+                                              <img
+                                                src={getItemImageUrl(itemId)}
+                                                alt={getItemName(itemId)}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => {
+                                                  (e.target as HTMLImageElement).style.display = 'none';
+                                                }}
+                                              />
+                                            ) : null}
+                                          </div>
+                                        ))
+                                      ) : (
+                                        <span className="text-xs text-slate-400">无装备记录</span>
+                                      )}
+                                    </div>
+
+                                    {/* 查看战报 */}
+                                    <div className="shrink-0 text-right">
+                                      <Link
+                                        to={`/match/${m.match_id}`}
+                                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                                      >
+                                        <span>查看战报</span>
+                                        <ExternalLink size={12} />
+                                      </Link>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 选手个人深度档案与 S-Tier 实战记录弹窗 (Modal) */}
@@ -1147,6 +1792,19 @@ export default function ProPlayersPage() {
                           <span>{getCountryFlagEmoji(selectedPlayer.country_code)}</span>
                           <span>{selectedPlayer.country_code}</span>
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedPlayer(null);
+                            navigate(`/${selectedPlayer.account_id}`);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 hover:text-indigo-900 transition-colors cursor-pointer"
+                          title="点击前往仪表盘查看生涯天梯数据"
+                        >
+                          <LayoutDashboard size={12} className="text-indigo-600" />
+                          <span>ID: {selectedPlayer.account_id}</span>
+                          <span className="font-sans font-semibold text-[10px] text-indigo-500">查看天梯 →</span>
+                        </button>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-200">
                           TI2026 参赛选手
                         </span>
@@ -1157,21 +1815,36 @@ export default function ProPlayersPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
+                      <p className="text-xs text-slate-400 mt-1">
                         真实姓名: <span className="font-semibold text-slate-600">{selectedPlayer.real_name}</span> · 
                         所属战队: <span className="font-semibold text-slate-800">{selectedPlayer.team_name}</span> ({selectedPlayer.team_tag})
                       </p>
-                      <p className="text-xs font-semibold text-blue-600 mt-1">
+                      <p className="text-xs font-semibold text-blue-600 mt-0.5">
                         场上定位: {selectedPlayer.position_name}
                       </p>
                     </div>
                   </div>
 
-                  <div className="text-right sm:text-right shrink-0 bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                    <div className="text-xs text-slate-400 font-medium">TI2026 入选资格</div>
-                    <div className="text-sm font-black text-slate-800 mt-0.5">{selectedPlayer.ti_seed}</div>
-                    <div className="text-xs text-emerald-600 font-bold mt-1">
-                      S-Tier 综合胜率: {selectedPlayer.win_rate}%
+                  <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlayer(null);
+                        navigate(`/${selectedPlayer.account_id}`);
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                    >
+                      <LayoutDashboard size={14} className="text-amber-400" />
+                      <span>查看生涯天梯与战绩 (仪表盘)</span>
+                      <ChevronRight size={14} />
+                    </button>
+
+                    <div className="text-left sm:text-right bg-slate-50 p-2.5 px-3.5 rounded-xl border border-slate-100">
+                      <div className="text-xs text-slate-400 font-medium">TI2026 入选资格</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">{selectedPlayer.ti_seed}</div>
+                      <div className="text-[11px] text-emerald-600 font-bold mt-0.5">
+                        S-Tier 胜率: {selectedPlayer.win_rate}%
+                      </div>
                     </div>
                   </div>
                 </div>

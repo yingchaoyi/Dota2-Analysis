@@ -12,6 +12,14 @@ export interface Friend {
   id: string;
   /** 战队内部或自定义昵称 (如 "比卡超", "忙哥") */
   name: string;
+  isPro?: boolean;
+  teamTag?: string;
+  teamName?: string;
+  positionName?: string;
+  avatar?: string;
+  countryCode?: string;
+  realName?: string;
+  tiSeed?: string;
 }
 
 /**
@@ -513,6 +521,10 @@ export interface ProPlayer {
   position: 1 | 2 | 3 | 4 | 5;
   /** 场上位置中文名 (如 '1号位 · 核心Carry') */
   position_name: string;
+  /** 是否为战队主教练 (可选) */
+  is_coach?: boolean;
+  /** 战队教练说明 (可选) */
+  coach_info?: string;
   /** 选手官方或高保真头像 URL */
   avatar: string;
   /** 是否参加 TI2026 (严格校验: true) */
