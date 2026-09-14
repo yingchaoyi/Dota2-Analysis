@@ -38,7 +38,7 @@ function Navbar() {
           SQUAD<span className="text-slate-400 font-light underline decoration-slate-200 underline-offset-4 ml-1 uppercase text-xs">Analytics</span>
         </span>
       </Link>
-      <div className="flex items-center gap-1 sm:gap-3 md:gap-6 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-3 md:gap-6 shrink-0 overflow-x-auto scrollbar-none py-1">
         {navItems.map((item) => {
           const isActive = item.path === '/' 
             ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis'))
@@ -48,14 +48,18 @@ function Navbar() {
               key={item.path}
               to={item.path}
               className={cn(
-                "flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold transition-all px-2.5 sm:px-3 py-1.5 rounded-lg",
+                "flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold transition-all px-2 sm:px-3 py-1.5 rounded-lg shrink-0",
                 isActive 
                   ? "text-slate-900 bg-slate-100 shadow-2xs font-bold" 
                   : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
               )}
             >
               <item.icon size={15} className={cn("sm:w-[17px] sm:h-[17px] shrink-0", isActive ? "text-slate-900" : "text-slate-400")} />
-              <span className="whitespace-nowrap">{item.name}</span>
+              {/* 手机端采用紧凑精简文案防溢出，桌面端(sm及以上)完整展示原有名称 */}
+              <span className="whitespace-nowrap hidden sm:inline">{item.name}</span>
+              <span className="whitespace-nowrap sm:hidden inline">
+                {item.name === '职业选手比赛' ? '职业赛' : item.name === '开黑红黑榜' ? '红黑榜' : item.name === '英雄数据' ? '英雄' : item.name}
+              </span>
             </Link>
           );
         })}

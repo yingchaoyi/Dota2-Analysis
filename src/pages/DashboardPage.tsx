@@ -613,15 +613,15 @@ export default function DashboardPage() {
               isPrivateProfile && !dismissPrivateAlert && "filter blur-md opacity-25 pointer-events-none select-none"
             )}>
               {/* Header / Summary */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pb-4 sm:pb-6 border-b border-slate-200">
               <div>
                 <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest block mb-2 underline decoration-slate-200 underline-offset-4">
                   {selectedFriend.isPro ? "TI2026 职业选手天梯战报" : "玩家档案"}
                 </span>
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-3xl sm:text-4xl font-light text-slate-800 tracking-tight">{selectedFriend.name}</h1>
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                  <h1 className="text-2xl sm:text-4xl font-light text-slate-800 tracking-tight">{selectedFriend.name}</h1>
                   {selectedFriend.isPro && (
-                    <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500/15 to-amber-600/10 border border-amber-300/80 text-amber-900 px-3 py-1 rounded-xl text-xs font-bold shadow-2xs">
+                    <div className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500/15 to-amber-600/10 border border-amber-300/80 text-amber-900 px-2.5 sm:px-3 py-1 rounded-xl text-xs font-bold shadow-2xs">
                       <Trophy size={13} className="text-amber-600 shrink-0" />
                       <span>职业选手</span>
                       {selectedFriend.teamTag && (
@@ -630,7 +630,7 @@ export default function DashboardPage() {
                         </span>
                       )}
                       {selectedFriend.positionName && (
-                        <span className="text-amber-700 font-medium">
+                        <span className="text-amber-700 font-medium hidden sm:inline">
                           · {selectedFriend.positionName.split(' · ')[0]}
                         </span>
                       )}
@@ -653,7 +653,7 @@ export default function DashboardPage() {
                     <ChevronDown size={13} className="text-slate-400" />
                   </button>
                 </div>
-                <div className="flex items-center gap-3 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
+                <div className="flex items-center gap-2 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
                   <div className="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-1.5 pr-2.5 py-0.5 rounded-xl shadow-2xs">
                     <DotaRankBadge 
                       rankTier={playerInfo?.rank_tier || (selectedFriend.isPro ? 80 : null)} 
@@ -668,7 +668,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/ward-analysis/${selectedFriend.id}`)}
-                    className="flex items-center bg-white border border-indigo-100 text-indigo-600 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 transition-all shadow-xs"
+                    className="flex items-center bg-white border border-indigo-100 text-indigo-600 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 transition-all shadow-xs"
                   >
                     眼位分析
                   </motion.button>
@@ -676,7 +676,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
-                    className="flex items-center gap-1.5 bg-white border border-emerald-200 text-emerald-700 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800 transition-all shadow-xs"
+                    className="flex items-center gap-1.5 bg-white border border-emerald-200 text-emerald-700 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800 transition-all shadow-xs"
                     title="查看该玩家所有英雄的详细出场、胜率与战绩数据"
                   >
                     <BarChart2 size={13} className="text-emerald-600" />
@@ -687,7 +687,7 @@ export default function DashboardPage() {
                       whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => navigate(`/pro-players?tab=players&player=${selectedFriend.name}`)}
-                      className="flex items-center gap-1.5 bg-white border border-amber-300 text-amber-800 px-3 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest hover:border-amber-400 hover:bg-amber-50 transition-all shadow-xs"
+                      className="flex items-center gap-1.5 bg-white border border-amber-300 text-amber-800 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-amber-400 hover:bg-amber-50 transition-all shadow-xs"
                       title="返回查看该选手的 TI2026 赛事战报与绝活英雄"
                     >
                       <Trophy size={13} className="text-amber-600" />
@@ -697,64 +697,64 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-6 md:gap-8">
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">总场次</p>
-                  <p className="text-2xl font-light text-slate-800 tracking-tighter">{(wl.win || 0) + (wl.lose || 0)}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-6 md:gap-8 pt-2 md:pt-0">
+                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">总场次</p>
+                  <p className="text-xl sm:text-2xl font-light text-slate-800 tracking-tighter">{(wl.win || 0) + (wl.lose || 0)}</p>
                 </div>
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">生涯胜率</p>
-                  <p className="text-2xl font-semibold text-emerald-600 tracking-tighter">{lifetimeWinRate}%</p>
+                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">生涯胜率</p>
+                  <p className="text-xl sm:text-2xl font-semibold text-emerald-600 tracking-tighter">{lifetimeWinRate}%</p>
                 </div>
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最常用位置</p>
-                  <p className="text-2xl font-semibold text-amber-500 tracking-tighter">
+                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">最常用位置</p>
+                  <p className="text-xl sm:text-2xl font-semibold text-amber-500 tracking-tighter">
                     {[...positionStats].sort((a, b) => (b.wins + b.losses) - (a.wins + a.losses))[0]?.name.split(' ')[0] || 'N/A'}
                   </p>
                 </div>
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest whitespace-nowrap">线优率</p>
-                  <p className="text-2xl font-semibold text-blue-500 tracking-tighter">{laneEfficiency !== null ? `${laneEfficiency}%` : '-'}</p>
+                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">线优率</p>
+                  <p className="text-xl sm:text-2xl font-semibold text-blue-500 tracking-tighter">{laneEfficiency !== null ? `${laneEfficiency}%` : '-'}</p>
                 </div>
-                <div className="text-center">
-                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest whitespace-nowrap">每分钟操作(APM)</p>
-                  <p className="text-2xl font-semibold text-indigo-500 tracking-tighter">{apm ?? '-'}</p>
+                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0 col-span-2 sm:col-span-1">
+                  <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">每分钟操作(APM)</p>
+                  <p className="text-xl sm:text-2xl font-semibold text-indigo-500 tracking-tighter">{apm ?? '-'}</p>
                 </div>
               </div>
             </div>
 
             {/* Charts Section */}
             {/* Recent Performance Stats Tiles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">总体</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold text-slate-800 tracking-tighter">{lifetimeWinRate}%</span>
+                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">{lifetimeWinRate}%</span>
                   <span className="text-[10px] text-slate-400">{(wl.win || 0) + (wl.lose || 0)}G</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm border-l-4 border-l-emerald-500">
+              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-emerald-500">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 25 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
                     {last25WL.win + last25WL.lose > 0 ? ((last25WL.win / (last25WL.win + last25WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
                   <span className="text-[10px] text-slate-400">{last25WL.win}W - {last25WL.lose}L</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm border-l-4 border-l-blue-500">
+              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-blue-500">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 50 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
                     {last50WL.win + last50WL.lose > 0 ? ((last50WL.win / (last50WL.win + last50WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
                   <span className="text-[10px] text-slate-400">{last50WL.win}W - {last50WL.lose}L</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm border-l-4 border-l-indigo-500">
+              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-indigo-500">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 100 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
                     {last100WL.win + last100WL.lose > 0 ? ((last100WL.win / (last100WL.win + last100WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
                   <span className="text-[10px] text-slate-400">{last100WL.win}W - {last100WL.lose}L</span>
@@ -942,7 +942,7 @@ export default function DashboardPage() {
 
             {/* Matches List */}
             <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="p-3 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/50">
                 <div className="flex items-center gap-2.5">
                   <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
                     <History size={14} className="text-slate-400" />
@@ -955,24 +955,24 @@ export default function DashboardPage() {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2 sm:gap-4">
                    <AnimatePresence>
                      {isFilterOpen && (
                        <motion.div 
                          initial={{ width: 0, opacity: 0 }}
                          animate={{ width: 'auto', opacity: 1 }}
                          exit={{ width: 0, opacity: 0 }}
-                         className="flex items-center gap-2 overflow-hidden whitespace-nowrap"
+                         className="flex flex-wrap items-center gap-1.5 sm:gap-2 overflow-hidden"
                        >
                          <input 
                            type="text" 
                            placeholder="Filter Hero..."
-                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none"
+                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none w-24 sm:w-auto"
                            value={heroFilter}
                            onChange={(e) => setHeroFilter(e.target.value)}
                          />
                          <select 
-                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none"
+                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none text-xs"
                            value={posFilter}
                            onChange={(e) => setPosFilter(e.target.value)}
                          >
@@ -983,7 +983,7 @@ export default function DashboardPage() {
                            <option value="4">Support (P4/P5)</option>
                          </select>
                          
-                         <div className="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded">
+                         <div className="flex items-center gap-1 bg-slate-100 px-1.5 sm:px-2 py-1 rounded">
                            <span className="text-[9px] font-bold text-slate-400 uppercase">From</span>
                            <input 
                              type="date" 
@@ -1009,7 +1009,7 @@ export default function DashboardPage() {
                   <button 
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
                     className={cn(
-                      "flex items-center gap-2 text-[10px] font-bold px-3 py-1 rounded border shadow-sm transition-colors",
+                      "flex items-center gap-1.5 text-[10px] font-bold px-2.5 sm:px-3 py-1 rounded border shadow-sm transition-colors",
                       isFilterOpen ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200 hover:text-slate-700"
                     )}
                   >
@@ -1018,7 +1018,7 @@ export default function DashboardPage() {
                   </button>
                 </div>
               </div>
-              <div className="overflow-x-auto min-h-[300px] relative">
+              <div className="overflow-x-auto min-h-[300px] relative scrollbar-thin">
                 {matchesLoading && (
                   <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3">
                     <div className="w-8 h-8 border-3 border-slate-200 border-t-amber-600 rounded-full animate-spin" />
@@ -1027,15 +1027,15 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 )}
-                <table className="w-full text-left">
+                <table className="w-full text-left min-w-[580px] sm:min-w-full">
                   <thead>
                     <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                      <th className="px-6 py-3">Hero / MVP</th>
-                      <th className="px-6 py-3 text-center">Result</th>
-                      <th className="px-6 py-3">K / D / A</th>
-                      <th className="px-6 py-3">对局段位 (Rank)</th>
-                      <th className="px-6 py-3">Duration</th>
-                      <th className="px-6 py-3 text-right">Played At</th>
+                      <th className="px-3 sm:px-6 py-3">Hero / MVP</th>
+                      <th className="px-3 sm:px-6 py-3 text-center">Result</th>
+                      <th className="px-3 sm:px-6 py-3">K / D / A</th>
+                      <th className="px-3 sm:px-6 py-3">对局段位 (Rank)</th>
+                      <th className="px-3 sm:px-6 py-3">Duration</th>
+                      <th className="px-3 sm:px-6 py-3 text-right">Played At</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
@@ -1051,9 +1051,9 @@ export default function DashboardPage() {
                           onClick={() => navigate(`/match/${match.match_id}`)}
                           className="hover:bg-slate-50 cursor-pointer transition-colors group"
                         >
-                          <td className="px-6 py-3">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-6 bg-slate-100 rounded overflow-hidden relative border border-slate-200">
+                          <td className="px-3 sm:px-6 py-3">
+                            <div className="flex items-center gap-2.5 sm:gap-3">
+                              <div className="w-9 sm:w-10 h-6 bg-slate-100 rounded overflow-hidden relative border border-slate-200 shrink-0">
                                 <img 
                                   src={getHeroImageUrl(hero?.img || hero?.name)} 
                                   alt={hero?.localized_name}
@@ -1069,7 +1069,7 @@ export default function DashboardPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-6 py-3 text-center">
+                          <td className="px-3 sm:px-6 py-3 text-center">
                             <span className={cn(
                               "text-[10px] font-bold uppercase px-2 py-0.5 rounded",
                               isWinner ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
@@ -1077,10 +1077,10 @@ export default function DashboardPage() {
                               {isWinner ? 'Won' : 'Lost'}
                             </span>
                           </td>
-                          <td className="px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
+                          <td className="px-3 sm:px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
                             {match.kills || 0} / <span className="text-rose-500">{match.deaths || 0}</span> / {match.assists || 0}
                           </td>
-                          <td className="px-6 py-3 whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
                               <DotaRankBadge 
                                 rankTier={match.average_rank || match.skill || playerInfo?.rank_tier} 
@@ -1092,10 +1092,10 @@ export default function DashboardPage() {
                               </span>
                             </div>
                           </td>
-                          <td className="px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap">
                             {formatDuration(match.duration)}
                           </td>
-                          <td className="px-6 py-3 text-[10px] text-slate-400 text-right whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 text-[10px] text-slate-400 text-right whitespace-nowrap">
                             {formatTimeAgo(match.start_time)}
                           </td>
                         </tr>

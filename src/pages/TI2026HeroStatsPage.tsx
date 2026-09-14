@@ -127,10 +127,10 @@ export const TI2026HeroStatsPage: React.FC = () => {
       </div>
 
       {/* 搜索与多维筛选工具条 */}
-      <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+      <div className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
           {/* 英雄名称搜索 */}
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative flex-1 min-w-[200px] sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
               type="text"
@@ -142,7 +142,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
           </div>
 
           {/* 属性过滤 */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600">
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600 overflow-x-auto max-w-full">
             {[
               { id: 'all', label: '全部属性' },
               { id: 'str', label: '力量' },
@@ -153,7 +153,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
                 key={item.id}
                 onClick={() => setSelectedAttr(item.id)}
                 className={cn(
-                  "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                  "px-2 sm:px-2.5 py-1 rounded-md transition-colors cursor-pointer shrink-0 text-[11px] sm:text-xs",
                   selectedAttr === item.id 
                     ? "bg-white text-slate-900 shadow-2xs font-bold" 
                     : "hover:text-slate-900"
@@ -165,14 +165,14 @@ export const TI2026HeroStatsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-end">
           {/* 排序方式选择 */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600">
-            <span className="font-semibold text-slate-500">排序:</span>
+            <span className="font-semibold text-slate-500 shrink-0">排序:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-hidden cursor-pointer"
             >
               <option value="picks">出场次数 (Picks)</option>
               <option value="win_rate">比赛胜率 (Win Rate)</option>
@@ -182,7 +182,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
             </select>
             <button
               onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-              className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors cursor-pointer"
+              className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700 transition-colors cursor-pointer shrink-0"
               title={sortOrder === 'desc' ? '降序' : '升序'}
             >
               <ArrowUpDown size={14} />
@@ -193,13 +193,13 @@ export const TI2026HeroStatsPage: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <button
               onClick={expandAll}
-              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             >
               全部展开
             </button>
             <button
               onClick={collapseAll}
-              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             >
               全部折叠
             </button>
@@ -315,40 +315,40 @@ export const TI2026HeroStatsPage: React.FC = () => {
                   </div>
 
                   {/* 右侧：三维战力与展开按钮 */}
-                  <div className="flex items-center justify-between lg:justify-end gap-5">
-                    <div className="grid grid-cols-3 gap-2 text-center">
-                      <div className="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 min-w-[65px]">
+                  <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 sm:gap-5">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+                      <div className="bg-slate-50 rounded-lg px-2 sm:px-2.5 py-1.5 border border-slate-100 min-w-[56px] sm:min-w-[65px]">
                         <div className="text-[10px] text-slate-400 font-medium">场均 KDA</div>
                         <div className="text-xs font-black text-slate-800 mt-0.5">{hero.avg_kda}</div>
                       </div>
-                      <div className="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 min-w-[65px]">
+                      <div className="bg-slate-50 rounded-lg px-2 sm:px-2.5 py-1.5 border border-slate-100 min-w-[56px] sm:min-w-[65px]">
                         <div className="text-[10px] text-slate-400 font-medium">场均 GPM</div>
                         <div className="text-xs font-black text-amber-600 mt-0.5">{hero.avg_gpm}</div>
                       </div>
-                      <div className="bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100 min-w-[65px]">
+                      <div className="bg-slate-50 rounded-lg px-2 sm:px-2.5 py-1.5 border border-slate-100 min-w-[56px] sm:min-w-[65px]">
                         <div className="text-[10px] text-slate-400 font-medium">被禁(Bans)</div>
                         <div className="text-xs font-black text-slate-600 mt-0.5">{hero.bans} 次</div>
                       </div>
                     </div>
 
                     {/* 展开/折叠指示按钮 */}
-                    <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors">
-                      <span>{isExpanded ? '收起比赛' : `展开 ${hero.matches.length} 场比赛`}</span>
-                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] sm:text-xs font-bold transition-colors shrink-0">
+                      <span>{isExpanded ? '收起比赛' : `展开 ${hero.matches.length} 场`}</span>
+                      {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                     </div>
                   </div>
                 </div>
 
                 {/* 展开内容：查看该英雄在 TI2026 所有出现的比赛场次 */}
                 {isExpanded && (
-                  <div className="border-t border-slate-200/90 bg-slate-50/60 p-4 sm:p-5">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                        <Flame size={14} className="text-rose-500" />
-                        【{hero.chinese_name}】在 TI2026 出现的全部 {hero.matches.length} 局比赛记录
+                  <div className="border-t border-slate-200/90 bg-slate-50/60 p-3 sm:p-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-3">
+                      <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5 truncate">
+                        <Flame size={14} className="text-rose-500 shrink-0" />
+                        <span className="truncate">【{hero.chinese_name}】在 TI2026 出现的全部 {hero.matches.length} 局比赛记录</span>
                       </h4>
-                      <span className="text-[11px] text-slate-400 font-medium">
-                        按赛程倒序排列 · 点击战报按钮可进入该系列赛 5 局独立复盘
+                      <span className="text-[10px] sm:text-[11px] text-slate-400 font-medium">
+                        按赛程倒序排列 · 可进入复盘
                       </span>
                     </div>
 
@@ -359,40 +359,40 @@ export const TI2026HeroStatsPage: React.FC = () => {
                         return (
                           <div
                             key={`${m.match_id}-${mIdx}`}
-                            className="bg-white rounded-xl border border-slate-200 p-3.5 hover:border-slate-300 hover:shadow-2xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                            className="bg-white rounded-xl border border-slate-200 p-3 sm:p-3.5 hover:border-slate-300 hover:shadow-2xs transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                           >
                             {/* 比赛编号、胜负、赛事阶段 */}
-                            <div className="flex items-center gap-3 min-w-[280px]">
+                            <div className="flex items-center gap-3 min-w-0 sm:min-w-[280px]">
                               <span className={cn(
-                                "px-2.5 py-1 rounded-md text-xs font-black shrink-0",
+                                "px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md text-[11px] sm:text-xs font-black shrink-0",
                                 isWin 
                                   ? "bg-emerald-100 text-emerald-800 border border-emerald-300" 
                                   : "bg-rose-100 text-rose-800 border border-rose-300"
                               )}>
-                                {isWin ? '获胜 (WIN)' : '战败 (LOSS)'}
+                                {isWin ? '获胜' : '战败'}
                               </span>
 
-                              <div>
-                                <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                                  <span>{m.stage}</span>
-                                  <span className="text-slate-400 font-normal">#{m.match_id}</span>
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-900 flex items-center gap-2 truncate">
+                                  <span className="truncate">{m.stage}</span>
+                                  <span className="text-slate-400 font-normal shrink-0">#{m.match_id}</span>
                                 </div>
-                                <div className="text-[11px] text-slate-500 font-medium flex items-center gap-2 mt-0.5">
-                                  <span className="flex items-center gap-1">
+                                <div className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 sm:gap-2 mt-0.5 truncate">
+                                  <span className="flex items-center gap-1 shrink-0">
                                     <Clock size={11} className="text-slate-400" />
                                     {formatDuration(m.duration)}
                                   </span>
                                   <span>·</span>
-                                  <span>对阵: {m.radiant_team_tag} vs {m.dire_team_tag}</span>
+                                  <span className="truncate">对阵: {m.radiant_team_tag} vs {m.dire_team_tag}</span>
                                 </div>
                               </div>
                             </div>
 
                             {/* 使用该英雄的选手与团队 */}
-                            <div className="flex items-center gap-3 min-w-[180px]">
+                            <div className="flex items-center gap-3 min-w-0 sm:min-w-[180px]">
                               <div>
                                 <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                  <Award size={12} className="text-amber-500" />
+                                  <Award size={12} className="text-amber-500 shrink-0" />
                                   <span>选手:</span>
                                   <span className="text-blue-600 font-black">{m.player_name}</span>
                                 </div>
@@ -406,55 +406,57 @@ export const TI2026HeroStatsPage: React.FC = () => {
                             <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
                               <div>
                                 <span className="text-slate-400 text-[10px] block">K / D / A</span>
-                                <span className="font-black text-slate-900">
+                                <span className="font-black text-slate-900 font-mono">
                                   {m.kills} / {m.deaths} / {m.assists}
                                 </span>
                               </div>
                               <div>
                                 <span className="text-slate-400 text-[10px] block">GPM / XPM</span>
-                                <span className="font-bold text-amber-600">
+                                <span className="font-bold text-amber-600 font-mono">
                                   {m.gold_per_min} / {m.xp_per_min}
                                 </span>
                               </div>
                             </div>
 
-                            {/* 出装道具 */}
-                            <div className="flex items-center gap-1">
-                              {m.items && m.items.length > 0 ? (
-                                m.items.slice(0, 6).map((itemId, iIdx) => (
-                                  <div
-                                    key={iIdx}
-                                    title={getItemName(itemId)}
-                                    className="w-7 h-7 rounded bg-slate-900 border border-slate-700/80 overflow-hidden shrink-0"
-                                  >
-                                    {itemId > 0 ? (
-                                      <img
-                                        src={getItemImageUrl(itemId)}
-                                        alt={getItemName(itemId)}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => {
-                                          (e.target as HTMLImageElement).style.display = 'none';
-                                        }}
-                                      />
-                                    ) : null}
-                                  </div>
-                                ))
-                              ) : (
-                                <span className="text-xs text-slate-400">无出装数据</span>
-                              )}
-                            </div>
+                            {/* 出装道具与战报按钮 */}
+                            <div className="flex items-center justify-between sm:justify-start gap-3">
+                              <div className="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5 scrollbar-none">
+                                {m.items && m.items.length > 0 ? (
+                                  m.items.slice(0, 6).map((itemId, iIdx) => (
+                                    <div
+                                      key={iIdx}
+                                      title={getItemName(itemId)}
+                                      className="w-7 h-7 rounded bg-slate-900 border border-slate-700/80 overflow-hidden shrink-0"
+                                    >
+                                      {itemId > 0 ? (
+                                        <img
+                                          src={getItemImageUrl(itemId)}
+                                          alt={getItemName(itemId)}
+                                          className="w-full h-full object-cover"
+                                          onError={(e) => {
+                                            (e.target as HTMLImageElement).style.display = 'none';
+                                          }}
+                                        />
+                                      ) : null}
+                                    </div>
+                                  ))
+                                ) : (
+                                  <span className="text-xs text-slate-400">无出装数据</span>
+                                )}
+                              </div>
 
-                            {/* 查看战报操作 */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(`/series/${m.series_id || m.match_id}`);
-                              }}
-                              className="px-3 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
-                            >
-                              <span>查看战报</span>
-                              <ExternalLink size={12} />
-                            </button>
+                              {/* 查看战报操作 */}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/series/${m.series_id || m.match_id}`);
+                                }}
+                                className="px-3 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
+                              >
+                                <span>查看战报</span>
+                                <ExternalLink size={12} />
+                              </button>
+                            </div>
                           </div>
                         );
                       })}

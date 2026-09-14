@@ -223,21 +223,21 @@ export const SeriesDetailPage: React.FC = () => {
       </div>
 
       {/* 系列赛对决大比分横幅卡片 */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-sm">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6">
           {/* 战队 1 */}
-          <div className="flex items-center gap-4 flex-1 justify-center md:justify-start">
+          <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-center md:justify-start">
             <img 
               src={getTeamLogo(resolvedSeries.team1_tag)} 
               alt={resolvedSeries.team1_name} 
-              className="w-14 h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
               }}
             />
             <div className="text-center md:text-left">
               <h2 className={cn(
-                "text-lg sm:text-xl font-black",
+                "text-base sm:text-xl font-black",
                 isTeam1Winner ? "text-slate-900" : "text-slate-600"
               )}>
                 {resolvedSeries.team1_name}
@@ -247,25 +247,25 @@ export const SeriesDetailPage: React.FC = () => {
           </div>
 
           {/* 核心大比分 */}
-          <div className="flex flex-col items-center justify-center shrink-0 px-6 py-2 bg-slate-50/80 rounded-2xl border border-slate-100 min-w-[200px]">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col items-center justify-center shrink-0 px-4 sm:px-6 py-2 bg-slate-50/80 rounded-2xl border border-slate-100 min-w-[160px] sm:min-w-[200px]">
+            <div className="flex items-center gap-3 sm:gap-4">
               <span className={cn(
-                "text-4xl sm:text-5xl font-mono font-black",
+                "text-3xl sm:text-5xl font-mono font-black",
                 isTeam1Winner ? "text-emerald-600" : "text-slate-400"
               )}>
                 {resolvedSeries.team1_score}
               </span>
-              <span className="text-2xl font-light text-slate-300">:</span>
+              <span className="text-xl sm:text-2xl font-light text-slate-300">:</span>
               <span className={cn(
-                "text-4xl sm:text-5xl font-mono font-black",
+                "text-3xl sm:text-5xl font-mono font-black",
                 isTeam2Winner ? "text-emerald-600" : "text-slate-400"
               )}>
                 {resolvedSeries.team2_score}
               </span>
             </div>
 
-            <div className="mt-2 text-center">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shadow-2xs">
+            <div className="mt-1.5 sm:mt-2 text-center">
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 shadow-2xs">
                 <CheckCircle2 size={13} />
                 <span>{resolvedSeries.winner_tag === resolvedSeries.team1_tag ? resolvedSeries.team1_name : resolvedSeries.team2_name} 获胜</span>
               </span>
@@ -273,10 +273,10 @@ export const SeriesDetailPage: React.FC = () => {
           </div>
 
           {/* 战队 2 */}
-          <div className="flex items-center gap-4 flex-1 justify-center md:justify-end">
+          <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-center md:justify-end">
             <div className="text-center md:text-right">
               <h2 className={cn(
-                "text-lg sm:text-xl font-black",
+                "text-base sm:text-xl font-black",
                 isTeam2Winner ? "text-slate-900" : "text-slate-600"
               )}>
                 {resolvedSeries.team2_name}
@@ -286,7 +286,7 @@ export const SeriesDetailPage: React.FC = () => {
             <img 
               src={getTeamLogo(resolvedSeries.team2_tag)} 
               alt={resolvedSeries.team2_name} 
-              className="w-14 h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
               }}
@@ -307,7 +307,7 @@ export const SeriesDetailPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2 scrollbar-none touch-pan-x -mx-4 px-4 sm:mx-0 sm:px-0">
           {resolvedSeries.games.map((g, idx) => {
             const isActive = idx === activeGameIndex;
             const winnerTag = g.radiant_win ? g.radiant_team_tag : g.dire_team_tag;
@@ -320,7 +320,7 @@ export const SeriesDetailPage: React.FC = () => {
                   setSearchParams({ game: String(idx + 1) });
                 }}
                 className={cn(
-                  "px-4 py-3 rounded-xl text-xs font-bold transition-all border flex items-center gap-3 shrink-0 cursor-pointer text-left shadow-2xs",
+                  "px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all border flex items-center gap-2.5 sm:gap-3 shrink-0 cursor-pointer text-left shadow-2xs",
                   isActive
                     ? "bg-slate-900 text-white border-slate-900 shadow-sm ring-2 ring-slate-900/10"
                     : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300"
@@ -328,7 +328,7 @@ export const SeriesDetailPage: React.FC = () => {
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono">第 {idx + 1} 局 (Game {idx + 1})</span>
+                    <span className="font-mono">第 {idx + 1} 局</span>
                     <span className={cn(
                       "px-1.5 py-0.5 rounded text-[10px] font-bold font-mono",
                       isActive ? "bg-white/20 text-white" : "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -337,12 +337,12 @@ export const SeriesDetailPage: React.FC = () => {
                     </span>
                   </div>
                   <div className={cn(
-                    "text-[10px] font-medium mt-0.5 flex items-center gap-2",
+                    "text-[10px] font-medium mt-0.5 flex items-center gap-1.5 sm:gap-2",
                     isActive ? "text-slate-300" : "text-slate-400"
                   )}>
-                    <span>时长: {formatDuration(g.duration)}</span>
+                    <span>时长 {formatDuration(g.duration)}</span>
                     <span>·</span>
-                    <span className="font-mono">比分: {g.radiant_score}:{g.dire_score}</span>
+                    <span className="font-mono">{g.radiant_score}:{g.dire_score}</span>
                   </div>
                 </div>
               </button>

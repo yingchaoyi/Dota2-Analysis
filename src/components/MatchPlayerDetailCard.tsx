@@ -417,8 +417,8 @@ export default function MatchPlayerDetailCard({
         </div>
 
         {/* Aghanim's & Consumables Badges */}
-        <div className="flex items-center gap-3 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 shrink-0">
             <Sparkles size={12} className="text-amber-500" /> 特殊道具:
           </span>
 

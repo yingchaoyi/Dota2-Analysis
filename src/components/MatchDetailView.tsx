@@ -397,36 +397,36 @@ export default function MatchDetailView({
 
       {/* 比赛结果大横幅 (Match Result Banner) */}
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-slate-50 p-6 sm:p-8 border-b border-slate-100">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="bg-slate-50 p-4 sm:p-6 md:p-8 border-b border-slate-100">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
             <div className="text-center md:text-left">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 font-mono">
                 MATCH ID: {match.match_id}
               </span>
-              <div className="flex items-center gap-6">
+              <div className="flex items-center justify-center md:justify-start gap-4 sm:gap-6">
                 <div className="text-center">
-                  <p className={cn("text-4xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 font-bold" : "text-slate-400")}>
+                  <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 font-bold" : "text-slate-400")}>
                     {radiantTotalKills}
                   </p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1">
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
                     {match.radiant_team?.name || '天辉 (Radiant)'}
                   </p>
                 </div>
-                <div className="text-xl sm:text-2xl font-light text-slate-300">VS</div>
+                <div className="text-lg sm:text-2xl font-light text-slate-300">VS</div>
                 <div className="text-center">
-                  <p className={cn("text-4xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 font-bold" : "text-slate-400")}>
+                  <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 font-bold" : "text-slate-400")}>
                     {direTotalKills}
                   </p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1">
+                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
                     {match.dire_team?.name || '夜魇 (Dire)'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col items-center md:items-end gap-2 text-right">
+            <div className="flex flex-col items-center md:items-end gap-2 text-center md:text-right">
               <div className={cn(
-                "text-xl sm:text-2xl font-black uppercase tracking-tight px-6 py-2 rounded-xl border-b-2 shadow-2xs",
+                "text-base sm:text-xl md:text-2xl font-black uppercase tracking-tight px-4 sm:px-6 py-2 rounded-xl border-b-2 shadow-2xs",
                 match.radiant_win ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-rose-50 text-rose-600 border-rose-200"
               )}>
                 {match.radiant_win 
@@ -442,27 +442,27 @@ export default function MatchDetailView({
         </div>
 
         {/* 选手战绩明细数据表 */}
-        <div className="p-4 sm:p-6 md:p-8 space-y-10">
+        <div className="p-3 sm:p-6 md:p-8 space-y-8 sm:space-y-10">
           {/* 天辉方 */}
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
-                <span>天辉战队 · {match.radiant_team?.name || 'Team Radiant'}</span>
-                {match.radiant_win && <Shield size={14} className="text-amber-500" />}
+            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+                <span className="truncate">天辉战队 · {match.radiant_team?.name || 'Team Radiant'}</span>
+                {match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
               </h3>
               <div className="flex-1 h-px bg-slate-100" />
-              <span className="text-[11px] font-mono font-bold text-slate-400">总伤害 {radiantTotalDamage.toLocaleString()}</span>
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">总伤害 {radiantTotalDamage.toLocaleString()}</span>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full text-left">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
+              <table className="w-full text-left min-w-[650px] lg:min-w-full">
                 <thead>
                   <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
-                    <th className="px-4 py-3">英雄 / 选手</th>
-                    <th className="px-4 py-3 text-center">等级</th>
-                    <th className="px-4 py-3">K / D / A</th>
-                    <th className="px-4 py-3">伤害 / 治疗</th>
-                    <th className="px-4 py-3">经济 (G/XPM)</th>
-                    <th className="px-4 py-3">装备 & A杖/魔晶</th>
+                    <th className="px-3 sm:px-4 py-3">英雄 / 选手</th>
+                    <th className="px-3 sm:px-4 py-3 text-center">等级</th>
+                    <th className="px-3 sm:px-4 py-3">K / D / A</th>
+                    <th className="px-3 sm:px-4 py-3">伤害 / 治疗</th>
+                    <th className="px-3 sm:px-4 py-3">经济 (G/XPM)</th>
+                    <th className="px-3 sm:px-4 py-3">装备 & A杖/魔晶</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -480,24 +480,24 @@ export default function MatchDetailView({
 
           {/* 夜魇方 */}
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-widest flex items-center gap-2">
-                <span>夜魇战队 · {match.dire_team?.name || 'Team Dire'}</span>
-                {!match.radiant_win && <Shield size={14} className="text-amber-500" />}
+            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+                <span className="truncate">夜魇战队 · {match.dire_team?.name || 'Team Dire'}</span>
+                {!match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
               </h3>
               <div className="flex-1 h-px bg-slate-100" />
-              <span className="text-[11px] font-mono font-bold text-slate-400">总伤害 {direTotalDamage.toLocaleString()}</span>
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">总伤害 {direTotalDamage.toLocaleString()}</span>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-slate-200">
-              <table className="w-full text-left">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
+              <table className="w-full text-left min-w-[650px] lg:min-w-full">
                 <thead>
                   <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
-                    <th className="px-4 py-3">英雄 / 选手</th>
-                    <th className="px-4 py-3 text-center">等级</th>
-                    <th className="px-4 py-3">K / D / A</th>
-                    <th className="px-4 py-3">伤害 / 治疗</th>
-                    <th className="px-4 py-3">经济 (G/XPM)</th>
-                    <th className="px-4 py-3">装备 & A杖/魔晶</th>
+                    <th className="px-3 sm:px-4 py-3">英雄 / 选手</th>
+                    <th className="px-3 sm:px-4 py-3 text-center">等级</th>
+                    <th className="px-3 sm:px-4 py-3">K / D / A</th>
+                    <th className="px-3 sm:px-4 py-3">伤害 / 治疗</th>
+                    <th className="px-3 sm:px-4 py-3">经济 (G/XPM)</th>
+                    <th className="px-3 sm:px-4 py-3">装备 & A杖/魔晶</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -175,17 +175,17 @@ export default function WardAnalysisPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 sm:py-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
-        <div className="flex items-center gap-3">
+    <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button 
             onClick={() => navigate(id ? `/${id}` : '/')}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors shrink-0"
+            className="p-1.5 sm:p-2 hover:bg-slate-100 rounded-full transition-colors shrink-0 cursor-pointer"
           >
             <ChevronLeft size={22} />
           </button>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">眼位高热点位图</h1>
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900">眼位高热点位图</h1>
             <p className="text-slate-500 font-medium text-xs sm:text-sm">
               <span className="text-slate-900 font-semibold">{playerInfo?.profile?.personaname || '未知玩家'}</span>
             </p>
@@ -196,33 +196,33 @@ export default function WardAnalysisPage() {
           <button
             onClick={() => setShowObs(!showObs)}
             className={cn(
-              "flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl border transition-all text-xs sm:text-sm font-bold shrink-0",
+              "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl border transition-all text-xs sm:text-sm font-bold shrink-0 cursor-pointer",
               showObs 
                 ? "bg-amber-50 border-amber-200 text-amber-900 shadow-xs" 
                 : "bg-slate-50 border-slate-200 text-slate-400"
             )}
           >
-            {showObs ? <Eye size={16} className="text-amber-700" /> : <EyeOff size={16} className="text-slate-400" />}
+            {showObs ? <Eye size={15} className="text-amber-700 shrink-0" /> : <EyeOff size={15} className="text-slate-400 shrink-0" />}
             <span>监察守卫 (黄眼)</span>
           </button>
           <button
             onClick={() => setShowSen(!showSen)}
             className={cn(
-              "flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl border transition-all text-xs sm:text-sm font-bold shrink-0",
+              "flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl border transition-all text-xs sm:text-sm font-bold shrink-0 cursor-pointer",
               showSen 
                 ? "bg-blue-50 border-blue-200 text-blue-900 shadow-xs" 
                 : "bg-slate-50 border-slate-200 text-slate-400"
             )}
           >
-            {showSen ? <Eye size={16} className="text-blue-700" /> : <EyeOff size={16} className="text-slate-400" />}
+            {showSen ? <Eye size={15} className="text-blue-700 shrink-0" /> : <EyeOff size={15} className="text-slate-400 shrink-0" />}
             <span>岗哨守卫 (蓝眼)</span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         <div className="lg:col-span-2">
-          <div className="relative aspect-square bg-slate-100 rounded-2xl overflow-hidden border-4 border-white shadow-xl group">
+          <div className="relative aspect-square bg-slate-100 rounded-2xl overflow-hidden border-2 sm:border-4 border-white shadow-md sm:shadow-xl group">
              {/* Map Background */}
              <img 
                src="https://honyar.oss-cn-hangzhou.aliyuncs.com/hyaj/2026/04/7937c3cfd3214db5b80dadf56c694293.png" 
@@ -246,8 +246,8 @@ export default function WardAnalysisPage() {
           </div>
         </div>
 
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+        <div className="space-y-4 sm:space-y-6">
+          <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-100 shadow-sm">
             <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
               <Info size={16} />
               分析说明

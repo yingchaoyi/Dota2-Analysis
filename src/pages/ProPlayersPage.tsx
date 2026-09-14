@@ -332,59 +332,59 @@ export default function ProPlayersPage() {
     <div className="min-h-screen bg-slate-50/80 text-slate-800 pb-16">
       {/* 顶部主视觉 Header */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2.5 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-200/60 shadow-2xs">
-                  <Award size={14} className="text-amber-600" />
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 mb-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-200/60 shadow-2xs">
+                  <Award size={13} className="text-amber-600 sm:w-[14px] sm:h-[14px]" />
                   TI2026 官方正赛认证
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-500/10 text-rose-700 border border-rose-200/60 shadow-2xs">
-                  <Trophy size={14} className="text-rose-600" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-rose-500/10 text-rose-700 border border-rose-200/60 shadow-2xs">
+                  <Trophy size={13} className="text-rose-600 sm:w-[14px] sm:h-[14px]" />
                   S-Tier 终极殿堂
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                  <Swords size={13} className="text-purple-600" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                  <Swords size={12} className="text-purple-600 sm:w-[13px] sm:h-[13px]" />
                   终极总决赛: Team Vision vs Team Spirit (#427702)
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-3">
+              <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5 sm:gap-3">
                 职业选手殿堂 · TI2026 全球总决赛
               </h1>
-              <p className="mt-2 text-sm text-slate-500 max-w-3xl leading-relaxed">
+              <p className="mt-2 text-xs sm:text-sm text-slate-500 max-w-3xl leading-relaxed">
                 2026 年 DOTA2 国际邀请赛（TI2026）已于 <span className="font-semibold text-slate-800">8 月 23 日在中国 · 上海</span>东方体育中心圆满落幕。完整收录全球 16 支顶尖战队共 80 名选手名册，以及瑞士轮小组赛 (R1~R5)、突围淘汰赛、正赛双败淘汰赛至 427702 终极总决赛全部系列赛对阵。
               </p>
             </div>
 
             {/* 统计指标卡片 */}
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-3 text-center min-w-[100px]">
-                <div className="text-xs font-medium text-slate-500">TI2026 参赛选手</div>
-                <div className="text-xl font-black text-slate-900 mt-0.5">{TI2026_PLAYERS_SYNCED.length} <span className="text-xs font-normal text-slate-400">人</span></div>
+            <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1 sm:pb-0 w-full md:w-auto shrink-0 scrollbar-none">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">TI2026 选手</div>
+                <div className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">{TI2026_PLAYERS_SYNCED.length} <span className="text-xs font-normal text-slate-400">人</span></div>
               </div>
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-3 text-center min-w-[100px]">
-                <div className="text-xs font-medium text-slate-500">全阶段系列赛</div>
-                <div className="text-xl font-black text-rose-600 mt-0.5">{TI2026_SERIES.length} <span className="text-xs font-normal text-slate-400">场</span></div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">全系列赛</div>
+                <div className="text-lg sm:text-xl font-black text-rose-600 mt-0.5">{TI2026_SERIES.length} <span className="text-xs font-normal text-slate-400">场</span></div>
               </div>
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-3 text-center min-w-[100px]">
-                <div className="text-xs font-medium text-slate-500">落幕举办地</div>
-                <div className="text-sm font-black text-slate-900 mt-1">中国 · 上海</div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">举办地</div>
+                <div className="text-xs sm:text-sm font-black text-slate-900 mt-1">中国 · 上海</div>
               </div>
             </div>
           </div>
 
           {/* TI2026 赛事专属导航栏 */}
-          <div className="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 tracking-wider uppercase">
-              <Trophy size={14} className="text-amber-500" />
-              <span>当前官方赛事：</span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                The International 2026 (TI2026) · 中国 · 上海 东方体育中心 (8月23日落幕)
+          <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-bold text-slate-700 tracking-wider uppercase">
+              <Trophy size={14} className="text-amber-500 shrink-0" />
+              <span>官方赛事：</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-xs">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                The International 2026 · 中国 · 上海 (8月23日圆满落幕)
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-xs flex-wrap">
               <span className="text-slate-400">终极冠军战 (#427702)：</span>
               <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">Team Vision 2</span>
               <span className="font-black text-slate-400 text-[10px]">:</span>
@@ -398,12 +398,12 @@ export default function ProPlayersPage() {
       </div>
 
       {/* 主体内容区 */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-4 sm:mt-6">
         {/* 筛选控制器与视图切换 Tab */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs mb-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-5 shadow-xs mb-4 sm:mb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
             {/* 搜索框 */}
-            <div className="relative flex-grow max-w-md">
+            <div className="relative flex-grow max-w-full md:max-w-md">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -431,22 +431,23 @@ export default function ProPlayersPage() {
             </div>
 
             {/* 视图 Tab 切换: 系列赛对阵树 vs 选手名册 vs 逐场比赛 vs 英雄出场与胜率 */}
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
+            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto overflow-x-auto scrollbar-none pb-0.5">
+              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full shrink-0">
                 <button
                   onClick={() => {
                     setActiveTab('series');
                     setSearchParams({ tab: 'series' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                    "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                     activeTab === 'series'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   <ListTree size={14} className={activeTab === 'series' ? "text-rose-600" : ""} />
-                  <span>系列赛对阵树 ({filteredSeries.length})</span>
+                  <span className="hidden sm:inline">系列赛对阵树 ({filteredSeries.length})</span>
+                  <span className="sm:hidden inline">系列赛 ({filteredSeries.length})</span>
                 </button>
                 <button
                   onClick={() => {
@@ -454,14 +455,15 @@ export default function ProPlayersPage() {
                     setSearchParams({ tab: 'players' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                    "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                     activeTab === 'players'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   <User size={14} className={activeTab === 'players' ? "text-indigo-600" : ""} />
-                  <span>选手名册 ({filteredPlayers.length})</span>
+                  <span className="hidden sm:inline">选手名册 ({filteredPlayers.length})</span>
+                  <span className="sm:hidden inline">名册 ({filteredPlayers.length})</span>
                 </button>
                 <button
                   onClick={() => {
@@ -469,14 +471,15 @@ export default function ProPlayersPage() {
                     setSearchParams({ tab: 'all-matches' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                    "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                     activeTab === 'matches'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   <Swords size={14} className={activeTab === 'matches' ? "text-indigo-600" : ""} />
-                  <span>全部比赛 ({filteredMatches.length})</span>
+                  <span className="hidden sm:inline">全部比赛 ({filteredMatches.length})</span>
+                  <span className="sm:hidden inline">比赛 ({filteredMatches.length})</span>
                 </button>
                 <button
                   onClick={() => {
@@ -484,14 +487,15 @@ export default function ProPlayersPage() {
                     setSearchParams({ tab: 'heroes' });
                   }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap",
+                    "flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0",
                     activeTab === 'heroes'
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   )}
                 >
                   <Flame size={14} className={activeTab === 'heroes' ? "text-amber-500" : ""} />
-                  <span>英雄出场及胜率 ({filteredTI2026Heroes.length})</span>
+                  <span className="hidden sm:inline">英雄出场及胜率 ({filteredTI2026Heroes.length})</span>
+                  <span className="sm:hidden inline">英雄榜 ({filteredTI2026Heroes.length})</span>
                 </button>
               </div>
             </div>
@@ -988,29 +992,29 @@ export default function ProPlayersPage() {
                     <div
                       key={player.account_id}
                       onClick={() => setSelectedPlayer(player)}
-                      className="group bg-white rounded-2xl border border-slate-200/90 hover:border-slate-400 hover:shadow-md transition-all duration-200 p-5 flex flex-col justify-between cursor-pointer relative overflow-hidden"
+                      className="group bg-white rounded-2xl border border-slate-200/90 hover:border-slate-400 hover:shadow-md transition-all duration-200 p-3.5 sm:p-5 flex flex-col justify-between cursor-pointer relative overflow-hidden"
                     >
                       {/* 顶部选手基础与战队信息 */}
                       <div>
-                        <div className="flex items-start justify-between gap-3 mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="relative">
+                        <div className="flex items-start justify-between gap-2.5 sm:gap-3 mb-3">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                            <div className="relative shrink-0">
                               <img
                                 src={avatarSrc}
                                 alt={player.name}
-                                className="w-13 h-13 rounded-xl object-cover border border-slate-200 bg-slate-100 shadow-2xs group-hover:scale-105 transition-transform"
+                                className="w-12 h-12 sm:w-13 sm:h-13 rounded-xl object-cover border border-slate-200 bg-slate-100 shadow-2xs group-hover:scale-105 transition-transform"
                                 onError={(e) => {
                                   // 兜底头像
                                   (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png';
                                 }}
                               />
-                              <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded bg-slate-900 text-white text-[10px] font-black uppercase tracking-wider border border-white flex items-center gap-0.5 shadow-2xs">
+                              <span className="absolute -bottom-1 -right-1 px-1 sm:px-1.5 py-0.2 rounded bg-slate-900 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-white flex items-center gap-0.5 shadow-2xs">
                                 <span>{getCountryFlagEmoji(player.country_code)}</span>
                                 <span>{player.country_code}</span>
                               </span>
                             </div>
 
-                            <div>
+                            <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-sm select-none">{getCountryFlagEmoji(player.country_code)}</span>
                                 <h3 
@@ -1018,13 +1022,13 @@ export default function ProPlayersPage() {
                                     e.stopPropagation();
                                     navigate(`/${player.account_id}`);
                                   }}
-                                  className="text-base font-black text-slate-900 hover:text-indigo-600 transition-colors cursor-pointer"
+                                  className="text-base font-black text-slate-900 hover:text-indigo-600 transition-colors cursor-pointer truncate"
                                   title="点击进入该选手生涯天梯与全部比赛数据（仪表盘）"
                                 >
                                   {player.name}
                                 </h3>
                               </div>
-                              <div className="text-xs text-slate-400 font-medium truncate max-w-[170px]">
+                              <div className="text-xs text-slate-400 font-medium truncate max-w-[130px] sm:max-w-[170px]">
                                 {player.real_name}
                               </div>
                               <div className="mt-1 flex items-center gap-1.5 flex-wrap">
@@ -1034,24 +1038,24 @@ export default function ProPlayersPage() {
                                     e.stopPropagation();
                                     navigate(`/${player.account_id}`);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/80 transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/80 transition-colors cursor-pointer"
                                   title="点击查看该选手生涯天梯、胜率及比赛数据（同仪表盘）"
                                 >
-                                  <LayoutDashboard size={11} className="text-indigo-600" />
+                                  <LayoutDashboard size={11} className="text-indigo-600 shrink-0" />
                                   <span>ID: {player.account_id}</span>
-                                  <span className="font-sans text-[10px] text-indigo-500 font-semibold ml-0.5">天梯数据 →</span>
+                                  <span className="font-sans text-[9px] sm:text-[10px] text-indigo-500 font-semibold ml-0.5">天梯 →</span>
                                 </button>
                               </div>
                               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                 <img
                                   src={player.team_logo}
                                   alt={player.team_tag}
-                                  className="w-3.5 h-3.5 object-contain"
+                                  className="w-3.5 h-3.5 object-contain shrink-0"
                                   onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                                 />
-                                <span className="text-xs font-bold text-slate-700">{player.team_name}</span>
+                                <span className="text-xs font-bold text-slate-700 truncate max-w-[120px] sm:max-w-none">{player.team_name}</span>
                                 {repHero && (
-                                  <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1 rounded font-medium">
+                                  <span className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1 rounded font-medium truncate max-w-[140px] sm:max-w-none">
                                     代表: {getHeroChineseName(repHero.hero_id)} {repHero.win_rate}%
                                   </span>
                                 )}
@@ -1069,18 +1073,18 @@ export default function ProPlayersPage() {
                         </div>
 
                         {/* TI2026 入选资格认证 */}
-                        <div className="mb-4 bg-slate-50 border border-slate-200/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
-                          <span className="text-slate-500 font-medium flex items-center gap-1">
-                            <Shield size={12} className="text-amber-500" />
+                        <div className="mb-3 sm:mb-4 bg-slate-50 border border-slate-200/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium flex items-center gap-1 shrink-0">
+                            <Shield size={12} className="text-amber-500 shrink-0" />
                             TI2026 席位：
                           </span>
-                          <span className="font-bold text-slate-800 text-[11px] truncate max-w-[170px]">
+                          <span className="font-bold text-slate-800 text-[11px] truncate max-w-[130px] sm:max-w-[170px] text-right">
                             {player.ti_seed}
                           </span>
                         </div>
 
                         {/* 胜率大盘与出场 */}
-                        <div className="mb-4 bg-slate-50/70 rounded-xl p-3 border border-slate-100">
+                        <div className="mb-3 sm:mb-4 bg-slate-50/70 rounded-xl p-2.5 sm:p-3 border border-slate-100">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-xs text-slate-500 font-semibold">
                               {selectedTournamentId === 'all' ? 'S-Tier 综合胜率' : `${currentTournament.short_name} 胜率`}
@@ -1109,54 +1113,54 @@ export default function ProPlayersPage() {
                         </div>
 
                         {/* 核心三维战力指标 */}
-                        <div className="grid grid-cols-3 gap-2 text-center mb-4">
-                          <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center mb-3 sm:mb-4">
+                          <div className="bg-slate-50 rounded-lg p-1.5 sm:p-2 border border-slate-100">
                             <div className="text-[10px] text-slate-400 font-semibold">场均 KDA</div>
                             <div className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">
                               {player.avg_kda.toFixed(1)}
                             </div>
-                            <div className="text-[10px] text-slate-400">
+                            <div className="text-[9px] sm:text-[10px] text-slate-400 truncate">
                               {player.avg_kills}/{player.avg_deaths}/{player.avg_assists}
                             </div>
                           </div>
-                          <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                          <div className="bg-slate-50 rounded-lg p-1.5 sm:p-2 border border-slate-100">
                             <div className="text-[10px] text-slate-400 font-semibold">打钱 GPM</div>
                             <div className="text-xs sm:text-sm font-black text-amber-600 mt-0.5">
                               {player.avg_gpm}
                             </div>
-                            <div className="text-[10px] text-slate-400">金币/分</div>
+                            <div className="text-[9px] sm:text-[10px] text-slate-400">金币/分</div>
                           </div>
-                          <div className="bg-slate-50 rounded-lg p-2 border border-slate-100">
+                          <div className="bg-slate-50 rounded-lg p-1.5 sm:p-2 border border-slate-100">
                             <div className="text-[10px] text-slate-400 font-semibold">经验 XPM</div>
                             <div className="text-xs sm:text-sm font-black text-sky-600 mt-0.5">
                               {player.avg_xpm}
                             </div>
-                            <div className="text-[10px] text-slate-400">经验/分</div>
+                            <div className="text-[9px] sm:text-[10px] text-slate-400">经验/分</div>
                           </div>
                         </div>
 
                         {/* 招牌绝活英雄 */}
                         <div>
                           <div className="text-[11px] font-bold text-slate-500 mb-2 flex items-center gap-1">
-                            <Flame size={12} className="text-rose-500" />
+                            <Flame size={12} className="text-rose-500 shrink-0" />
                             S-Tier 招牌绝活英雄：
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                             {player.signature_heroes.slice(0, 3).map(hero => (
                               <div
                                 key={hero.hero_id}
-                                className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg p-1 pr-2 text-xs flex-grow"
+                                className="flex items-center gap-1 sm:gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg p-1 pr-1.5 sm:pr-2 text-xs min-w-0"
                               >
                                 <img
                                   src={getHeroImageUrl(hero.hero_id)}
                                   alt=""
-                                  className="w-6 h-6 rounded object-cover border border-slate-200"
+                                  className="w-5 h-5 sm:w-6 sm:h-6 rounded object-cover border border-slate-200 shrink-0"
                                 />
-                                <div className="leading-tight overflow-hidden">
-                                  <div className="text-[10px] font-bold text-slate-800 truncate">
+                                <div className="leading-tight min-w-0">
+                                  <div className="text-[9px] sm:text-[10px] font-bold text-slate-800 truncate">
                                     {getHeroChineseName(hero.hero_id)}
                                   </div>
-                                  <div className="text-[9px] text-emerald-600 font-semibold">
+                                  <div className="text-[8px] sm:text-[9px] text-emerald-600 font-semibold truncate">
                                     {hero.win_rate}% ({hero.games}场)
                                   </div>
                                 </div>
@@ -1167,24 +1171,24 @@ export default function ProPlayersPage() {
                       </div>
 
                       {/* 卡片底部操作按钮 */}
-                      <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                      <div className="mt-4 sm:mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/${player.account_id}`);
                           }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 transition-all cursor-pointer shadow-2xs"
+                          className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 transition-all cursor-pointer shadow-2xs"
                           title="点击查看该选手的生涯天梯、胜率及比赛数据（同仪表盘）"
                         >
-                          <LayoutDashboard size={13} className="text-indigo-600" />
-                          <span>生涯天梯大盘</span>
+                          <LayoutDashboard size={13} className="text-indigo-600 shrink-0" />
+                          <span>生涯天梯</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setSelectedPlayer(player)}
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                          className="flex items-center gap-0.5 sm:gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                         >
                           <span>TI2026战报</span>
                           <ChevronRight size={14} />
