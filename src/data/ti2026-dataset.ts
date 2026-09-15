@@ -292,7 +292,7 @@ export interface TI2026SeriesDetail {
   stage: string;
   tournament_name: string;
   date: string;
-  format: 'BO3' | 'BO5';
+  format: 'BO3' | 'BO5' | 'BO2';
   team1_tag: string;
   team1_name: string;
   team1_score: number;
@@ -301,6 +301,10 @@ export interface TI2026SeriesDetail {
   team2_score: number;
   winner_tag: string;
   games: SeriesGameDetail[];
+  stage_name?: string;
+  stage_type?: string;
+  round_label?: string;
+  matches?: any[];
 }
 
 const seriesGroupMap = new Map<number, typeof TI2026_MATCHES>();

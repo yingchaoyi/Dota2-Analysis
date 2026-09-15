@@ -640,10 +640,14 @@ export interface ProMatch {
   items: number[];
   /** 所属系列赛 ID (如 427702 为总决赛) */
   series_id?: number;
+  /** 天辉比分 (可选) */
+  radiant_score?: number;
+  /** 夜魇比分 (可选) */
+  dire_score?: number;
 }
 
 /**
- * TI2026 官方系列赛 (Series) 结构
+ * 官方系列赛 (Series) 结构
  */
 export interface TI2026Series {
   series_id: number;
@@ -658,6 +662,6 @@ export interface TI2026Series {
   team2_score: number;
   winner_tag: string;
   date: string;
-  format: 'BO3' | 'BO5' | 'BO1';
+  format: 'BO3' | 'BO5' | 'BO1' | 'BO2';
 }
 

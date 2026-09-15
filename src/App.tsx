@@ -71,9 +71,9 @@ function Navbar() {
 export default function App() {
   return (
     <Router>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-slate-900/10">
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-slate-900/10 w-full max-w-full overflow-x-hidden">
         <Navbar />
-        <main className="pt-16 flex-grow">
+        <main className="pt-16 flex-grow w-full max-w-full overflow-x-hidden">
           <Routes>
             <Route path="/pro-players" element={<ProPlayersPage />} />
             <Route path="/ti2026-heroes" element={<TI2026HeroStatsPage />} />

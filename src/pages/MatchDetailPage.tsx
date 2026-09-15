@@ -12,6 +12,7 @@ import { ArrowLeft, Trophy, Shield, ChevronRight } from 'lucide-react';
 import Footer from '../components/Footer';
 import MatchDetailView from '../components/MatchDetailView';
 import { isTI2026Match, buildFullTI2026MatchDetail, getTI2026Match } from '../lib/ti2026-detail-builder';
+import { isEWC2026Match, buildFullEWC2026MatchDetail, getEWC2026Match } from '../lib/ewc2026-detail-builder';
 import { getDotaConstants, loadDotaConstants, DotaConstantsBundle } from '../lib/dota-constants-cache';
 
 export default function MatchDetailPage() {
@@ -19,18 +20,21 @@ export default function MatchDetailPage() {
   const navigate = useNavigate();
 
   const isTI = id ? isTI2026Match(id) : false;
-  const tiMatchMeta = id ? getTI2026Match(id) : undefined;
+  const isEWC = id ? isEWC2026Match(id) : false;
+  const isProS = isTI || isEWC;
+  const proMatchMeta = isTI ? getTI2026Match(id!) : (isEWC ? getEWC2026Match(id!) : undefined);
 
-  // 1. 如果是 TI 比赛，直接同步就绪，杜绝全屏 Loading 旋转动画导致的整个页面突兀闪烁
+  // 1. 如果是 S-Tier 职业比赛，直接同步就绪，杜绝全屏 Loading 旋转动画导致的整个页面突兀闪烁
   const [match, setMatch] = useState<MatchDetail | null>(() => {
-    if (id && isTI2026Match(id)) {
-      return buildFullTI2026MatchDetail(id);
+    if (id) {
+      if (isTI2026Match(id)) return buildFullTI2026MatchDetail(id);
+      if (isEWC2026Match(id)) return buildFullEWC2026MatchDetail(id);
     }
     return null;
   });
 
   const [constants, setConstants] = useState<DotaConstantsBundle>(() => getDotaConstants());
-  const [loading, setLoading] = useState<boolean>(() => !id || (!isTI2026Match(id) && !match));
+  const [loading, setLoading] = useState<boolean>(() => !id || (!isProS && !match));
 
   // 录像深度解析状态 (针对 OpenDota 玩家比赛)
   const [isParsing, setIsParsing] = useState(false);
@@ -40,9 +44,17 @@ export default function MatchDetailPage() {
     async function fetchData() {
       if (!id) return;
 
-      // 如果是 TI2026 比赛，数据在本地瞬间构造完成，无需任何等待
+      // 如果是 TI2026 / EWC2026 比赛，数据在本地瞬间构造完成，无需任何等待
       if (isTI2026Match(id)) {
         const detail = buildFullTI2026MatchDetail(id);
+        setMatch(detail);
+        setLoading(false);
+        loadDotaConstants().then(bundle => setConstants(bundle));
+        return;
+      }
+
+      if (isEWC2026Match(id)) {
+        const detail = buildFullEWC2026MatchDetail(id);
         setMatch(detail);
         setLoading(false);
         loadDotaConstants().then(bundle => setConstants(bundle));
@@ -144,16 +156,21 @@ export default function MatchDetailPage() {
               TI2026 官方正赛单场战报
             </span>
           )}
+          {isEWC && (
+            <span className="text-xs font-bold text-amber-600 hidden sm:inline">
+              EWC 2026 电竞世界杯单场战报
+            </span>
+          )}
         </div>
 
-        {/* 若属于 TI2026 系列赛，提供跳转到所属系列赛对阵的入口 */}
-        {isTI && tiMatchMeta?.series_id && (
+        {/* 若属于 S-Tier 系列赛，提供跳转到所属系列赛对阵的入口 */}
+        {proMatchMeta?.series_id && (
           <Link
-            to={`/series/${tiMatchMeta.series_id}`}
+            to={`/series/${proMatchMeta.series_id}`}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-all shadow-2xs"
           >
             <Trophy size={13} className="text-amber-600" />
-            <span>查看所属系列赛完整对决 (#{tiMatchMeta.series_id})</span>
+            <span>查看所属系列赛完整对决 (#{proMatchMeta.series_id})</span>
             <ChevronRight size={13} />
           </Link>
         )}
@@ -165,11 +182,11 @@ export default function MatchDetailPage() {
         heroes={constants.heroes}
         itemsById={constants.itemsById}
         abilitiesById={constants.abilitiesById}
-        showParseAction={!isTI}
+        showParseAction={!isProS}
         onParseRequest={handleRequestParse}
         isParsing={isParsing}
         parseStatus={parseStatus}
-        gameTitle={isTI && tiMatchMeta ? tiMatchMeta.stage : undefined}
+        gameTitle={proMatchMeta ? proMatchMeta.stage : undefined}
       />
 
       <Footer />

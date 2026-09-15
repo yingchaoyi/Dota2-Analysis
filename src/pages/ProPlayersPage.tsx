@@ -38,6 +38,8 @@ import {
 import { STierTournament, ProPlayer, ProMatch, TI2026Series } from '../types';
 import { S_TIER_TOURNAMENTS, TI2026_SERIES } from '../data/pro-ti2026-data';
 import { TI2026_PLAYERS_SYNCED, TI2026_MATCHES, TI2026_SERIES_DETAILS, TI2026_HERO_STATS, TI2026HeroStat } from '../data/ti2026-dataset';
+import { EWC2026_TOURNAMENT } from '../data/pro-ewc2026-data';
+import { EWC2026_PLAYERS_SYNCED, EWC2026_MATCHES, EWC2026_SERIES, EWC2026_SERIES_DETAILS, EWC2026_HERO_STATS } from '../data/ewc2026-dataset';
 import { getTeamLogoUrl, handleTeamLogoError, getTeamLogoBgClass } from '../lib/team-logos';
 import { getHeroImageUrl, getHeroChineseName, getItemImageUrl, getItemName, formatDuration, cn } from '../lib/dota-utils';
 import Footer from '../components/Footer';
@@ -73,9 +75,18 @@ export default function ProPlayersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // 状态定义 (只保留 TI2026 官方正赛数据)
+  // 状态定义：支持 TI2026 与 Esports World Cup 2026 (EWC 2026) 赛事隔离切换
   const [tournaments] = useState<STierTournament[]>(S_TIER_TOURNAMENTS);
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string>('ti2026');
+  
+  const initialTournamentId = useMemo(() => {
+    const tParam = searchParams.get('tournament');
+    if (tParam === 'ewc2026') return 'ewc2026';
+    return 'ti2026';
+  }, [searchParams]);
+
+  const [selectedTournamentId, setSelectedTournamentId] = useState<string>(initialTournamentId);
+  const isEWC = selectedTournamentId === 'ewc2026';
+
   const [selectedPosition, setSelectedPosition] = useState<string>('all');
   const [selectedTeam, setSelectedTeam] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -94,12 +105,33 @@ export default function ProPlayersPage() {
   const [seriesStageFilter, setSeriesStageFilter] = useState<string>('all');
   const [seriesRoundFilter, setSeriesRoundFilter] = useState<string>('all');
 
+  // 当前选中的 S-Tier 赛事详情与严格隔离的数据集
+  const currentTournament = useMemo(() => {
+    return tournaments.find(t => t.id === selectedTournamentId) || tournaments[0];
+  }, [tournaments, selectedTournamentId]);
+
+  const currentSeriesList = useMemo(() => {
+    return isEWC ? EWC2026_SERIES : TI2026_SERIES;
+  }, [isEWC]);
+
+  const currentPlayersList = useMemo(() => {
+    return isEWC ? EWC2026_PLAYERS_SYNCED : TI2026_PLAYERS_SYNCED;
+  }, [isEWC]);
+
+  const currentMatchesList = useMemo(() => {
+    return isEWC ? EWC2026_MATCHES : TI2026_MATCHES;
+  }, [isEWC]);
+
+  const currentHeroStats = useMemo(() => {
+    return isEWC ? EWC2026_HERO_STATS : TI2026_HERO_STATS;
+  }, [isEWC]);
+
   // 英雄数据视图专属状态 (出场次数 + 胜率 + 展开比赛场次)
   const [selectedHeroAttr, setSelectedHeroAttr] = useState<string>('all');
   const [minHeroPicksFilter, setMinHeroPicksFilter] = useState<number>(0);
   const [heroSortBy, setHeroSortBy] = useState<'picks' | 'win_rate' | 'wins' | 'avg_kda' | 'bans'>('picks');
   const [heroSortOrder, setHeroSortOrder] = useState<'desc' | 'asc'>('desc');
-  const [expandedHeroIds, setExpandedHeroIds] = useState<Set<number>>(new Set([TI2026_HERO_STATS[0]?.hero_id || 11]));
+  const [expandedHeroIds, setExpandedHeroIds] = useState<Set<number>>(new Set([11]));
 
   const toggleExpandHero = (heroId: number) => {
     setExpandedHeroIds(prev => {
@@ -114,7 +146,7 @@ export default function ProPlayersPage() {
   };
 
   const expandAllHeroes = () => {
-    setExpandedHeroIds(new Set(TI2026_HERO_STATS.map(h => h.hero_id)));
+    setExpandedHeroIds(new Set(currentHeroStats.map(h => h.hero_id)));
   };
 
   const collapseAllHeroes = () => {
@@ -124,45 +156,53 @@ export default function ProPlayersPage() {
   // 当前选中的选手（用于展开弹窗/抽屉详情）
   const [selectedPlayer, setSelectedPlayer] = useState<ProPlayer | null>(null);
 
-  // 获取所有参赛战队去重列表 (使用 TI2026 真实正赛战队)
+  // 获取当前赛事参赛战队去重列表
   const teamList = useMemo(() => {
     const teams = new Map<string, { tag: string; name: string; logo: string }>();
-    TI2026_PLAYERS_SYNCED.forEach(p => {
+    currentPlayersList.forEach(p => {
       if (!teams.has(p.team_tag)) {
         teams.set(p.team_tag, { tag: p.team_tag, name: p.team_name, logo: p.team_logo });
       }
     });
     return Array.from(teams.values());
-  }, []);
+  }, [currentPlayersList]);
 
   // 战队 Logo 查找辅助函数
   const getTeamLogo = (tag: string) => {
     return getTeamLogoUrl(tag);
   };
 
-  // 当前选中的 S-Tier 赛事详情 (固定为 TI2026)
-  const currentTournament = useMemo(() => {
-    return tournaments.find(t => t.id === 'ti2026') || tournaments[0];
-  }, [tournaments]);
-
-  // TI2026 全部系列赛对阵过滤
+  // 当前赛事全部系列赛对阵过滤
   const filteredSeries = useMemo(() => {
-    return TI2026_SERIES.filter(s => {
+    return currentSeriesList.filter(s => {
       // 阶段过滤
       if (seriesStageFilter !== 'all' && s.stage_type !== seriesStageFilter) {
         return false;
       }
       // 轮次过滤
       if (seriesRoundFilter !== 'all') {
-        if (seriesRoundFilter === 'R1' && !s.round_label.includes('R1')) return false;
-        if (seriesRoundFilter === 'R2' && !s.round_label.includes('R2')) return false;
-        if (seriesRoundFilter === 'R3' && !s.round_label.includes('R3')) return false;
-        if (seriesRoundFilter === 'R4' && !s.round_label.includes('R4')) return false;
-        if (seriesRoundFilter === 'R5' && !s.round_label.includes('R5')) return false;
-        if (seriesRoundFilter === '突围淘汰赛' && !s.round_label.includes('突围')) return false;
-        if (seriesRoundFilter === '胜者组' && !s.round_label.includes('胜者组')) return false;
-        if (seriesRoundFilter === '败者组' && !s.round_label.includes('败者组')) return false;
-        if (seriesRoundFilter === '总决赛' && !s.round_label.includes('总决赛')) return false;
+        if (isEWC) {
+          if (seriesRoundFilter === 'Round 1' && !s.round_label.includes('Round 1')) return false;
+          if (seriesRoundFilter === 'Round 2' && !s.round_label.includes('Round 2')) return false;
+          if (seriesRoundFilter === 'Round 3' && !s.round_label.includes('Round 3')) return false;
+          if (seriesRoundFilter === 'Round 4' && !s.round_label.includes('Round 4')) return false;
+          if (seriesRoundFilter === 'Round 5' && !s.round_label.includes('Round 5')) return false;
+          if (seriesRoundFilter === 'Round 6' && !s.round_label.includes('Round 6')) return false;
+          if (seriesRoundFilter === '1/4决赛' && !s.round_label.includes('1/4')) return false;
+          if (seriesRoundFilter === '半决赛' && !s.round_label.includes('半决赛')) return false;
+          if (seriesRoundFilter === '季军' && !s.round_label.includes('季军')) return false;
+          if (seriesRoundFilter === '总决赛' && !s.round_label.includes('总决赛')) return false;
+        } else {
+          if (seriesRoundFilter === 'R1' && !s.round_label.includes('R1')) return false;
+          if (seriesRoundFilter === 'R2' && !s.round_label.includes('R2')) return false;
+          if (seriesRoundFilter === 'R3' && !s.round_label.includes('R3')) return false;
+          if (seriesRoundFilter === 'R4' && !s.round_label.includes('R4')) return false;
+          if (seriesRoundFilter === 'R5' && !s.round_label.includes('R5')) return false;
+          if (seriesRoundFilter === '突围淘汰赛' && !s.round_label.includes('突围')) return false;
+          if (seriesRoundFilter === '胜者组' && !s.round_label.includes('胜者组')) return false;
+          if (seriesRoundFilter === '败者组' && !s.round_label.includes('败者组')) return false;
+          if (seriesRoundFilter === '总决赛' && !s.round_label.includes('总决赛')) return false;
+        }
       }
       // 战队过滤
       if (selectedTeam !== 'all') {
@@ -171,7 +211,7 @@ export default function ProPlayersPage() {
         const matchT2 = s.team2_tag.toLowerCase() === teamTag;
         if (!matchT1 && !matchT2) return false;
       }
-      // 搜索关键词 (系列赛编号 如 427635, 427702, 战队名, 阶段名)
+      // 搜索关键词 (系列赛编号、战队名、阶段名)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchId = String(s.series_id).includes(q);
@@ -182,12 +222,12 @@ export default function ProPlayersPage() {
       }
       return true;
     });
-  }, [seriesStageFilter, seriesRoundFilter, selectedTeam, searchQuery]);
+  }, [currentSeriesList, isEWC, seriesStageFilter, seriesRoundFilter, selectedTeam, searchQuery]);
 
-  // TI2026 选手数据：直接使用基于 TI2026 全部正赛重新聚合的准确真实数据 (TI2026_PLAYERS_SYNCED)
+  // 选手数据：使用当前赛事隔离名册
   const playersData = useMemo(() => {
-    return TI2026_PLAYERS_SYNCED;
-  }, []);
+    return currentPlayersList;
+  }, [currentPlayersList]);
 
   // 综合多维过滤与排序后的选手列表
   const filteredPlayers = useMemo(() => {
@@ -241,9 +281,9 @@ export default function ProPlayersPage() {
     return null;
   }, [selectedTeam, searchQuery, teamList]);
 
-  // 匹配全部 TI2026 正赛比赛记录 (147 局)
+  // 匹配当前赛事全部比赛记录 (TI2026: 147 局, EWC2026: 157 局)
   const filteredMatches = useMemo(() => {
-    return TI2026_MATCHES.filter(m => {
+    return currentMatchesList.filter(m => {
       // 战队下拉过滤
       if (selectedTeam !== 'all') {
         const isTeamMatch = m.radiant_team_tag.toLowerCase() === selectedTeam.toLowerCase() ||
@@ -267,20 +307,20 @@ export default function ProPlayersPage() {
       }
       return true;
     });
-  }, [selectedTeam, searchQuery]);
+  }, [currentMatchesList, selectedTeam, searchQuery]);
 
-  // 选定选手在 TI2026 中的实战比赛对局
+  // 选定选手在当前赛事中的实战比赛对局
   const selectedPlayerMatches = useMemo(() => {
     if (!selectedPlayer) return [];
-    return TI2026_MATCHES.filter(m => 
+    return currentMatchesList.filter(m => 
       m.player_account_id === selectedPlayer.account_id ||
       (m.player_name && m.player_name.toLowerCase() === selectedPlayer.name.toLowerCase())
     );
-  }, [selectedPlayer]);
+  }, [currentMatchesList, selectedPlayer]);
 
-  // TI2026 登场英雄出场与胜率多维过滤及排序
+  // 当前赛事登场英雄出场与胜率多维过滤及排序
   const filteredTI2026Heroes = useMemo(() => {
-    return TI2026_HERO_STATS.filter(hero => {
+    return currentHeroStats.filter(hero => {
       // 搜索匹配 (支持中文名、英文名、内部短名、英雄 ID)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
@@ -312,21 +352,21 @@ export default function ProPlayersPage() {
 
       return heroSortOrder === 'desc' ? -diff : diff;
     });
-  }, [searchQuery, selectedHeroAttr, minHeroPicksFilter, heroSortBy, heroSortOrder]);
+  }, [currentHeroStats, searchQuery, selectedHeroAttr, minHeroPicksFilter, heroSortBy, heroSortOrder]);
 
   // 英雄数据视图全局概览指标
   const heroOverviewStats = useMemo(() => {
-    const totalHeroesCount = TI2026_HERO_STATS.length;
-    const topPickHero = TI2026_HERO_STATS[0];
-    const highWinHero = [...TI2026_HERO_STATS]
+    const totalHeroesCount = currentHeroStats.length;
+    const topPickHero = currentHeroStats[0];
+    const highWinHero = [...currentHeroStats]
       .filter(h => h.picks >= 5)
-      .sort((a, b) => b.win_rate - a.win_rate)[0] || TI2026_HERO_STATS[0];
+      .sort((a, b) => b.win_rate - a.win_rate)[0] || currentHeroStats[0];
     return {
       totalHeroesCount,
       topPickHero,
       highWinHero
     };
-  }, []);
+  }, [currentHeroStats]);
 
   return (
     <div className="min-h-screen bg-slate-50/80 text-slate-800 pb-16">
@@ -338,60 +378,143 @@ export default function ProPlayersPage() {
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 mb-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-200/60 shadow-2xs">
                   <Award size={13} className="text-amber-600 sm:w-[14px] sm:h-[14px]" />
-                  TI2026 官方正赛认证
+                  {isEWC ? 'EWC 2026 官方正赛认证' : 'TI2026 官方正赛认证'}
                 </span>
                 <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-rose-500/10 text-rose-700 border border-rose-200/60 shadow-2xs">
                   <Trophy size={13} className="text-rose-600 sm:w-[14px] sm:h-[14px]" />
-                  S-Tier 终极殿堂
+                  {isEWC ? 'S-Tier 沙特利雅得' : 'S-Tier 终极殿堂'}
                 </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                  <Swords size={12} className="text-purple-600 sm:w-[13px] sm:h-[13px]" />
-                  终极总决赛: Team Vision vs Team Spirit (#427702)
+                <span className={cn(
+                  "inline-flex items-center gap-1 px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold border",
+                  isEWC
+                    ? "bg-amber-50 text-amber-800 border-amber-300"
+                    : "bg-purple-50 text-purple-700 border-purple-200"
+                )}>
+                  <Swords size={12} className={cn("sm:w-[13px] sm:h-[13px]", isEWC ? "text-amber-600" : "text-purple-600")} />
+                  {isEWC ? '终极总决赛: PVISION 3:1 BoomBoys (#10076)' : '终极总决赛: Team Vision vs Team Spirit (#427702)'}
                 </span>
               </div>
               <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5 sm:gap-3">
-                职业选手殿堂 · TI2026 全球总决赛
+                {isEWC ? '职业选手殿堂 · EWC 2026 电竞世界杯' : '职业选手殿堂 · TI2026 全球总决赛'}
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-slate-500 max-w-3xl leading-relaxed">
-                2026 年 DOTA2 国际邀请赛（TI2026）已于 <span className="font-semibold text-slate-800">8 月 23 日在中国 · 上海</span>东方体育中心圆满落幕。完整收录全球 16 支顶尖战队共 80 名选手名册，以及瑞士轮小组赛 (R1~R5)、突围淘汰赛、正赛双败淘汰赛至 427702 终极总决赛全部系列赛对阵。
+                {isEWC ? (
+                  <>
+                    Esports World Cup 2026（EWC 2026）于 <span className="font-semibold text-slate-800">2026 年 7 月 7 日至 7 月 20 日在沙特阿拉伯 · 利雅得</span>隆重举办。总奖金高达 $5,000,000，完整收录全球 24 支顶级战队共 120 名正赛选手名册，以及全部 76 组系列赛共 157 场比赛实况。PVISION 最终在终极总决赛 3:1 战胜 BoomBoys 捧起冠军奖杯！
+                  </>
+                ) : (
+                  <>
+                    2026 年 DOTA2 国际邀请赛（TI2026）已于 <span className="font-semibold text-slate-800">8 月 23 日在中国 · 上海</span>东方体育中心圆满落幕。完整收录全球 16 支顶尖战队共 80 名选手名册，以及瑞士轮小组赛 (R1~R5)、突围淘汰赛、正赛双败淘汰赛至 427702 终极总决赛全部系列赛对阵。
+                  </>
+                )}
               </p>
             </div>
 
             {/* 统计指标卡片 */}
             <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1 sm:pb-0 w-full md:w-auto shrink-0 scrollbar-none">
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
-                <div className="text-[10px] sm:text-xs font-medium text-slate-500">TI2026 选手</div>
-                <div className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">{TI2026_PLAYERS_SYNCED.length} <span className="text-xs font-normal text-slate-400">人</span></div>
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">
+                  {isEWC ? '参赛战队/选手' : 'TI2026 选手'}
+                </div>
+                <div className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">
+                  {isEWC ? '24队 · 120人' : `${currentPlayersList.length} 人`}
+                </div>
               </div>
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
-                <div className="text-[10px] sm:text-xs font-medium text-slate-500">全系列赛</div>
-                <div className="text-lg sm:text-xl font-black text-rose-600 mt-0.5">{TI2026_SERIES.length} <span className="text-xs font-normal text-slate-400">场</span></div>
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">系列赛 / 比赛</div>
+                <div className="text-lg sm:text-xl font-black text-rose-600 mt-0.5">
+                  {currentSeriesList.length} <span className="text-xs font-normal text-slate-400">场 / {currentMatchesList.length}局</span>
+                </div>
               </div>
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 sm:px-4 py-2 sm:py-3 text-center min-w-[85px] sm:min-w-[100px] flex-1 sm:flex-initial">
-                <div className="text-[10px] sm:text-xs font-medium text-slate-500">举办地</div>
-                <div className="text-xs sm:text-sm font-black text-slate-900 mt-1">中国 · 上海</div>
+                <div className="text-[10px] sm:text-xs font-medium text-slate-500">举办地 & 奖金</div>
+                <div className="text-xs sm:text-sm font-black text-slate-900 mt-1">
+                  {isEWC ? '沙特 · 利雅得 · $5M' : '中国 · 上海 · $3.85M'}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* TI2026 赛事专属导航栏 */}
-          <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-bold text-slate-700 tracking-wider uppercase">
-              <Trophy size={14} className="text-amber-500 shrink-0" />
-              <span>官方赛事：</span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-900 text-white font-bold text-xs shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
-                The International 2026 · 中国 · 上海 (8月23日圆满落幕)
-              </span>
+          {/* 官方赛事专属导航与快速切换按钮 */}
+          <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-bold text-slate-700">
+              <div className="flex items-center gap-1.5 text-slate-500 font-bold uppercase tracking-wider">
+                <Trophy size={14} className="text-amber-500 shrink-0" />
+                <span>官方赛事切换：</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {tournaments.map(t => {
+                  const isActive = selectedTournamentId === t.id;
+                  const isEwcBtn = t.id === 'ewc2026';
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => {
+                        setSelectedTournamentId(t.id);
+                        setSelectedTeam('all');
+                        setSelectedPosition('all');
+                        setSeriesStageFilter('all');
+                        setSeriesRoundFilter('all');
+                        setSearchQuery('');
+                        setSearchParams(prev => {
+                          const next = new URLSearchParams(prev);
+                          next.set('tournament', t.id);
+                          return next;
+                        });
+                      }}
+                      className={cn(
+                        "inline-flex flex-wrap sm:flex-nowrap items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs max-w-full",
+                        isActive
+                          ? "bg-slate-900 text-white ring-2 ring-slate-900/20 shadow-sm"
+                          : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-2 h-2 rounded-full shrink-0",
+                          isActive
+                            ? (isEwcBtn ? "bg-amber-400 animate-pulse" : "bg-rose-500 animate-pulse")
+                            : "bg-slate-300"
+                        )}
+                      />
+                      <span className="truncate">{t.name}</span>
+                      <span className={cn(
+                        "px-1.5 py-0.5 rounded text-[10px] font-mono shrink-0 whitespace-nowrap",
+                        isActive ? "bg-slate-800 text-slate-300" : "bg-slate-100 text-slate-500"
+                      )}>
+                        {isEwcBtn ? '24支队 · 76组对决' : '16支队 · 59场对决'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
             <div className="flex items-center gap-1.5 sm:gap-2 text-xs flex-wrap">
-              <span className="text-slate-400">终极冠军战 (#427702)：</span>
-              <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">Team Vision 2</span>
-              <span className="font-black text-slate-400 text-[10px]">:</span>
-              <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1">
-                <span>3 Team Spirit</span>
-                <span className="text-[10px]">👑</span>
+              <span className="text-slate-400 shrink-0">
+                {isEWC ? '终极总决赛 (#10076)：' : '终极冠军战 (#427702)：'}
               </span>
+              <div className="inline-flex items-center gap-1.5 shrink-0 flex-nowrap">
+                {isEWC ? (
+                  <>
+                    <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1 whitespace-nowrap">
+                      <span>PVISION 3</span>
+                      <span className="text-[10px]">👑</span>
+                    </span>
+                    <span className="font-black text-slate-400 text-[10px]">:</span>
+                    <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 whitespace-nowrap">1 BoomBoys</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 whitespace-nowrap">Team Vision 2</span>
+                    <span className="font-black text-slate-400 text-[10px]">:</span>
+                    <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1 whitespace-nowrap">
+                      <span>3 Team Spirit</span>
+                      <span className="text-[10px]">👑</span>
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -431,8 +554,8 @@ export default function ProPlayersPage() {
             </div>
 
             {/* 视图 Tab 切换: 系列赛对阵树 vs 选手名册 vs 逐场比赛 vs 英雄出场与胜率 */}
-            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto overflow-x-auto scrollbar-none pb-0.5">
-              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full shrink-0">
+            <div className="flex items-center gap-2 shrink-0 w-full md:w-auto overflow-x-auto scrollbar-none pb-0.5 -mx-1 px-1">
+              <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto w-max sm:w-auto shrink-0">
                 <button
                   onClick={() => {
                     setActiveTab('series');
@@ -503,16 +626,23 @@ export default function ProPlayersPage() {
 
           {/* 第二行：依据当前视图提供精准筛选控制器 */}
           {activeTab === 'series' ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                {/* 赛段大分类筛选 */}
-                <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
-                  {[
-                    { id: 'all', label: '全部阶段 (58)' },
-                    { id: 'group', label: '瑞士轮小组赛 R1~R5 (39)' },
-                    { id: 'elimination', label: '突围淘汰赛 (5)' },
-                    { id: 'playoff', label: '双败正赛与总决赛 (14)' },
-                  ].map(st => {
+            <div className="flex flex-col gap-3 pt-4 text-xs">
+              {/* 赛段大分类筛选 - 移动端全宽横向平滑滚动，胶囊不挤压不换行 */}
+              <div className="w-full min-w-0">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none max-w-full">
+                  {(isEWC
+                    ? [
+                        { id: 'all', label: `全部阶段 (${EWC2026_SERIES.length})` },
+                        { id: 'group', label: '小组赛阶段 (68)' },
+                        { id: 'playoff', label: '正赛淘汰赛 (8)' },
+                      ]
+                    : [
+                        { id: 'all', label: `全部阶段 (${TI2026_SERIES.length})` },
+                        { id: 'group', label: '瑞士轮小组赛 R1~R5 (40)' },
+                        { id: 'elimination', label: '突围淘汰赛 (5)' },
+                        { id: 'playoff', label: '双败正赛与总决赛 (14)' },
+                      ]
+                  ).map(st => {
                     const isSelected = seriesStageFilter === st.id;
                     return (
                       <button
@@ -522,9 +652,9 @@ export default function ProPlayersPage() {
                           setSeriesRoundFilter('all');
                         }}
                         className={cn(
-                          "px-2.5 py-1 rounded-lg font-semibold transition-all border cursor-pointer",
+                          "px-2.5 py-1 rounded-lg font-semibold transition-all border cursor-pointer shrink-0 whitespace-nowrap",
                           isSelected
-                            ? "bg-slate-900 text-white border-slate-900 font-bold"
+                            ? "bg-slate-900 text-white border-slate-900 font-bold shadow-xs"
                             : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-100"
                         )}
                       >
@@ -533,41 +663,66 @@ export default function ProPlayersPage() {
                     );
                   })}
                 </div>
+              </div>
 
-                {/* 轮次细分筛选 */}
-                <div className="flex items-center gap-1 overflow-x-auto">
-                  <span className="text-slate-400 font-medium ml-1">轮次:</span>
-                  {[
-                    { id: 'all', label: '全轮次' },
-                    ...(seriesStageFilter === 'all' || seriesStageFilter === 'group'
-                      ? [
-                          { id: 'R1', label: 'R1 (8场)' },
-                          { id: 'R2', label: 'R2 (8场)' },
-                          { id: 'R3', label: 'R3 (8场)' },
-                          { id: 'R4', label: 'R4 (8场)' },
-                          { id: 'R5', label: 'R5 (7场)' },
-                        ]
-                      : []),
-                    ...(seriesStageFilter === 'all' || seriesStageFilter === 'elimination'
-                      ? [{ id: '突围淘汰赛', label: '突围淘汰赛 (5场)' }]
-                      : []),
-                    ...(seriesStageFilter === 'all' || seriesStageFilter === 'playoff'
-                      ? [
-                          { id: '胜者组', label: '胜者组 (7场)' },
-                          { id: '败者组', label: '败者组 (6场)' },
-                          { id: '总决赛', label: '终极总决赛 (#427702)' },
-                        ]
-                      : []),
-                  ].map(rd => {
+              {/* 轮次细分筛选与战队/场数计数 - 移动端整齐排布，杜绝字竖排变形与溢出边框 */}
+              <div className="w-full min-w-0 flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 md:pb-0 scrollbar-none max-w-full min-w-0 flex-1">
+                  <span className="text-slate-400 font-medium ml-1 shrink-0 whitespace-nowrap">轮次:</span>
+                  {(isEWC
+                    ? [
+                        { id: 'all', label: '全轮次' },
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'group'
+                          ? [
+                              { id: 'Round 1', label: 'Round 1 (12组)' },
+                              { id: 'Round 2', label: 'Round 2 (12组)' },
+                              { id: 'Round 3', label: 'Round 3 (12组)' },
+                              { id: 'Round 4', label: 'Round 4 (12组)' },
+                              { id: 'Round 5', label: 'Round 5 (8组)' },
+                              { id: 'Round 6', label: 'Round 6 (12组)' },
+                            ]
+                          : []),
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'playoff'
+                          ? [
+                              { id: '1/4决赛', label: '1/4决赛 (4组)' },
+                              { id: '半决赛', label: '半决赛 (2组)' },
+                              { id: '季军', label: '季军赛 (1组)' },
+                              { id: '总决赛', label: '终极总决赛 (#10076)' },
+                            ]
+                          : []),
+                      ]
+                    : [
+                        { id: 'all', label: '全轮次' },
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'group'
+                          ? [
+                              { id: 'R1', label: 'R1 (9场)' },
+                              { id: 'R2', label: 'R2 (8场)' },
+                              { id: 'R3', label: 'R3 (8场)' },
+                              { id: 'R4', label: 'R4 (8场)' },
+                              { id: 'R5', label: 'R5 (7场)' },
+                            ]
+                          : []),
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'elimination'
+                          ? [{ id: '突围淘汰赛', label: '突围淘汰赛 (5场)' }]
+                          : []),
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'playoff'
+                          ? [
+                              { id: '胜者组', label: '胜者组 (7场)' },
+                              { id: '败者组', label: '败者组 (6场)' },
+                              { id: '总决赛', label: '终极总决赛 (#427702)' },
+                            ]
+                          : []),
+                      ]
+                  ).map(rd => {
                     const isSelected = seriesRoundFilter === rd.id;
                     return (
                       <button
                         key={rd.id}
                         onClick={() => setSeriesRoundFilter(rd.id)}
                         className={cn(
-                          "px-2 py-0.5 rounded-md text-[11px] font-medium transition-all border cursor-pointer",
+                          "px-2.5 py-1 rounded-md text-[11px] font-medium transition-all border cursor-pointer shrink-0 whitespace-nowrap",
                           isSelected
-                            ? "bg-rose-600 text-white border-rose-600 font-bold"
+                            ? "bg-rose-600 text-white border-rose-600 font-bold shadow-xs"
                             : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
                         )}
                       >
@@ -577,32 +732,34 @@ export default function ProPlayersPage() {
                   })}
                 </div>
 
-                {/* 战队筛选下拉 */}
-                <div className="relative inline-block">
-                  <select
-                    value={selectedTeam}
-                    onChange={(e) => setSelectedTeam(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 cursor-pointer"
-                  >
-                    <option value="all">全部参赛战队 ({teamList.length})</option>
-                    {teamList.map(team => (
-                      <option key={team.tag} value={team.tag}>{team.name} ({team.tag})</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 pt-1 md:pt-0">
+                  {/* 战队筛选下拉 */}
+                  <div className="relative inline-block shrink-0">
+                    <select
+                      value={selectedTeam}
+                      onChange={(e) => setSelectedTeam(e.target.value)}
+                      className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 cursor-pointer max-w-[170px] sm:max-w-none truncate"
+                    >
+                      <option value="all">全部参赛战队 ({teamList.length})</option>
+                      {teamList.map(team => (
+                        <option key={team.tag} value={team.tag}>{team.name} ({team.tag})</option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="text-xs text-slate-500 font-medium">
-                显示 <strong className="text-slate-900">{filteredSeries.length}</strong> / 58 组官方系列赛
+                  <div className="text-xs text-slate-500 font-medium shrink-0 whitespace-nowrap">
+                    显示 <strong className="text-slate-900">{filteredSeries.length}</strong> / {currentSeriesList.length} 组官方系列赛
+                  </div>
+                </div>
               </div>
             </div>
           ) : activeTab === 'heroes' ? (
             /* 英雄出场与胜率多维过滤栏 */
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:pb-0 scrollbar-none">
                 {/* 属性过滤 */}
-                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600">
-                  <span className="text-slate-400 font-medium px-1.5">主属性:</span>
+                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600 shrink-0">
+                  <span className="text-slate-400 font-medium px-1.5 shrink-0 whitespace-nowrap">主属性:</span>
                   {[
                     { id: 'all', label: '全部' },
                     { id: 'str', label: '力量' },
@@ -613,7 +770,7 @@ export default function ProPlayersPage() {
                       key={item.id}
                       onClick={() => setSelectedHeroAttr(item.id)}
                       className={cn(
-                        "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
+                        "px-2.5 py-1 rounded-md transition-colors cursor-pointer shrink-0 whitespace-nowrap",
                         selectedHeroAttr === item.id 
                           ? "bg-white text-slate-900 shadow-2xs font-bold" 
                           : "hover:text-slate-900"
@@ -625,8 +782,8 @@ export default function ProPlayersPage() {
                 </div>
 
                 {/* 场次门槛筛选 */}
-                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600">
-                  <span className="text-slate-400 font-medium px-1.5">出场门槛:</span>
+                <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold text-slate-600 shrink-0">
+                  <span className="text-slate-400 font-medium px-1.5 shrink-0 whitespace-nowrap">出场门槛:</span>
                   {[
                     { val: 0, label: '全部' },
                     { val: 3, label: '≥3场' },
@@ -637,7 +794,7 @@ export default function ProPlayersPage() {
                       key={item.val}
                       onClick={() => setMinHeroPicksFilter(item.val)}
                       className={cn(
-                        "px-2 py-1 rounded-md transition-colors cursor-pointer",
+                        "px-2 py-1 rounded-md transition-colors cursor-pointer shrink-0 whitespace-nowrap",
                         minHeroPicksFilter === item.val
                           ? "bg-white text-slate-900 shadow-2xs font-bold"
                           : "hover:text-slate-900"
@@ -680,13 +837,13 @@ export default function ProPlayersPage() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={expandAllHeroes}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     全部展开
                   </button>
                   <button
                     onClick={collapseAllHeroes}
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     全部折叠
                   </button>
@@ -696,10 +853,10 @@ export default function ProPlayersPage() {
           ) : (
             /* 选手/比赛过滤栏 */
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 text-xs">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto max-w-full pb-1 sm:pb-0 scrollbar-none">
                 {/* 位置筛选 */}
                 {activeTab === 'players' && (
-                  <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none shrink-0">
                     {POSITIONS.map(pos => {
                       const isSelected = selectedPosition === pos.id;
                       return (
@@ -707,7 +864,7 @@ export default function ProPlayersPage() {
                           key={pos.id}
                           onClick={() => setSelectedPosition(pos.id)}
                           className={cn(
-                            "px-2.5 py-1 rounded-lg font-semibold transition-all border cursor-pointer",
+                            "px-2.5 py-1 rounded-lg font-semibold transition-all border cursor-pointer shrink-0 whitespace-nowrap",
                             isSelected
                               ? "bg-slate-900 text-white border-slate-900 font-bold"
                               : "bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-100"
@@ -721,7 +878,7 @@ export default function ProPlayersPage() {
                 )}
 
                 {/* 战队筛选下拉 */}
-                <div className="relative inline-block">
+                <div className="relative inline-block shrink-0">
                   <select
                     value={selectedTeam}
                     onChange={(e) => setSelectedTeam(e.target.value)}
@@ -737,8 +894,8 @@ export default function ProPlayersPage() {
 
               {/* 排序方式选择 */}
               {activeTab === 'players' && (
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-400 flex items-center gap-1 font-medium">
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-slate-400 flex items-center gap-1 font-medium whitespace-nowrap">
                     <ArrowUpDown size={13} />
                     排序：
                   </span>
@@ -768,9 +925,9 @@ export default function ProPlayersPage() {
                 <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400 mb-3">
                   <ListTree size={24} />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">未找到匹配的 TI2026 系列赛</h3>
+                <h3 className="text-base font-bold text-slate-800">未找到匹配的 {isEWC ? 'EWC 2026' : 'TI2026'} 系列赛</h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  可尝试调整阶段筛选、轮次或战队搜索条件。TI2026 共收录 58 组官方系列赛 (编号 427635–427702)。
+                  可尝试调整阶段筛选、轮次或战队搜索条件。{isEWC ? 'EWC 2026 共收录 76 组官方系列赛 (系列赛编号 10001–10076)。' : 'TI2026 共收录 59 场官方系列赛对决 (系列赛编号 1130024–1133004)。'}
                 </p>
                 <button
                   onClick={() => {
@@ -787,7 +944,7 @@ export default function ProPlayersPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredSeries.map(s => {
-                  const isGrandFinal = s.series_id === 427702;
+                  const isGrandFinal = isEWC ? s.series_id === 10076 : s.series_id === 427702;
                   const isTeam1Winner = s.team1_score > s.team2_score;
                   const isTeam2Winner = s.team2_score > s.team1_score;
 
@@ -912,32 +1069,32 @@ export default function ProPlayersPage() {
                       {/* 底部结果状态与操作 */}
                       <div>
                         {isGrandFinal ? (
-                          <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-1.5 font-black text-amber-900">
-                              <Trophy size={14} className="text-amber-600" />
-                              <span>终极冠军: {s.winner_name} (3-2 举起不朽神盾)</span>
+                          <div className="pt-2 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-1.5 font-black text-amber-900 min-w-0">
+                              <Trophy size={14} className="text-amber-600 shrink-0" />
+                              <span className="truncate">终极冠军: {s.winner_name} ({isEWC ? '3-1 问鼎电竞世界杯' : '3-2 举起不朽神盾'})</span>
                             </div>
                             <button
                               onClick={() => {
                                 navigate(`/series/${s.series_id}`);
                               }}
-                              className="text-amber-800 hover:text-amber-950 font-bold flex items-center gap-0.5 text-xs cursor-pointer"
+                              className="text-amber-800 hover:text-amber-950 font-bold flex items-center gap-0.5 text-xs cursor-pointer shrink-0 whitespace-nowrap ml-auto sm:ml-0"
                             >
                               <span>查看战报</span>
                               <ChevronRight size={13} />
                             </button>
                           </div>
                         ) : (
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <span className="text-slate-500 font-medium flex items-center gap-1">
-                              <CheckCircle2 size={13} className="text-emerald-600" />
-                              <span>胜者: <strong className="text-slate-900">{s.winner_name}</strong></span>
+                          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="text-slate-500 font-medium flex items-center gap-1 min-w-0">
+                              <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
+                              <span className="truncate">胜者: <strong className="text-slate-900">{s.winner_name}</strong></span>
                             </span>
                             <button
                               onClick={() => {
                                 navigate(`/series/${s.series_id}`);
                               }}
-                              className="text-slate-600 hover:text-slate-900 font-bold flex items-center gap-0.5 text-xs cursor-pointer"
+                              className="text-slate-600 hover:text-slate-900 font-bold flex items-center gap-0.5 text-xs cursor-pointer shrink-0 whitespace-nowrap ml-auto sm:ml-0"
                             >
                               <span>查看战报</span>
                               <ChevronRight size={13} />
@@ -961,16 +1118,15 @@ export default function ProPlayersPage() {
                 <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400 mb-3">
                   <User size={24} />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">未找到匹配的 TI2026 职业选手</h3>
+                <h3 className="text-base font-bold text-slate-800">未找到匹配的 {isEWC ? 'EWC 2026' : 'TI2026'} 职业选手</h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  可尝试调整搜索关键词、清空位置或战队过滤条件，仅参加 TI2026 的正赛选手在此名册中展示。
+                  可尝试调整搜索关键词、清空位置或战队过滤条件，仅参加 {isEWC ? 'EWC 2026' : 'TI2026'} 的正赛选手在此名册中展示。
                 </p>
                 <button
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedPosition('all');
                     setSelectedTeam('all');
-                    setSelectedTournamentId('ti2026');
                   }}
                   className="mt-4 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                 >
@@ -1079,11 +1235,11 @@ export default function ProPlayersPage() {
                           </span>
                         </div>
 
-                        {/* TI2026 入选资格认证 */}
+                        {/* 赛事入选资格认证 */}
                         <div className="mb-3 sm:mb-4 bg-slate-50 border border-slate-200/60 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
                           <span className="text-slate-500 font-medium flex items-center gap-1 shrink-0">
                             <Shield size={12} className="text-amber-500 shrink-0" />
-                            TI2026 席位：
+                            {isEWC ? 'EWC 席位：' : 'TI2026 席位：'}
                           </span>
                           <span className="font-bold text-slate-800 text-[11px] truncate max-w-[130px] sm:max-w-[170px] text-right">
                             {player.ti_seed}
@@ -1197,7 +1353,7 @@ export default function ProPlayersPage() {
                           onClick={() => setSelectedPlayer(player)}
                           className="flex items-center gap-0.5 sm:gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                         >
-                          <span>TI2026战报</span>
+                          <span>{isEWC ? 'EWC 战报' : 'TI2026战报'}</span>
                           <ChevronRight size={14} />
                         </button>
                       </div>
@@ -1217,9 +1373,9 @@ export default function ProPlayersPage() {
                 <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400 mb-3">
                   <Swords size={24} />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">当前筛选下暂无 S-Tier 比赛</h3>
+                <h3 className="text-base font-bold text-slate-800">当前筛选下暂无 {isEWC ? 'EWC 2026' : 'TI2026'} 比赛</h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  请切换 S-Tier 赛事或重置战队条件以查看高光比赛战报。
+                  请切换官方赛事或重置战队条件以查看高光比赛战报。
                 </p>
               </div>
             ) : (
@@ -1432,11 +1588,11 @@ export default function ProPlayersPage() {
                   总比赛场次
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-slate-900">
-                  147
+                  {currentMatchesList.length}
                   <span className="text-xs font-bold text-slate-400 ml-1">局</span>
                 </div>
                 <div className="text-[11px] text-slate-500 mt-1 font-medium">
-                  58 系列赛 · 16 支全球顶尖战队
+                  {currentSeriesList.length} 场对决 · {isEWC ? '24' : '16'} 支全球顶尖战队
                 </div>
               </div>
 
@@ -1637,7 +1793,7 @@ export default function ProPlayersPage() {
                           <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80">
                             <div className="font-bold text-slate-800 flex items-center gap-2">
                               <Swords size={14} className="text-rose-600" />
-                              <span>【{hero.chinese_name}】在 TI2026 全部出场的比赛 ({hero.matches.length} 局)</span>
+                              <span>【{hero.chinese_name}】在 {isEWC ? 'EWC 2026' : 'TI2026'} 全部出场的比赛 ({hero.matches.length} 局)</span>
                             </div>
                             <span className="text-slate-500 font-medium">
                               点击任意战报可跳转进入比赛完整分析详情
@@ -1880,7 +2036,7 @@ export default function ProPlayersPage() {
                           <span className="font-sans font-semibold text-[10px] text-indigo-500">查看天梯 →</span>
                         </button>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-200">
-                          TI2026 参赛选手
+                          {isEWC ? 'EWC 2026 参赛选手' : 'TI2026 参赛选手'}
                         </span>
                         {modalRepHero && (
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
@@ -1914,10 +2070,10 @@ export default function ProPlayersPage() {
                     </button>
 
                     <div className="text-left sm:text-right bg-slate-50 p-2.5 px-3.5 rounded-xl border border-slate-100">
-                      <div className="text-xs text-slate-400 font-medium">TI2026 入选资格</div>
+                      <div className="text-xs text-slate-400 font-medium">{isEWC ? 'EWC 2026 资格与席位' : 'TI2026 入选资格'}</div>
                       <div className="text-xs sm:text-sm font-black text-slate-800 mt-0.5">{selectedPlayer.ti_seed}</div>
                       <div className="text-[11px] text-emerald-600 font-bold mt-0.5">
-                        S-Tier 胜率: {selectedPlayer.win_rate}%
+                        {isEWC ? 'EWC' : 'TI2026'} 胜率: {selectedPlayer.win_rate}%
                       </div>
                     </div>
                   </div>
@@ -1925,11 +2081,11 @@ export default function ProPlayersPage() {
               );
             })()}
 
-            {/* TI2026 官方正赛核心战绩指标 */}
+            {/* 官方正赛核心战绩指标 */}
             <div className="mt-6">
               <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                 <Trophy size={14} className="text-amber-500" />
-                TI2026 正赛核心战绩指标
+                {isEWC ? 'EWC 2026' : 'TI2026'} 正赛核心战绩指标
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
@@ -1959,7 +2115,7 @@ export default function ProPlayersPage() {
             <div className="mt-6">
               <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                 <Flame size={14} className="text-rose-500" />
-                S-Tier 赛场绝活英雄池
+                {isEWC ? 'EWC 2026' : 'TI2026'} 赛场绝活英雄池
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {selectedPlayer.signature_heroes.map(hero => (
@@ -1988,12 +2144,12 @@ export default function ProPlayersPage() {
               </div>
             </div>
 
-            {/* 该选手在 TI2026 赛事中的实战比赛列表 */}
+            {/* 该选手在官方赛事中的实战比赛列表 */}
             <div className="mt-8">
               <div className="flex items-center justify-between mb-3">
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                   <Swords size={14} className="text-blue-500" />
-                  TI2026 官方实战比赛记录
+                  {isEWC ? 'EWC 2026' : 'TI2026'} 官方实战比赛记录
                 </h4>
                 <span className="text-xs text-slate-400">
                   共 {selectedPlayerMatches.length} 场精彩记录
@@ -2002,7 +2158,7 @@ export default function ProPlayersPage() {
 
               {selectedPlayerMatches.length === 0 ? (
                 <div className="text-center py-8 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-400">
-                  该选手在 TI2026 正赛中暂无单独记录。
+                  该选手在 {isEWC ? 'EWC 2026' : 'TI2026'} 正赛中暂无单独记录。
                 </div>
               ) : (
                 <div className="space-y-2.5">

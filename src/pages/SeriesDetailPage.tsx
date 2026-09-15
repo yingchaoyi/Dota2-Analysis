@@ -18,12 +18,15 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { TI2026_SERIES_DETAILS, TI2026SeriesDetail, getTI2026SeriesById } from '../data/ti2026-dataset';
+import { EWC2026_SERIES_DETAILS, getEWC2026SeriesById } from '../data/ewc2026-dataset';
 import { TI2026_MATCHES } from '../data/ti2026-matches';
+import { EWC2026_MATCHES } from '../data/ewc2026-matches';
 import { formatDuration } from '../lib/dota-utils';
 import { cn } from '../lib/utils';
 import MatchDetailView from '../components/MatchDetailView';
 import Footer from '../components/Footer';
-import { buildFullTI2026MatchDetail } from '../lib/ti2026-detail-builder';
+import { buildFullTI2026MatchDetail, isTI2026Match } from '../lib/ti2026-detail-builder';
+import { buildFullEWC2026MatchDetail, isEWC2026Match } from '../lib/ewc2026-detail-builder';
 import { getTeamLogoUrl, handleTeamLogoError, getTeamLogoBgClass } from '../lib/team-logos';
 import { getDotaConstants, loadDotaConstants, DotaConstantsBundle } from '../lib/dota-constants-cache';
 
@@ -50,16 +53,25 @@ export const SeriesDetailPage: React.FC = () => {
     if (TI2026_SERIES_DETAILS[numId]) {
       return TI2026_SERIES_DETAILS[numId];
     }
+    if ((EWC2026_SERIES_DETAILS as any)[numId]) {
+      return (EWC2026_SERIES_DETAILS as any)[numId];
+    }
 
     // 2. 是某个 match_id，反查它所属的 series_id
     const targetMatch = TI2026_MATCHES.find(m => m.match_id === numId);
     if (targetMatch && targetMatch.series_id && TI2026_SERIES_DETAILS[targetMatch.series_id]) {
       return TI2026_SERIES_DETAILS[targetMatch.series_id];
     }
+    const targetEwcMatch = EWC2026_MATCHES.find(m => m.match_id === numId);
+    if (targetEwcMatch && targetEwcMatch.series_id && (EWC2026_SERIES_DETAILS as any)[targetEwcMatch.series_id]) {
+      return (EWC2026_SERIES_DETAILS as any)[targetEwcMatch.series_id];
+    }
 
     // 3. 通过 helper 查找
     const found = getTI2026SeriesById(numId);
     if (found) return found;
+    const foundEwc = getEWC2026SeriesById(numId);
+    if (foundEwc) return foundEwc as any;
 
     // 4. 兜底返回总决赛 (Series #427702 / #1133004)
     return TI2026_SERIES_DETAILS[427702] || TI2026_SERIES_DETAILS[1133004] || Object.values(TI2026_SERIES_DETAILS)[0];
@@ -105,8 +117,11 @@ export const SeriesDetailPage: React.FC = () => {
   const currentGame = resolvedSeries.games[activeGameIndex] || resolvedSeries.games[0];
   const totalGames = resolvedSeries.games.length;
 
-  // 使用统一的 TI2026 构造器为选中的当局比赛生成 10 人完整战报
+  // 使用统一的构造器为选中的当局比赛生成 10 人完整战报
   const currentGameMatchDetail = useMemo(() => {
+    if (isEWC2026Match(currentGame.match_id)) {
+      return buildFullEWC2026MatchDetail(currentGame.match_id);
+    }
     return buildFullTI2026MatchDetail(currentGame.match_id);
   }, [currentGame.match_id]);
 

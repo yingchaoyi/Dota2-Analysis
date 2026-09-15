@@ -5,6 +5,7 @@
  */
 
 import { STierTournament, ProPlayer, ProMatch } from '../types';
+import { EWC2026_TOURNAMENT } from './pro-ewc2026-data';
 export { TI2026_SERIES } from './ti2026-series';
 export { TI2026_MATCHES, TI2026_MATCHES as S_TIER_MATCHES } from './ti2026-matches';
 
@@ -20,7 +21,8 @@ export const S_TIER_TOURNAMENTS: STierTournament[] = [
     description: 'Valve 官方举办的全球最具声望 Dota 2 终极世界总决赛，于 2026 年 8 月 23 日在上海圆满落幕。总决赛巅峰决战：Team Vision 2:3 Team Spirit (系列赛 #1133004)。',
     color: '#e11d48',
     league_id: 19719,
-  }
+  },
+  EWC2026_TOURNAMENT
 ];
 
 export const TI2026_PLAYERS: ProPlayer[] = [
