@@ -395,41 +395,126 @@ async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: numbe
   return null;
 }
 
-// 战队 Logo 映射表 (针对 TI2026 全部 16 支正赛战队及其别名)
+// 战队 Logo 映射表 (覆盖 EWC 2026 与 TI 2026 全部 24 支职业战队及其官方缩写和别名)
 const TEAM_LOGO_URLS: Record<string, string> = {
+  // Team Falcons
   'falcons': 'https://cdn.steamusercontent.com/ugc/2314350571781870059/2B5C9FE9BA0A2DC303A13261444532AA08352843/',
+  'flcn': 'https://cdn.steamusercontent.com/ugc/2314350571781870059/2B5C9FE9BA0A2DC303A13261444532AA08352843/',
+  'team falcons': 'https://cdn.steamusercontent.com/ugc/2314350571781870059/2B5C9FE9BA0A2DC303A13261444532AA08352843/',
+
+  // _PowerRangers
+  'powerrangers': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/55.png',
+  '_powerrangers': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/55.png',
+  'pr': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/55.png',
+
+  // MOUZ
+  'mouz': 'https://cdn.steamusercontent.com/ugc/14936784213521439739/3EA33A8516BDE538B7963F044CD1B7AB4B0BB60D/',
+  'mousesports': 'https://cdn.steamusercontent.com/ugc/14936784213521439739/3EA33A8516BDE538B7963F044CD1B7AB4B0BB60D/',
+
+  // REKONIX
+  'rekonix': 'https://cdn.steamusercontent.com/ugc/16170413258693955016/5ABDC787F5CF4BBDD603F15933D9F5B0F8EB0D8A/',
+  'rkx': 'https://cdn.steamusercontent.com/ugc/16170413258693955016/5ABDC787F5CF4BBDD603F15933D9F5B0F8EB0D8A/',
+
+  // PTime
+  'ptime': 'https://cdn.steamusercontent.com/ugc/11500438161201190376/E39F14A796FD1B573A0DFBF774B134837FC1D13A/',
+  'pt': 'https://cdn.steamusercontent.com/ugc/11500438161201190376/E39F14A796FD1B573A0DFBF774B134837FC1D13A/',
+
+  // Level UP esports
+  'levelup': 'https://cdn.steamusercontent.com/ugc/11124972020884745329/AB3238A17EE9950F7532A26B1EAAFCF2086FB37A/',
+  'level up': 'https://cdn.steamusercontent.com/ugc/11124972020884745329/AB3238A17EE9950F7532A26B1EAAFCF2086FB37A/',
+  'level up esports': 'https://cdn.steamusercontent.com/ugc/11124972020884745329/AB3238A17EE9950F7532A26B1EAAFCF2086FB37A/',
+
+  // PVISION / Vision
+  'pvision': 'https://cdn.steamusercontent.com/ugc/11751543457229798134/1569CC553CB72963C8EC4C3F807EE50DA925BDC2/',
+  'pv': 'https://cdn.steamusercontent.com/ugc/11751543457229798134/1569CC553CB72963C8EC4C3F807EE50DA925BDC2/',
+  'vision': 'https://cdn.steamusercontent.com/ugc/10380389074903512947/5D074799695A862D17D4205285315FE20399B28D/',
+
+  // Inner Circle x Insanity
+  'icxi': 'https://cdn.steamusercontent.com/ugc/9964979241844276783/64DDB27F8A50FEA6869CFD8392ED29CE674E26C1/',
+  'inner circle x insanity': 'https://cdn.steamusercontent.com/ugc/9964979241844276783/64DDB27F8A50FEA6869CFD8392ED29CE674E26C1/',
+  'inner circle': 'https://cdn.steamusercontent.com/ugc/9964979241844276783/64DDB27F8A50FEA6869CFD8392ED29CE674E26C1/',
+
+  // Nigma Galaxy
+  'nigma': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+  'nigma galaxy': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+  'ng': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+  'ngx': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+
+  // Team Yandex
+  'yandex': 'https://cdn.steamusercontent.com/ugc/12970505637628494427/B04C3358F4E815ADFC2F8B1B8BE3AB0CE75C8881/',
+  'team yandex': 'https://cdn.steamusercontent.com/ugc/12970505637628494427/B04C3358F4E815ADFC2F8B1B8BE3AB0CE75C8881/',
+  'ty': 'https://cdn.steamusercontent.com/ugc/12970505637628494427/B04C3358F4E815ADFC2F8B1B8BE3AB0CE75C8881/',
+
+  // Virtus.pro
+  'vp': 'https://cdn.steamusercontent.com/ugc/13061694558372404982/7AC363D410AC6F2F4B016EE7D73B7C266D0113F9/',
+  'virtus.pro': 'https://cdn.steamusercontent.com/ugc/13061694558372404982/7AC363D410AC6F2F4B016EE7D73B7C266D0113F9/',
+  'virtus pro': 'https://cdn.steamusercontent.com/ugc/13061694558372404982/7AC363D410AC6F2F4B016EE7D73B7C266D0113F9/',
+
+  // Team Nemesis
+  'nemesis': 'https://cdn.steamusercontent.com/ugc/16578975333650734744/040492179D9E0E83DA0559848D88CFC17A1EFCAC/',
+  'team nemesis': 'https://cdn.steamusercontent.com/ugc/16578975333650734744/040492179D9E0E83DA0559848D88CFC17A1EFCAC/',
+  'nmss': 'https://cdn.steamusercontent.com/ugc/16578975333650734744/040492179D9E0E83DA0559848D88CFC17A1EFCAC/',
+
+  // Rune Eaters
+  'runeeaters': 'https://cdn.steamusercontent.com/ugc/11845515088670662060/69AF28B666A859915784A1FF3C77F23E29057C3F/',
+  'rune eaters': 'https://cdn.steamusercontent.com/ugc/11845515088670662060/69AF28B666A859915784A1FF3C77F23E29057C3F/',
+  're': 'https://cdn.steamusercontent.com/ugc/11845515088670662060/69AF28B666A859915784A1FF3C77F23E29057C3F/',
+
+  // LGD Gaming
   'lgd': 'https://cdn.steamusercontent.com/ugc/10055782735581672481/2B2BCEA9CC05286D7164E4548A2EB64CDBC77F31/',
+  
+  // Team Resilience
   'resilience': 'https://cdn.steamusercontent.com/ugc/14326265454983833183/734A1D8A0938380A48221CDAE1AACB0C5C0AB585/',
   'tr': 'https://cdn.steamusercontent.com/ugc/14326265454983833183/734A1D8A0938380A48221CDAE1AACB0C5C0AB585/',
-  'vision': 'https://cdn.steamusercontent.com/ugc/10380389074903512947/5D074799695A862D17D4205285315FE20399B28D/',
-  'nigma': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+
+  // 1win / 1w
   '1win': 'https://cdn.steamusercontent.com/ugc/16903873521422862552/02513782FE03E7A567B8B8955A0DEF415EF2B624/',
+  '1w': 'https://cdn.steamusercontent.com/ugc/16903873521422862552/02513782FE03E7A567B8B8955A0DEF415EF2B624/',
   'iw': 'https://cdn.steamusercontent.com/ugc/16903873521422862552/02513782FE03E7A567B8B8955A0DEF415EF2B624/',
+
+  // BetBoom / BoomBoys
   'betboom': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
   'boomboys': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
   'bb': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
+
+  // OG
   'og': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2586976.png',
+
+  // Liquid
   'liquid': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2163.png',
   'tl': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2163.png',
+
+  // VG
   'vg': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/726228.png',
   'vici': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/726228.png',
+
+  // GL
   'gl': 'https://cdn.steamusercontent.com/ugc/13245379764580870318/1048428BEFAC87EC1C64E15706A4758A173B5BFB/',
   'gamerlegion': 'https://cdn.steamusercontent.com/ugc/13245379764580870318/1048428BEFAC87EC1C64E15706A4758A173B5BFB/',
+
+  // Aurora
   'aurora': 'https://cdn.steamusercontent.com/ugc/13052583756685508/22B0338D7E09FB2F021E5DB5BBEFFD170D5E5E1A/',
+
+  // Spirit
   'spirit': 'https://cdn.steamusercontent.com/ugc/1839179120711951766/CD7E0885CB527334205CC7885E9C101B7BC17702/',
   'ts': 'https://cdn.steamusercontent.com/ugc/1839179120711951766/CD7E0885CB527334205CC7885E9C101B7BC17702/',
+
+  // XG
   'xg': 'https://cdn.steamusercontent.com/ugc/2402194226059610590/E3CF4B6C4B2CFB974A9B415141E4A37317AD4D80/',
   'xtreme': 'https://cdn.steamusercontent.com/ugc/2402194226059610590/E3CF4B6C4B2CFB974A9B415141E4A37317AD4D80/',
-  'yandex': 'https://cdn.steamusercontent.com/ugc/12970505637628494427/B04C3358F4E815ADFC2F8B1B8BE3AB0CE75C8881/',
+
+  // L1GA
   'l1ga': 'https://cdn.steamusercontent.com/ugc/14844266645370842778/47230D9640A722EAF06548C2EEB813ED4296AE3F/',
   'huligani': 'https://cdn.steamusercontent.com/ugc/14844266645370842778/47230D9640A722EAF06548C2EEB813ED4296AE3F/'
 };
 
 const teamLogoBufferCache = new Map<string, { buffer: Buffer; contentType: string }>();
 
-// 针对纯白色队标（Nigma, Liquid, Spirit, GL）提供官方专属深色底纹徽章，杜绝浅色卡片白底隐形
+// 针对纯白色队标（Nigma, Liquid, Spirit, GL, Rune Eaters）提供官方专属深色底纹徽章，杜绝浅色卡片白底隐形
 const WHITE_LOGO_TEAMS_BG: Record<string, string> = {
   'nigma': '#161331',
+  'ngx': '#161331',
+  'ng': '#161331',
   'nigma galaxy': '#161331',
   'liquid': '#0b1d33',
   'tl': '#0b1d33',
@@ -440,6 +525,9 @@ const WHITE_LOGO_TEAMS_BG: Record<string, string> = {
   'gl': '#17181f',
   'gamerlegion': '#17181f',
   'gamer legion': '#17181f',
+  'runeeaters': '#14151a',
+  'rune eaters': '#14151a',
+  're': '#14151a',
 };
 
 // 战队 Logo 专属代理端点 (带内存缓存及绝对可用兜底，彻底解决跨域与图片死循环闪烁)
