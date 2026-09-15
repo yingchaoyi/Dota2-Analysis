@@ -259,6 +259,9 @@ async function getStratzMatches(playerId: string) {
             id
             name
           }
+          stats {
+            actionsPerMinute
+          }
         }
       }
     }
@@ -321,15 +324,16 @@ async function getStratzPlayerWinLoss(playerId: string): Promise<{ matchCount: n
 }
 
 /**
- * 从 Stratz 近期对局解析选手的均值 APM 和前 10 分钟对线补刀效率 (兜底 OpenDota totals 偶发缺失)
+ * 从 Stratz 近期对局解析选手的均值 APM 和前 10 分钟对线补刀效率 (随选手最新比赛实时演进)
+ * 取选手最新实战对局中具备完整 actionsPerMinute 记录的最近至多 20 场计算真实均值
  */
-async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: number; laneEfficiency: number } | null> {
+async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: number; laneEfficiency: number; sampleCount: number } | null> {
   if (!STRATZ_API_KEY) return null;
   const cleanKey = STRATZ_API_KEY.replace(/["']/g, '').trim();
   const query = `
   query ($playerId: Long!) {
     player(steamAccountId: $playerId) {
-      matches(request: { take: 15 }) {
+      matches(request: { take: 100 }) {
         players {
           steamAccountId
           stats {
@@ -355,14 +359,14 @@ async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: numbe
 
       for (const m of matches) {
         const p = m.players?.find((pl: any) => pl.steamAccountId === parseInt(playerId));
-        if (p?.stats?.actionsPerMinute) {
+        if (p?.stats?.actionsPerMinute && countApm < 20) {
           const apmArr = (p.stats.actionsPerMinute as number[]).filter(x => x > 0);
           if (apmArr.length > 0) {
             totalApm += apmArr.reduce((a, b) => a + b, 0) / apmArr.length;
             countApm++;
           }
         }
-        if (p?.stats?.lastHitsPerMinute) {
+        if (p?.stats?.lastHitsPerMinute && countLaneEff < 20) {
           const cs10 = (p.stats.lastHitsPerMinute as number[]).slice(0, 10);
           if (cs10.length > 0) {
             const sum10 = cs10.reduce((a, b) => a + b, 0);
@@ -374,11 +378,14 @@ async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: numbe
             }
           }
         }
+        if (countApm >= 20 && countLaneEff >= 20) {
+          break;
+        }
       }
 
-      const apm = countApm > 0 ? Math.round(totalApm / countApm) : 285;
-      const laneEfficiency = countLaneEff > 0 ? Math.round(totalLaneEff / countLaneEff) : 76;
-      return { apm, laneEfficiency };
+      const apm = countApm > 0 ? Math.round(totalApm / countApm) : 0;
+      const laneEfficiency = countLaneEff > 0 ? Math.round(totalLaneEff / countLaneEff) : 0;
+      return { apm, laneEfficiency, sampleCount: countApm };
     }
   } catch (error) {
     // Non-critical fallback
@@ -607,8 +614,23 @@ app.get('/api/players/:id/matches', async (req, res) => {
              if (m.hero_damage == null && sPlayer.heroDamage != null) m.hero_damage = sPlayer.heroDamage;
              if (m.tower_damage == null && sPlayer.towerDamage != null) m.tower_damage = sPlayer.towerDamage;
              if (m.hero_healing == null && sPlayer.heroHealing != null) m.hero_healing = sPlayer.heroHealing;
+             
+             // 现代分钟级实战 APM：优先直接采用 Stratz 现代回放分析中的实操分钟动作序列表
+             if (sPlayer.stats?.actionsPerMinute) {
+               const apmArr = (sPlayer.stats.actionsPerMinute as number[]).filter((x: number) => x > 0);
+               if (apmArr.length > 0) {
+                 m.actions_per_min = Math.round(apmArr.reduce((a: number, b: number) => a + b, 0) / apmArr.length);
+               }
+             }
            }
         }
+        
+        // 过滤机制：若对局发生于 2022-03-06 (commit 7e9379ffd01823a17cbe7a388ac42be30ebde60d) 之前，
+        // 且未在 Stratz 现代回放接口中提取到分钟级 actionsPerMinute，坚决清除 OpenDota 历史失真 APM
+        if (m.start_time && m.start_time < 1646524800 && (!sMatch || !m.actions_per_min)) {
+          m.actions_per_min = null;
+        }
+
         return m;
       });
       return res.json(mergedMatches);
@@ -646,6 +668,10 @@ app.get('/api/players/:id/matches', async (req, res) => {
           hero_damage: player?.heroDamage || 0,
           tower_damage: player?.towerDamage || 0,
           hero_healing: player?.heroHealing || 0,
+          actions_per_min: (() => {
+            const apmArr = (player?.stats?.actionsPerMinute as number[] || []).filter((x: number) => x > 0);
+            return apmArr.length > 0 ? Math.round(apmArr.reduce((a: number, b: number) => a + b, 0) / apmArr.length) : null;
+          })(),
           skill: null,
           average_rank: null,
           leaver_status: 0,
@@ -842,32 +868,56 @@ app.get('/api/players/:id/totals', async (req, res) => {
     let data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, Object.keys(params).length > 0 ? params : undefined, []);
     
     // 检查是否包含 actions_per_min 与 lane_efficiency_pct
-    let hasApm = false;
     let hasLane = false;
     if (Array.isArray(data) && data.length > 0) {
-      hasApm = data.some((t: any) => t.field === 'actions_per_min' && t.n > 0);
       hasLane = data.some((t: any) => t.field === 'lane_efficiency_pct' && t.n > 0);
     }
 
-    // 若 OpenDota 接口偶发超时或数据未包含 APM/线优率，通过 Stratz 真实对局采样动态补齐
-    if (!hasApm || !hasLane) {
-      const stats = await getStratzPlayerApmAndLane(id);
-      if (stats) {
-        if (!Array.isArray(data)) data = [];
-        if (!hasApm && stats.apm > 0) {
+    // 从 Stratz 实时获取最新 20 场对局动态 APM 与对线效率 (随玩家新比赛实时动态演进)
+    const stats = await getStratzPlayerApmAndLane(id);
+    if (stats) {
+      if (!Array.isArray(data)) data = [];
+      if (stats.apm > 0) {
+        const apmIdx = data.findIndex((t: any) => t.field === 'actions_per_min');
+        const sampleCount = stats.sampleCount || 20;
+        if (apmIdx >= 0) {
+          data[apmIdx] = {
+            field: 'actions_per_min',
+            n: sampleCount,
+            sum: stats.apm * sampleCount
+          };
+        } else {
           data.push({
             field: 'actions_per_min',
-            n: 20,
-            sum: stats.apm * 20
+            n: sampleCount,
+            sum: stats.apm * sampleCount
           });
         }
-        if (!hasLane && stats.laneEfficiency > 0) {
+      } else {
+        // 若 Stratz 统计为 0 或未解析，坚决过滤掉 OpenDota 历史遗留失真的 actions_per_min
+        data = data.filter((t: any) => t.field !== 'actions_per_min');
+      }
+
+      if (stats.laneEfficiency > 0) {
+        const laneIdx = data.findIndex((t: any) => t.field === 'lane_efficiency_pct');
+        if (laneIdx >= 0 && (!hasLane || data[laneIdx].n < 5)) {
+          data[laneIdx] = {
+            field: 'lane_efficiency_pct',
+            n: 20,
+            sum: stats.laneEfficiency * 20
+          };
+        } else if (laneIdx < 0) {
           data.push({
             field: 'lane_efficiency_pct',
             n: 20,
             sum: stats.laneEfficiency * 20
           });
         }
+      }
+    } else {
+      // Stratz 接口不可用时，剔除 OpenDota 历史 totals 中 2022 年前的失真 APM
+      if (Array.isArray(data)) {
+        data = data.filter((t: any) => t.field !== 'actions_per_min');
       }
     }
 

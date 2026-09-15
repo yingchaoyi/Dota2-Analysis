@@ -206,12 +206,32 @@ export default function DashboardPage() {
         }
       }
       
-      // 解析 APM (Actions Per Minute) 均值
-      const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
-      if (apmData && apmData.n > 0) {
-        setApm(Math.round(apmData.sum / apmData.n));
+      // 解析 APM (Actions Per Minute) - 全面动态化实时取值：
+      // 直接抓取选手当前真实时间线上的最新 20 场对局（matches.slice(0, 20)）
+      // 自动过滤具备现代实操 APM 记录的对局进行动态求和与平均计算
+      // 随选手新对局产生，看板自动纳入最新一场并剔除旧场次，始终保持最新 20 场的真实动态均值
+      const rawMatches: any[] = matchesRes.data || [];
+      const latest20Matches = rawMatches.slice(0, 20);
+      const matchesWithApm = latest20Matches.filter((m: any) => typeof m.actions_per_min === 'number' && m.actions_per_min > 0);
+      
+      if (matchesWithApm.length > 0) {
+        const recentAvg = Math.round(matchesWithApm.reduce((acc: number, cur: any) => acc + cur.actions_per_min, 0) / matchesWithApm.length);
+        setApm(recentAvg);
       } else {
-        setApm(isSelectedFriendPro ? 295 : null);
+        // 若当日刚打完的极近期对局尚在录像解析队列中，从选手当前时间线中顺延提取最新具备 APM 记录的对局（至多 20 场）计算
+        const timelineWithApm = rawMatches.filter((m: any) => typeof m.actions_per_min === 'number' && m.actions_per_min > 0).slice(0, 20);
+        if (timelineWithApm.length > 0) {
+          const recentAvg = Math.round(timelineWithApm.reduce((acc: number, cur: any) => acc + cur.actions_per_min, 0) / timelineWithApm.length);
+          setApm(recentAvg);
+        } else {
+          // 兜底查看由服务端 Stratz GraphQL 实时注入的动态均值 (已剔除 2022 年前失真历史 APM)
+          const apmData = (totalsRes.data || []).find((t: any) => t.field === 'actions_per_min');
+          if (apmData && apmData.n > 0) {
+            setApm(Math.round(apmData.sum / apmData.n));
+          } else {
+            setApm(isSelectedFriendPro ? 295 : null);
+          }
+        }
       }
 
       // 解析前 10 分钟对线补刀效率均值
@@ -239,10 +259,25 @@ export default function DashboardPage() {
       const res = await axios.get(`/api/players/${selectedFriend.id}/matches`, { 
         params: { limit: 1000 } 
       });
-      setMatches(res.data || []);
+      const allMatches = res.data || [];
+      setMatches(allMatches);
       setLimit(1000);
       setIsPaginated(true);
       setPage(0);
+
+      const rawAllMatches: any[] = allMatches;
+      const latest20Matches = rawAllMatches.slice(0, 20);
+      const matchesWithApm = latest20Matches.filter((m: any) => typeof m.actions_per_min === 'number' && m.actions_per_min > 0);
+      if (matchesWithApm.length > 0) {
+        const recentAvg = Math.round(matchesWithApm.reduce((acc: number, cur: any) => acc + cur.actions_per_min, 0) / matchesWithApm.length);
+        setApm(recentAvg);
+      } else {
+        const timelineWithApm = rawAllMatches.filter((m: any) => typeof m.actions_per_min === 'number' && m.actions_per_min > 0).slice(0, 20);
+        if (timelineWithApm.length > 0) {
+          const recentAvg = Math.round(timelineWithApm.reduce((acc: number, cur: any) => acc + cur.actions_per_min, 0) / timelineWithApm.length);
+          setApm(recentAvg);
+        }
+      }
     } catch (err) {
       console.error('Failed to load all matches:', err);
     } finally {
@@ -264,9 +299,14 @@ export default function DashboardPage() {
   const isPrivateProfile = useMemo(() => {
     if (loading || !selectedFriend) return false;
     if (selectedFriend.isPro) return false;
-    const totalWL = (wl.win || 0) + (wl.lose || 0);
-    return matches.length === 0 && totalWL === 0;
-  }, [loading, selectedFriend, matches.length, wl]);
+    // 玩家数据未公开判定条件：
+    // 1. OpenDota 接口明确标记 profile.fh_unavailable 为 true (Feed History / 对局数据不可用)
+    // 2. 或者在加载完成后，公开对局记录 matches.length 完全为 0
+    // (注：部分历史玩家在 Valve 数据库中残留有总胜负场计数 wl > 0，但不改变其当前对局记录未公开的事实)
+    const isFhUnavailable = Boolean(playerInfo?.profile?.fh_unavailable);
+    const hasNoMatches = matches.length === 0;
+    return isFhUnavailable || hasNoMatches;
+  }, [loading, selectedFriend, matches.length, playerInfo]);
 
   // 生涯总胜率计算
   const lifetimeWinRate = useMemo(() => {
@@ -749,7 +789,10 @@ export default function DashboardPage() {
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">线优率</p>
                   <p className="text-xl sm:text-2xl font-semibold text-blue-500 tracking-tighter">{laneEfficiency !== null ? `${laneEfficiency}%` : '-'}</p>
                 </div>
-                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0 col-span-2 sm:col-span-1">
+                <div 
+                  className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0 col-span-2 sm:col-span-1"
+                  title="每分钟操作数(APM)：基于选手当前真实时间线最新 20 场对局动态实时采样计算"
+                >
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">每分钟操作(APM)</p>
                   <p className="text-xl sm:text-2xl font-semibold text-indigo-500 tracking-tighter">{apm ?? '-'}</p>
                 </div>
