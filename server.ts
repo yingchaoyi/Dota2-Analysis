@@ -5,6 +5,8 @@ import axios from 'axios';
 import dotenv from 'dotenv';
 import { S_TIER_TOURNAMENTS, TI2026_PLAYERS, S_TIER_MATCHES, TI2026_SERIES } from './src/data/pro-ti2026-data';
 import { buildFullTI2026MatchDetail, isTI2026Match } from './src/lib/ti2026-detail-builder';
+import { DEFAULT_FRIENDS } from './src/data/friends';
+import { DOTA_HEROES_DICT } from './src/lib/dota-heroes-zh';
 
 dotenv.config();
 
@@ -130,27 +132,7 @@ const stratzClient = axios.create({
   }
 });
 
-const FRIENDS = [
-  { id: '172306454', name: '比卡超' },
-  { id: '140158584', name: '忙哥' },
-  { id: '136905764', name: '学妹' },
-  { id: '203128028', name: '阮祯' },
-  { id: '256924165', name: '刘邦' },
-  { id: '127737687', name: '蔡老板' },
-  { id: '332882599', name: '社长' },
-  { id: '192373602', name: '盖哥' },
-  { id: '139964979', name: '小烨' },
-  { id: '151521331', name: '迷拟Q' },
-  { id: '814487126', name: '小刘' },
-  { id: '173946017', name: '鲍老师' },
-  { id: '179574321', name: '猫猫头' },
-  { id: '772672869', name: '垚子' },
-  { id: '179647724', name: '牛男' },
-  { id: '454938374', name: '鲁鲁修' },
-  { id: '179963560', name: '皮卡丘' },
-  { id: '198044348', name: '科比' },
-  { id: '179908439', name: '鑫处' },
-];
+const FRIENDS = DEFAULT_FRIENDS;
 
 async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
   const cacheKey = `od_${url}_${JSON.stringify(params || {})}`;
@@ -1229,13 +1211,13 @@ app.get('/api/heroes', async (req, res) => {
   }
   try {
     const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/heroes.json`;
-    const response = await axios.get(fallbackUrl, { timeout: 6000 });
+    const response = await axios.get(fallbackUrl, { timeout: 3500 });
     if (response.data) {
       setCache(cacheKey, response.data, 24 * 60 * 60 * 1000);
       return res.json(response.data);
     }
   } catch (err) {}
-  res.json({});
+  res.json(DOTA_HEROES_DICT);
 });
 
 app.get('/api/constants/:type', async (req, res) => {
@@ -1249,8 +1231,8 @@ app.get('/api/constants/:type', async (req, res) => {
   // 1. Fetch from GitHub dotaconstants CDN/Raw directly (fast & highly reliable)
   try {
     const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/${type}.json`;
-    const response = await axios.get(fallbackUrl, { timeout: 6000 });
-    if (response.data) {
+    const response = await axios.get(fallbackUrl, { timeout: 3500 });
+    if (response.data && typeof response.data === 'object' && Object.keys(response.data).length > 0) {
       setCache(cacheKey, response.data, 24 * 60 * 60 * 1000); // 24 hours
       return res.json(response.data);
     }
@@ -1260,13 +1242,19 @@ app.get('/api/constants/:type', async (req, res) => {
 
   // 2. Try OpenDota API
   try {
-    const response = await api.get(`${OPENDOTA_API}/constants/${type}`);
-    if (response.data) {
+    const response = await api.get(`${OPENDOTA_API}/constants/${type}`, { timeout: 3500 });
+    if (response.data && typeof response.data === 'object' && Object.keys(response.data).length > 0) {
       setCache(cacheKey, response.data, 24 * 60 * 60 * 1000);
       return res.json(response.data);
     }
   } catch (odErr) {
     // Neither succeeded
+  }
+
+  // 3. Built-in fallback for heroes
+  if (type === 'heroes') {
+    setCache(cacheKey, DOTA_HEROES_DICT, 24 * 60 * 60 * 1000);
+    return res.json(DOTA_HEROES_DICT);
   }
 
   res.json({});

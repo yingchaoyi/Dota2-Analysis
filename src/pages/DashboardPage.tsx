@@ -24,6 +24,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import Footer from '../components/Footer';
 import { TI2026_PLAYERS } from '../data/pro-ti2026-data';
+import { DEFAULT_FRIENDS } from '../data/friends';
+import { getDotaConstants, loadDotaConstants } from '../lib/dota-constants-cache';
 
 /**
  * 战队大盘总览主页面组件
@@ -32,8 +34,30 @@ export default function DashboardPage() {
   const { playerId } = useParams();
   
   // ----- 战队成员与当前选中选手状态 -----
-  const [friends, setFriends] = useState<Friend[]>([]);
-  const [selectedFriend, setSelectedFriend] = useState<Friend | null>(null);
+  const [friends, setFriends] = useState<Friend[]>(DEFAULT_FRIENDS);
+  const [selectedFriend, setSelectedFriend] = useState<Friend | null>(() => {
+    if (playerId) {
+      const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(playerId) || p.name.toLowerCase() === playerId.toLowerCase());
+      if (pro) {
+        return {
+          id: String(pro.account_id),
+          name: pro.name,
+          isPro: true,
+          teamTag: pro.team_tag,
+          teamName: pro.team_name,
+          positionName: pro.position_name,
+          avatar: pro.avatar,
+          countryCode: pro.country_code,
+          realName: pro.real_name,
+          tiSeed: pro.ti_seed
+        };
+      }
+      const f = DEFAULT_FRIENDS.find(item => item.id === playerId);
+      if (f) return f;
+      return { id: playerId, name: `选手 #${playerId}` };
+    }
+    return DEFAULT_FRIENDS[0] || null;
+  });
   
   // 解析选手身份（优先战队成员，其次 TI2026 职业选手，再次普通玩家 ID）
   const resolvePlayer = useCallback((id: string, friendsList: Friend[]): Friend => {
@@ -70,7 +94,7 @@ export default function DashboardPage() {
   const [laneEfficiency, setLaneEfficiency] = useState<number | null>(null);
   const [rankings, setRankings] = useState<any[]>([]);
   const [limit, setLimit] = useState(100);
-  const [heroes, setHeroes] = useState<any>({});
+  const [heroes, setHeroes] = useState<any>(() => getDotaConstants().heroes);
   const [loading, setLoading] = useState(true);
   const [matchesLoading, setMatchesLoading] = useState(false);
   const [trendRange, setTrendRange] = useState(25);
@@ -97,25 +121,32 @@ export default function DashboardPage() {
   useEffect(() => {
     async function init() {
       try {
-        const friendsRes = await axios.get('/api/friends');
-        setFriends(friendsRes.data);
+        const friendsRes = await axios.get('/api/friends').catch(err => {
+          console.warn('Friends api fallback to defaults:', err);
+          return { data: DEFAULT_FRIENDS };
+        });
+        const list = (friendsRes.data && friendsRes.data.length > 0) ? friendsRes.data : DEFAULT_FRIENDS;
+        setFriends(list);
         
         // 优先使用 URL 中携带的 playerId，否则默认选中第一位战队成员
         if (playerId) {
-          const matched = resolvePlayer(playerId, friendsRes.data);
+          const matched = resolvePlayer(playerId, list);
           setSelectedFriend(matched);
-        } else if (friendsRes.data.length > 0) {
-          setSelectedFriend(friendsRes.data[0]);
+        } else if (list.length > 0) {
+          setSelectedFriend(prev => prev || list[0]);
         }
 
         try {
-          const heroesRes = await axios.get('/api/constants/heroes');
-          setHeroes(heroesRes.data);
+          const bundle = await loadDotaConstants();
+          if (bundle?.heroes && Object.keys(bundle.heroes).length > 0) {
+            setHeroes(bundle.heroes);
+          }
         } catch (heroErr) {
-          console.error('Failed to load hero data:', heroErr);
+          console.warn('Hero data fallback to constants cache:', heroErr);
+          setHeroes(getDotaConstants().heroes);
         }
       } catch (err) {
-        console.error('Core initialization failed:', err);
+        console.warn('Core initialization fallback:', err);
       }
     }
     init();
@@ -151,11 +182,11 @@ export default function DashboardPage() {
 
     try {
       const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes] = await Promise.all([
-        axios.get(`/api/players/${currentFriendId}/matches`, { params: { limit: 100 } }),
-        axios.get(`/api/players/${currentFriendId}/wl`),
-        axios.get(`/api/players/${currentFriendId}`),
-        axios.get(`/api/players/${currentFriendId}/rankings`),
-        axios.get(`/api/players/${currentFriendId}/totals`),
+        axios.get(`/api/players/${currentFriendId}/matches`, { params: { limit: 100 } }).catch(() => ({ data: [] })),
+        axios.get(`/api/players/${currentFriendId}/wl`).catch(() => ({ data: { win: 0, lose: 0 } })),
+        axios.get(`/api/players/${currentFriendId}`).catch(() => ({ data: null })),
+        axios.get(`/api/players/${currentFriendId}/rankings`).catch(() => ({ data: [] })),
+        axios.get(`/api/players/${currentFriendId}/totals`).catch(() => ({ data: [] })),
       ]);
       
       setMatches(matchesRes.data || []);

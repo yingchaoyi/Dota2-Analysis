@@ -20,6 +20,8 @@ import {
 import { Friend, Hero, Match, WL } from '../types';
 import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
+import { DEFAULT_FRIENDS } from '../data/friends';
+import { getDotaConstants } from '../lib/dota-constants-cache';
 
 /**
  * OpenDota 单英雄天梯评分与分段排名接口
@@ -39,7 +41,7 @@ export default function PlayerHeroDetailPage() {
 
   const [friend, setFriend] = useState<Friend | null>(null);
   const [playerInfo, setPlayerInfo] = useState<any>(null);
-  const [heroes, setHeroes] = useState<Record<string | number, Hero>>({});
+  const [heroes, setHeroes] = useState<Record<string | number, Hero>>(() => getDotaConstants().heroes as any);
   const [heroRankings, setHeroRankings] = useState<HeroRanking[]>([]);
   const [totals, setTotals] = useState<any[]>([]);
   const [wl, setWl] = useState<WL>({ win: 0, lose: 0 });
@@ -68,13 +70,13 @@ export default function PlayerHeroDetailPage() {
           wlRes,
           matchesRes
         ] = await Promise.all([
-          axios.get('/api/friends'),
-          axios.get(`/api/players/${playerId}`),
-          axios.get('/api/constants/heroes'),
-          axios.get(`/api/players/${playerId}/rankings`),
-          axios.get(`/api/players/${playerId}/totals`, { params: { hero_id: heroId } }),
-          axios.get(`/api/players/${playerId}/wl`, { params: { hero_id: heroId } }),
-          axios.get(`/api/players/${playerId}/matches`, { params: { hero_id: heroId, limit: 500 } }),
+          axios.get('/api/friends').catch(() => ({ data: DEFAULT_FRIENDS })),
+          axios.get(`/api/players/${playerId}`).catch(() => ({ data: null })),
+          axios.get('/api/constants/heroes').catch(() => ({ data: getDotaConstants().heroes })),
+          axios.get(`/api/players/${playerId}/rankings`).catch(() => ({ data: [] })),
+          axios.get(`/api/players/${playerId}/totals`, { params: { hero_id: heroId } }).catch(() => ({ data: [] })),
+          axios.get(`/api/players/${playerId}/wl`, { params: { hero_id: heroId } }).catch(() => ({ data: { win: 0, lose: 0 } })),
+          axios.get(`/api/players/${playerId}/matches`, { params: { hero_id: heroId, limit: 500 } }).catch(() => ({ data: [] })),
         ]);
 
         const currentFriend = (friendsRes.data || []).find((f: Friend) => f.id === playerId) || {
@@ -84,13 +86,15 @@ export default function PlayerHeroDetailPage() {
 
         setFriend(currentFriend);
         setPlayerInfo(playerRes.data);
-        setHeroes(heroesRes.data || {});
+        if (heroesRes.data && Object.keys(heroesRes.data).length > 0) {
+          setHeroes(heroesRes.data);
+        }
         setHeroRankings(rankingsRes.data || []);
         setTotals(totalsRes.data || []);
         setWl(wlRes.data || { win: 0, lose: 0 });
         setMatches(matchesRes.data || []);
       } catch (err) {
-        console.error('Error fetching player hero detail:', err);
+        console.warn('Error fetching player hero detail, using fallback:', err);
       } finally {
         setLoading(false);
       }

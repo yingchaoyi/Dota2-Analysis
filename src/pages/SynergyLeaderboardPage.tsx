@@ -33,6 +33,8 @@ import {
   Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { DEFAULT_FRIENDS } from '../data/friends';
+import { getDotaConstants } from '../lib/dota-constants-cache';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
 
@@ -72,11 +74,11 @@ export default function SynergyLeaderboardPage() {
     async function initData() {
       try {
         const [friendsRes, heroesRes] = await Promise.all([
-          axios.get('/api/friends'),
-          axios.get('/api/constants/heroes')
+          axios.get('/api/friends').catch(() => ({ data: DEFAULT_FRIENDS })),
+          axios.get('/api/constants/heroes').catch(() => ({ data: getDotaConstants().heroes }))
         ]);
         
-        const fList: Friend[] = friendsRes.data || [];
+        const fList: Friend[] = (friendsRes.data && friendsRes.data.length > 0) ? friendsRes.data : DEFAULT_FRIENDS;
         setFriends(fList);
 
         const hMap: Record<number, Hero> = {};
