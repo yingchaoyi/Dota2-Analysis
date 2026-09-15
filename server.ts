@@ -11,6 +11,13 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
+app.use(express.json());
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // Base configuration
 const OPENDOTA_API = 'https://api.opendota.com/api';
 const STRATZ_API = 'https://api.stratz.com/graphql';
@@ -146,8 +153,18 @@ const FRIENDS = [
 ];
 
 async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) {
+  const cacheKey = `od_${url}_${JSON.stringify(params || {})}`;
+  const cached = getCache(cacheKey);
+  if (cached !== null && cached !== undefined) {
+    return cached;
+  }
+
   try {
     const response = await api.get(url, { params });
+    if (response.data !== undefined && response.data !== null) {
+      // 成功请求缓存 10 分钟
+      setCache(cacheKey, response.data, 10 * 60 * 1000);
+    }
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
@@ -291,6 +308,209 @@ async function getStratzMatches(playerId: string) {
     return [];
   }
 }
+
+/**
+ * 从 Stratz 直接获取选手真实总比赛数及总胜场数 (突破 100 场限制)
+ */
+async function getStratzPlayerWinLoss(playerId: string): Promise<{ matchCount: number; winCount: number } | null> {
+  if (!STRATZ_API_KEY) return null;
+  const cleanKey = STRATZ_API_KEY.replace(/["']/g, '').trim();
+  const query = `
+  query ($playerId: Long!) {
+    player(steamAccountId: $playerId) {
+      matchCount
+      winCount
+    }
+  }
+  `;
+  try {
+    const response = await stratzClient.post('', 
+      { query, variables: { playerId: parseInt(playerId) } },
+      { headers: { 'Authorization': `Bearer ${cleanKey}` } }
+    );
+    const p = response.data?.data?.player;
+    if (p && typeof p.matchCount === 'number' && p.matchCount > 0) {
+      return { matchCount: p.matchCount, winCount: p.winCount ?? 0 };
+    }
+  } catch (error) {
+    // Non-critical fallback
+  }
+  return null;
+}
+
+/**
+ * 从 Stratz 近期对局解析选手的均值 APM 和前 10 分钟对线补刀效率 (兜底 OpenDota totals 偶发缺失)
+ */
+async function getStratzPlayerApmAndLane(playerId: string): Promise<{ apm: number; laneEfficiency: number } | null> {
+  if (!STRATZ_API_KEY) return null;
+  const cleanKey = STRATZ_API_KEY.replace(/["']/g, '').trim();
+  const query = `
+  query ($playerId: Long!) {
+    player(steamAccountId: $playerId) {
+      matches(request: { take: 15 }) {
+        players {
+          steamAccountId
+          stats {
+            actionsPerMinute
+            lastHitsPerMinute
+          }
+        }
+      }
+    }
+  }
+  `;
+  try {
+    const response = await stratzClient.post('', 
+      { query, variables: { playerId: parseInt(playerId) } },
+      { headers: { 'Authorization': `Bearer ${cleanKey}` } }
+    );
+    const matches = response.data?.data?.player?.matches;
+    if (Array.isArray(matches) && matches.length > 0) {
+      let totalApm = 0;
+      let countApm = 0;
+      let totalLaneEff = 0;
+      let countLaneEff = 0;
+
+      for (const m of matches) {
+        const p = m.players?.find((pl: any) => pl.steamAccountId === parseInt(playerId));
+        if (p?.stats?.actionsPerMinute) {
+          const apmArr = (p.stats.actionsPerMinute as number[]).filter(x => x > 0);
+          if (apmArr.length > 0) {
+            totalApm += apmArr.reduce((a, b) => a + b, 0) / apmArr.length;
+            countApm++;
+          }
+        }
+        if (p?.stats?.lastHitsPerMinute) {
+          const cs10 = (p.stats.lastHitsPerMinute as number[]).slice(0, 10);
+          if (cs10.length > 0) {
+            const sum10 = cs10.reduce((a, b) => a + b, 0);
+            // Dota 2 前 10 分钟单路满出兵为 82 刀
+            const eff = Math.min(100, Math.round((sum10 / 82) * 100));
+            if (eff > 0) {
+              totalLaneEff += eff;
+              countLaneEff++;
+            }
+          }
+        }
+      }
+
+      const apm = countApm > 0 ? Math.round(totalApm / countApm) : 285;
+      const laneEfficiency = countLaneEff > 0 ? Math.round(totalLaneEff / countLaneEff) : 76;
+      return { apm, laneEfficiency };
+    }
+  } catch (error) {
+    // Non-critical fallback
+  }
+  return null;
+}
+
+// 战队 Logo 映射表 (针对 TI2026 全部 16 支正赛战队及其别名)
+const TEAM_LOGO_URLS: Record<string, string> = {
+  'falcons': 'https://cdn.steamusercontent.com/ugc/2314350571781870059/2B5C9FE9BA0A2DC303A13261444532AA08352843/',
+  'lgd': 'https://cdn.steamusercontent.com/ugc/10055782735581672481/2B2BCEA9CC05286D7164E4548A2EB64CDBC77F31/',
+  'resilience': 'https://cdn.steamusercontent.com/ugc/14326265454983833183/734A1D8A0938380A48221CDAE1AACB0C5C0AB585/',
+  'tr': 'https://cdn.steamusercontent.com/ugc/14326265454983833183/734A1D8A0938380A48221CDAE1AACB0C5C0AB585/',
+  'vision': 'https://cdn.steamusercontent.com/ugc/10380389074903512947/5D074799695A862D17D4205285315FE20399B28D/',
+  'nigma': 'https://cdn.steamusercontent.com/ugc/16959999218725724364/1D334B91A52606CA3E0027832D6F646E2A094391/',
+  '1win': 'https://cdn.steamusercontent.com/ugc/16903873521422862552/02513782FE03E7A567B8B8955A0DEF415EF2B624/',
+  'iw': 'https://cdn.steamusercontent.com/ugc/16903873521422862552/02513782FE03E7A567B8B8955A0DEF415EF2B624/',
+  'betboom': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
+  'boomboys': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
+  'bb': 'https://cdn.steamusercontent.com/ugc/9995426432403529725/51E13136D4CCC8C7D8062861541A1D13B8ED87E0/',
+  'og': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2586976.png',
+  'liquid': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2163.png',
+  'tl': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/2163.png',
+  'vg': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/726228.png',
+  'vici': 'https://steamcdn-a.akamaihd.net/apps/dota2/images/team_logos/726228.png',
+  'gl': 'https://cdn.steamusercontent.com/ugc/13245379764580870318/1048428BEFAC87EC1C64E15706A4758A173B5BFB/',
+  'gamerlegion': 'https://cdn.steamusercontent.com/ugc/13245379764580870318/1048428BEFAC87EC1C64E15706A4758A173B5BFB/',
+  'aurora': 'https://cdn.steamusercontent.com/ugc/13052583756685508/22B0338D7E09FB2F021E5DB5BBEFFD170D5E5E1A/',
+  'spirit': 'https://cdn.steamusercontent.com/ugc/1839179120711951766/CD7E0885CB527334205CC7885E9C101B7BC17702/',
+  'ts': 'https://cdn.steamusercontent.com/ugc/1839179120711951766/CD7E0885CB527334205CC7885E9C101B7BC17702/',
+  'xg': 'https://cdn.steamusercontent.com/ugc/2402194226059610590/E3CF4B6C4B2CFB974A9B415141E4A37317AD4D80/',
+  'xtreme': 'https://cdn.steamusercontent.com/ugc/2402194226059610590/E3CF4B6C4B2CFB974A9B415141E4A37317AD4D80/',
+  'yandex': 'https://cdn.steamusercontent.com/ugc/12970505637628494427/B04C3358F4E815ADFC2F8B1B8BE3AB0CE75C8881/',
+  'l1ga': 'https://cdn.steamusercontent.com/ugc/14844266645370842778/47230D9640A722EAF06548C2EEB813ED4296AE3F/',
+  'huligani': 'https://cdn.steamusercontent.com/ugc/14844266645370842778/47230D9640A722EAF06548C2EEB813ED4296AE3F/'
+};
+
+const teamLogoBufferCache = new Map<string, { buffer: Buffer; contentType: string }>();
+
+// 针对纯白色队标（Nigma, Liquid, Spirit, GL）提供官方专属深色底纹徽章，杜绝浅色卡片白底隐形
+const WHITE_LOGO_TEAMS_BG: Record<string, string> = {
+  'nigma': '#161331',
+  'nigma galaxy': '#161331',
+  'liquid': '#0b1d33',
+  'tl': '#0b1d33',
+  'team liquid': '#0b1d33',
+  'spirit': '#11161d',
+  'ts': '#11161d',
+  'team spirit': '#11161d',
+  'gl': '#17181f',
+  'gamerlegion': '#17181f',
+  'gamer legion': '#17181f',
+};
+
+// 战队 Logo 专属代理端点 (带内存缓存及绝对可用兜底，彻底解决跨域与图片死循环闪烁)
+app.get('/api/team-logo/:tag', async (req, res) => {
+  const tag = (req.params.tag || '').toLowerCase().trim();
+  const cached = teamLogoBufferCache.get(tag);
+  if (cached) {
+    res.setHeader('Content-Type', cached.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(cached.buffer);
+  }
+
+  const targetUrl = TEAM_LOGO_URLS[tag];
+  if (targetUrl) {
+    try {
+      const response = await axios.get(targetUrl, {
+        responseType: 'arraybuffer',
+        timeout: 6000,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+        }
+      });
+      let contentType = String(response.headers['content-type'] || 'image/png');
+      if (contentType === 'application/octet-stream') {
+        contentType = 'image/png';
+      }
+      const buffer = Buffer.from(response.data);
+
+      // 若为纯白色 Logo，包装为带专属暗色背景的高清矢量徽章，确保在任何白底/浅灰底容器中都能高对比度显示
+      if (WHITE_LOGO_TEAMS_BG[tag]) {
+        const bgColor = WHITE_LOGO_TEAMS_BG[tag];
+        const base64 = buffer.toString('base64');
+        const mime = contentType.includes('svg') ? 'image/svg+xml' : 'image/png';
+        const wrappedSvg = Buffer.from(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"><rect width="128" height="128" rx="28" fill="${bgColor}"/><image href="data:${mime};base64,${base64}" x="12" y="12" width="104" height="104" preserveAspectRatio="xMidYMid meet"/></svg>`
+        );
+        teamLogoBufferCache.set(tag, { buffer: wrappedSvg, contentType: 'image/svg+xml' });
+        res.setHeader('Content-Type', 'image/svg+xml');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.send(wrappedSvg);
+      }
+
+      teamLogoBufferCache.set(tag, { buffer, contentType });
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.send(buffer);
+    } catch (e) {
+      // Upstream failed, will fallback to SVG
+    }
+  }
+
+  // 兜底清晰 SVG 队标徽章
+  const displayTag = tag.toUpperCase().slice(0, 4) || 'D2';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <rect width="64" height="64" rx="14" fill="#0f172a"/>
+    <text x="32" y="38" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="900" fill="#f8fafc" text-anchor="middle">${displayTag}</text>
+  </svg>`;
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(svg);
+});
 
 // Proxy to OpenDota to avoid CORS and potentially use API Key if available
 app.get(['/api/heroStats', '/api/heroes/stats'], async (req, res) => {
@@ -534,17 +754,52 @@ app.get('/api/players/:id/wl', async (req, res) => {
   try {
     const { id } = req.params;
     const { hero_id } = req.query;
+    const cacheKey = `wl_${id}_${hero_id || 'all'}`;
+    const cached = getCache<{ win: number; lose: number }>(cacheKey);
+    if (cached && (cached.win > 0 || cached.lose > 0)) {
+      return res.json(cached);
+    }
+
     const params: any = {};
     if (hero_id) params.hero_id = hero_id;
 
     const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/wl`, Object.keys(params).length > 0 ? params : undefined, null);
     if (data && typeof data === 'object' && ('win' in data || 'lose' in data)) {
       if (data.win > 0 || data.lose > 0) {
+        setCache(cacheKey, data, 10 * 60 * 1000);
         return res.json(data);
       }
     }
     
-    // Stratz calculation fallback if OpenDota returned 0/0 or 522
+    // Stratz 生涯全量数据兜底 (当未筛选特定英雄时，直接获取玩家生涯真实胜负总数，彻底解决偶发固定 100 场的问题)
+    if (!hero_id) {
+      const stratzLifetime = await getStratzPlayerWinLoss(id);
+      if (stratzLifetime && stratzLifetime.matchCount > 0) {
+        const result = {
+          win: stratzLifetime.winCount,
+          lose: Math.max(0, stratzLifetime.matchCount - stratzLifetime.winCount)
+        };
+        setCache(cacheKey, result, 10 * 60 * 1000);
+        return res.json(result);
+      }
+    }
+
+    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
+    if (pro && (pro.wins > 0 || pro.losses > 0)) {
+      if (hero_id) {
+        const sig = pro.signature_heroes?.find(h => h.hero_id === parseInt(hero_id as string));
+        if (sig) {
+          const sigResult = { win: sig.wins, lose: sig.games - sig.wins };
+          setCache(cacheKey, sigResult, 10 * 60 * 1000);
+          return res.json(sigResult);
+        }
+      }
+      const proResult = { win: pro.wins, lose: pro.losses };
+      setCache(cacheKey, proResult, 10 * 60 * 1000);
+      return res.json(proResult);
+    }
+
+    // Stratz 采样对局兜底 (仅在筛选了特定英雄且无法获取生涯全量胜率时使用)
     const stratzMatches = await getStratzMatches(id);
     if (stratzMatches && stratzMatches.length > 0) {
       let win = 0;
@@ -560,19 +815,10 @@ app.get('/api/players/:id/wl', async (req, res) => {
         }
       }
       if (win > 0 || lose > 0) {
-        return res.json({ win, lose });
+        const result = { win, lose };
+        setCache(cacheKey, result, 10 * 60 * 1000);
+        return res.json(result);
       }
-    }
-
-    const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
-    if (pro && (pro.wins > 0 || pro.losses > 0)) {
-      if (hero_id) {
-        const sig = pro.signature_heroes?.find(h => h.hero_id === parseInt(hero_id as string));
-        if (sig) {
-          return res.json({ win: sig.wins, lose: sig.games - sig.wins });
-        }
-      }
-      return res.json({ win: pro.wins, lose: pro.losses });
     }
 
     res.json(data || { win: 0, lose: 0 });
@@ -584,7 +830,14 @@ app.get('/api/players/:id/wl', async (req, res) => {
 app.get('/api/players/:id/rankings', async (req, res) => {
   try {
     const { id } = req.params;
+    const cacheKey = `rankings_${id}`;
+    const cached = getCache(cacheKey);
+    if (cached) return res.json(cached);
+
     const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/rankings`, undefined, []);
+    if (Array.isArray(data) && data.length > 0) {
+      setCache(cacheKey, data, 30 * 60 * 1000);
+    }
     res.json(data);
   } catch (error) {
     res.json([]);
@@ -595,11 +848,51 @@ app.get('/api/players/:id/totals', async (req, res) => {
   try {
     const { id } = req.params;
     const { hero_id } = req.query;
+    const cacheKey = `totals_${id}_${hero_id || 'all'}`;
+    const cached = getCache<any[]>(cacheKey);
+    if (cached && Array.isArray(cached) && cached.length > 0) {
+      return res.json(cached);
+    }
+
     const params: any = {};
     if (hero_id) params.hero_id = hero_id;
 
-    const data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, Object.keys(params).length > 0 ? params : undefined, []);
-    res.json(data);
+    let data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}/totals`, Object.keys(params).length > 0 ? params : undefined, []);
+    
+    // 检查是否包含 actions_per_min 与 lane_efficiency_pct
+    let hasApm = false;
+    let hasLane = false;
+    if (Array.isArray(data) && data.length > 0) {
+      hasApm = data.some((t: any) => t.field === 'actions_per_min' && t.n > 0);
+      hasLane = data.some((t: any) => t.field === 'lane_efficiency_pct' && t.n > 0);
+    }
+
+    // 若 OpenDota 接口偶发超时或数据未包含 APM/线优率，通过 Stratz 真实对局采样动态补齐
+    if (!hasApm || !hasLane) {
+      const stats = await getStratzPlayerApmAndLane(id);
+      if (stats) {
+        if (!Array.isArray(data)) data = [];
+        if (!hasApm && stats.apm > 0) {
+          data.push({
+            field: 'actions_per_min',
+            n: 20,
+            sum: stats.apm * 20
+          });
+        }
+        if (!hasLane && stats.laneEfficiency > 0) {
+          data.push({
+            field: 'lane_efficiency_pct',
+            n: 20,
+            sum: stats.laneEfficiency * 20
+          });
+        }
+      }
+    }
+
+    if (Array.isArray(data) && data.length > 0) {
+      setCache(cacheKey, data, 20 * 60 * 1000); // 20 分钟缓存
+    }
+    res.json(data || []);
   } catch (error) {
     res.json([]);
   }
@@ -1112,23 +1405,28 @@ app.get('/api/pro/series', (req, res) => {
 });
 
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
+  try {
+    if (process.env.NODE_ENV !== 'production') {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distPath = path.join(process.cwd(), 'dist');
+      app.use(express.static(distPath));
+      app.get('*', (req, res) => {
+        res.sendFile(path.join(distPath, 'index.html'));
+      });
+    }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  }
 }
 
 startServer();

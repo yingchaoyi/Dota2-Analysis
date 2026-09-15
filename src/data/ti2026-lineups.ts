@@ -846,5 +846,170 @@ export const TI2026_EXACT_LINEUPS: Record<number, MatchLineupDraft> = {
         items: [63, 236, 102, 254, 100, 37]
       }
     ]
+  },
+  // =========================================================================
+  // TI2026 小组赛第一轮 (Group Stage R1) BO3 · Game 1
+  // Match ID: 8942993144
+  // Team Falcons (Radiant) vs LGD Gaming (Dire, WINNER - 36:22)
+  // 官方真实阵容：
+  // Falcons: 炼金 (73), 冰女 (5), 哈斯卡 (59), 马尔斯 (129), 毒狗 (79)
+  // LGD: 猴子 (12), 松鼠 (123), 风行 (21), 老奶奶 (128), 海民 (100)
+  // =========================================================================
+  8942993144: {
+    match_id: 8942993144,
+    radiant_heroes: [
+      {
+        position: 1,
+        account_id: 100058342,
+        personaname: 'skiter',
+        name: 'Oliver Lepko',
+        hero_id: 73, // 炼金术士 (Alchemist)
+        kills: 6,
+        deaths: 5,
+        assists: 5,
+        gold_per_min: 710,
+        xp_per_min: 731,
+        hero_damage: 18526,
+        tower_damage: 0,
+        items: [116, 1, 112, 50, 158, 137]
+      },
+      {
+        position: 2,
+        account_id: 898455820,
+        personaname: 'Malr1ne',
+        name: 'Stanislav Potorak',
+        hero_id: 59, // 哈斯卡 (Huskar)
+        kills: 7,
+        deaths: 5,
+        assists: 5,
+        gold_per_min: 579,
+        xp_per_min: 652,
+        hero_damage: 15693,
+        tower_damage: 7443,
+        items: [116, 236, 151, 156, 63, 108]
+      },
+      {
+        position: 3,
+        account_id: 183719386,
+        personaname: 'ATF',
+        name: 'Ammar Al-Assaf',
+        hero_id: 129, // 玛尔斯 (Mars)
+        kills: 3,
+        deaths: 8,
+        assists: 10,
+        gold_per_min: 469,
+        xp_per_min: 585,
+        hero_damage: 22675,
+        tower_damage: 0,
+        items: [1, 116, 0, 119, 50, 178]
+      },
+      {
+        position: 4,
+        account_id: 25907144,
+        personaname: 'Cr1t-',
+        name: 'Andreas Nielsen',
+        hero_id: 79, // 暗影恶魔 (Shadow Demon)
+        kills: 3,
+        deaths: 12,
+        assists: 14,
+        gold_per_min: 292,
+        xp_per_min: 378,
+        hero_damage: 15468,
+        tower_damage: 0,
+        items: [1, 218, 180, 232, 244, 36]
+      },
+      {
+        position: 5,
+        account_id: 10366616,
+        personaname: 'Sneyking',
+        name: 'Jingjun Wu',
+        hero_id: 5, // 水晶室女 (Crystal Maiden)
+        kills: 3,
+        deaths: 6,
+        assists: 17,
+        gold_per_min: 383,
+        xp_per_min: 615,
+        hero_damage: 16670,
+        tower_damage: 0,
+        items: [102, 1, 214, 232, 77, 218]
+      }
+    ],
+    dire_heroes: [
+      {
+        position: 1,
+        account_id: 177203952,
+        personaname: 'Yuma',
+        name: 'Yuma Langlet',
+        hero_id: 12, // 幻影长矛手 (Phantom Lancer)
+        kills: 15,
+        deaths: 2,
+        assists: 8,
+        gold_per_min: 858,
+        xp_per_min: 984,
+        hero_damage: 27962,
+        tower_damage: 13795,
+        items: [114, 250, 160, 63, 108, 147]
+      },
+      {
+        position: 2,
+        account_id: 94054712,
+        personaname: 'Topson',
+        name: 'Topias Taavitsainen',
+        hero_id: 21, // 风行者 (Windranger)
+        kills: 7,
+        deaths: 3,
+        assists: 13,
+        gold_per_min: 619,
+        xp_per_min: 879,
+        hero_damage: 23939,
+        tower_damage: 5133,
+        items: [123, 63, 236, 141, 166, 116]
+      },
+      {
+        position: 3,
+        account_id: 292921272,
+        personaname: 'Wisper',
+        name: 'Adrián Céspedes Dobles',
+        hero_id: 128, // 电炎绝手 (Snapfire)
+        kills: 6,
+        deaths: 4,
+        assists: 15,
+        gold_per_min: 763,
+        xp_per_min: 1092,
+        hero_damage: 35165,
+        tower_damage: 2098,
+        items: [220, 1, 116, 110, 277, 96]
+      },
+      {
+        position: 4,
+        account_id: 105045291,
+        personaname: 'Thiolicor',
+        name: 'Thiago Cordeiro',
+        hero_id: 100, // 巨牙海民 (Tusk)
+        kills: 4,
+        deaths: 7,
+        assists: 17,
+        gold_per_min: 391,
+        xp_per_min: 626,
+        hero_damage: 10835,
+        tower_damage: 231,
+        items: [34, 1, 214, 116, 108, 0]
+      },
+      {
+        position: 5,
+        account_id: 81306398,
+        personaname: 'KJ',
+        name: 'Matheus Diniz',
+        hero_id: 123, // 森海飞霞 (Hoodwink)
+        kills: 4,
+        deaths: 6,
+        assists: 16,
+        gold_per_min: 354,
+        xp_per_min: 510,
+        hero_damage: 14289,
+        tower_damage: 446,
+        items: [226, 1852, 29, 30, 24, 218]
+      }
+    ]
   }
 };

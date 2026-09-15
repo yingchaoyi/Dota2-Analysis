@@ -449,7 +449,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  navigate(`/series/${m.series_id || m.match_id}`);
+                                  navigate(`/series/${m.series_id || m.match_id}?matchId=${m.match_id}`);
                                 }}
                                 className="px-3 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs"
                               >

@@ -229,7 +229,11 @@ export function getRankName(rankOrSkill: number | null | undefined, leaderboardR
 export function getHeroImageUrl(heroIdOrNameOrImg: string | number | undefined | null) {
   if (heroIdOrNameOrImg === undefined || heroIdOrNameOrImg === null || heroIdOrNameOrImg === '') return '';
 
-  const str = String(heroIdOrNameOrImg);
+  let str = String(heroIdOrNameOrImg).trim();
+  if (!str) return '';
+
+  // 移除 query string 参数（如 ?t=...），防止浏览器闪烁
+  str = str.split('?')[0].trim();
 
   // 1. 数字 ID 解析
   if (!isNaN(Number(str)) && !str.startsWith('/') && !str.startsWith('http')) {
@@ -291,8 +295,11 @@ export function getHeroDisplayName(
 export function getItemImageUrl(itemImg: string | number | undefined) {
   if (!itemImg && itemImg !== 0) return '';
 
-  const str = String(itemImg).trim();
+  let str = String(itemImg).trim();
   if (!str || str === '0') return '';
+
+  // 移除 query string 参数（如 ?t=...），防止浏览器缓存重载闪烁
+  str = str.split('?')[0].trim();
 
   // 1. 如果包含 URL 协议头，标准化为 HTTPS
   if (str.startsWith('http://') || str.startsWith('https://')) {

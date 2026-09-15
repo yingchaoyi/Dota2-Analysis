@@ -216,8 +216,8 @@ export default function MatchPlayerDetailCard({
   }
 
   // 全场分均正反补
-  const csPerMin = ((player.last_hits || 0) / durationMin).toFixed(1);
-  const dnPerMin = ((player.denies || 0) / durationMin).toFixed(1);
+  const csPerMin = (player.last_hits !== undefined && player.last_hits !== null) ? ((player.last_hits || 0) / durationMin).toFixed(1) : '-';
+  const dnPerMin = (player.denies !== undefined && player.denies !== null) ? ((player.denies || 0) / durationMin).toFixed(1) : '-';
 
   // -------------------------------------------------------------
   // 5. 辅助消耗品与视野物资购买量归一化
@@ -401,8 +401,13 @@ export default function MatchPlayerDetailCard({
             />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-black text-slate-800 text-sm">{player.personaname || player.name || 'Anonymous'}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-black text-slate-800 text-sm">{player.name || player.personaname || 'Anonymous'}</span>
+              {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
+                <span className="text-xs text-slate-400 font-normal font-mono" title="Steam 账号昵称">
+                  (Steam: {player.steam_persona})
+                </span>
+              )}
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-700 font-mono">
                 LV.{player.level}
               </span>
@@ -530,16 +535,22 @@ export default function MatchPlayerDetailCard({
                 <Coins size={13} className="text-amber-500" /> 输出经济转化比
               </span>
               <span className="text-xs font-black text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100 font-mono">
-                {dmgToGoldPercent}%
+                {player.hero_damage && player.hero_damage > 0 ? `${dmgToGoldPercent}%` : '-'}
               </span>
             </div>
             <p className="text-2xl font-light text-slate-800 font-mono tracking-tight">
-              {dmgToGoldRatio} <span className="text-xs font-normal text-slate-400">伤害/净资产金钱</span>
+              {player.hero_damage && player.hero_damage > 0 ? (
+                <>{dmgToGoldRatio} <span className="text-xs font-normal text-slate-400">伤害/净资产金钱</span></>
+              ) : (
+                <span className="text-sm text-slate-400">未记录 (录像损坏)</span>
+              )}
             </p>
           </div>
           <div className="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center text-[10px]">
             <span className="text-slate-400 font-medium">全队伤害占比</span>
-            <span className="font-bold text-slate-700 font-mono">{teamDmgPercent}%</span>
+            <span className="font-bold text-slate-700 font-mono">
+              {teamTotalDamage > 0 && player.hero_damage ? `${teamDmgPercent}%` : '-'}
+            </span>
           </div>
         </div>
 
@@ -814,17 +825,29 @@ export default function MatchPlayerDetailCard({
               <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
                 <p className="text-[10px] font-bold text-slate-400">全场正补</p>
                 <p className="text-base font-light text-slate-800 font-mono mt-0.5">
-                  {player.last_hits} <span className="text-[9px] text-slate-400">刀</span>
+                  {player.last_hits !== undefined && player.last_hits !== null ? (
+                    <>{player.last_hits} <span className="text-[9px] text-slate-400">刀</span></>
+                  ) : (
+                    <span className="text-xs text-slate-400">未记录</span>
+                  )}
                 </p>
-                <p className="text-[9px] text-slate-400 font-mono">分均 {csPerMin}</p>
+                <p className="text-[9px] text-slate-400 font-mono">
+                  {csPerMin !== '-' ? `分均 ${csPerMin}` : '-'}
+                </p>
               </div>
 
               <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
                 <p className="text-[10px] font-bold text-slate-400">全场反补</p>
                 <p className="text-base font-light text-slate-800 font-mono mt-0.5">
-                  {player.denies} <span className="text-[9px] text-slate-400">刀</span>
+                  {player.denies !== undefined && player.denies !== null ? (
+                    <>{player.denies} <span className="text-[9px] text-slate-400">刀</span></>
+                  ) : (
+                    <span className="text-xs text-slate-400">未记录</span>
+                  )}
                 </p>
-                <p className="text-[9px] text-slate-400 font-mono">分均 {dnPerMin}</p>
+                <p className="text-[9px] text-slate-400 font-mono">
+                  {dnPerMin !== '-' ? `分均 ${dnPerMin}` : '-'}
+                </p>
               </div>
 
               <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">

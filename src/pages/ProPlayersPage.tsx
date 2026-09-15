@@ -38,6 +38,7 @@ import {
 import { STierTournament, ProPlayer, ProMatch, TI2026Series } from '../types';
 import { S_TIER_TOURNAMENTS, TI2026_SERIES } from '../data/pro-ti2026-data';
 import { TI2026_PLAYERS_SYNCED, TI2026_MATCHES, TI2026_SERIES_DETAILS, TI2026_HERO_STATS, TI2026HeroStat } from '../data/ti2026-dataset';
+import { getTeamLogoUrl, handleTeamLogoError, getTeamLogoBgClass } from '../lib/team-logos';
 import { getHeroImageUrl, getHeroChineseName, getItemImageUrl, getItemName, formatDuration, cn } from '../lib/dota-utils';
 import Footer from '../components/Footer';
 
@@ -136,8 +137,7 @@ export default function ProPlayersPage() {
 
   // 战队 Logo 查找辅助函数
   const getTeamLogo = (tag: string) => {
-    const found = teamList.find(t => t.tag.toLowerCase() === tag.toLowerCase());
-    return found?.logo || 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
+    return getTeamLogoUrl(tag);
   };
 
   // 当前选中的 S-Tier 赛事详情 (固定为 TI2026)
@@ -843,12 +843,14 @@ export default function ProPlayersPage() {
                           <div className="flex items-center justify-between py-1.5">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <img
-                                src={getTeamLogo(s.team1_tag)}
+                                src={getTeamLogo(s.team1_tag || s.team1_name)}
                                 alt={s.team1_name}
-                                className="w-7 h-7 rounded-lg bg-white p-0.5 border border-slate-200 object-contain shrink-0"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
-                                }}
+                                className={cn(
+                                  "w-7 h-7 rounded-lg p-0.5 border object-contain shrink-0 shadow-2xs",
+                                  getTeamLogoBgClass(s.team1_tag || s.team1_name)
+                                )}
+                                referrerPolicy="no-referrer"
+                                onError={handleTeamLogoError}
                               />
                               <div className="truncate">
                                 <div className={cn(
@@ -876,12 +878,14 @@ export default function ProPlayersPage() {
                           <div className="flex items-center justify-between py-1.5">
                             <div className="flex items-center gap-2.5 min-w-0">
                               <img
-                                src={getTeamLogo(s.team2_tag)}
+                                src={getTeamLogo(s.team2_tag || s.team2_name)}
                                 alt={s.team2_name}
-                                className="w-7 h-7 rounded-lg bg-white p-0.5 border border-slate-200 object-contain shrink-0"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
-                                }}
+                                className={cn(
+                                  "w-7 h-7 rounded-lg p-0.5 border object-contain shrink-0 shadow-2xs",
+                                  getTeamLogoBgClass(s.team2_tag || s.team2_name)
+                                )}
+                                referrerPolicy="no-referrer"
+                                onError={handleTeamLogoError}
                               />
                               <div className="truncate">
                                 <div className={cn(
@@ -1048,10 +1052,13 @@ export default function ProPlayersPage() {
                               </div>
                               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                 <img
-                                  src={player.team_logo}
+                                  src={getTeamLogo(player.team_tag)}
                                   alt={player.team_tag}
-                                  className="w-3.5 h-3.5 object-contain shrink-0"
-                                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                                  className={cn(
+                                    "w-4 h-4 rounded p-0.5 border object-contain shrink-0",
+                                    getTeamLogoBgClass(player.team_tag)
+                                  )}
+                                  onError={handleTeamLogoError}
                                 />
                                 <span className="text-xs font-bold text-slate-700 truncate max-w-[120px] sm:max-w-none">{player.team_name}</span>
                                 {repHero && (
@@ -1272,7 +1279,29 @@ export default function ProPlayersPage() {
                           {match.stage}
                         </div>
                         <div className="text-[11px] text-slate-500 font-medium mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="font-bold text-slate-700">{match.radiant_team_tag} vs {match.dire_team_tag}</span>
+                          <span className="font-bold text-slate-700 inline-flex items-center gap-1">
+                            <img
+                              src={getTeamLogo(match.radiant_team_tag)}
+                              alt={match.radiant_team_tag}
+                              className={cn(
+                                "w-3.5 h-3.5 rounded p-0.5 border object-contain shrink-0",
+                                getTeamLogoBgClass(match.radiant_team_tag)
+                              )}
+                              onError={handleTeamLogoError}
+                            />
+                            <span>{match.radiant_team_tag}</span>
+                            <span className="text-slate-400 font-normal">vs</span>
+                            <img
+                              src={getTeamLogo(match.dire_team_tag)}
+                              alt={match.dire_team_tag}
+                              className={cn(
+                                "w-3.5 h-3.5 rounded p-0.5 border object-contain shrink-0",
+                                getTeamLogoBgClass(match.dire_team_tag)
+                              )}
+                              onError={handleTeamLogoError}
+                            />
+                            <span>{match.dire_team_tag}</span>
+                          </span>
                           <span>·</span>
                           <span>时长: {formatDuration(match.duration)}</span>
                           <span>·</span>
@@ -1305,7 +1334,18 @@ export default function ProPlayersPage() {
                             >
                               {match.player_name}
                             </button>
-                            <span className="text-[10px] text-slate-400 font-medium shrink-0">({match.player_team_tag})</span>
+                            <span className="text-[10px] text-slate-400 font-medium shrink-0 inline-flex items-center gap-1">
+                              <img
+                                src={getTeamLogo(match.player_team_tag)}
+                                alt={match.player_team_tag}
+                                className={cn(
+                                  "w-3 h-3 rounded-xs p-0.2 border object-contain shrink-0",
+                                  getTeamLogoBgClass(match.player_team_tag)
+                                )}
+                                onError={handleTeamLogoError}
+                              />
+                              <span>({match.player_team_tag})</span>
+                            </span>
                           </div>
                           <div className="text-[11px] text-slate-500 font-medium truncate">
                             {getHeroChineseName(match.hero_id)}
@@ -1637,16 +1677,46 @@ export default function ProPlayersPage() {
                                           <Clock size={12} className="text-slate-400" />
                                           <span>{formatDuration(m.duration)}</span>
                                           <span>·</span>
-                                          <span>{m.radiant_team_tag} vs {m.dire_team_tag}</span>
+                                          <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                            <img
+                                              src={getTeamLogo(m.radiant_team_tag)}
+                                              alt={m.radiant_team_tag}
+                                              className={cn(
+                                                "w-3.5 h-3.5 rounded p-0.5 border object-contain shrink-0",
+                                                getTeamLogoBgClass(m.radiant_team_tag)
+                                              )}
+                                              onError={handleTeamLogoError}
+                                            />
+                                            <span>{m.radiant_team_tag}</span>
+                                            <span className="text-slate-400 font-normal">vs</span>
+                                            <img
+                                              src={getTeamLogo(m.dire_team_tag)}
+                                              alt={m.dire_team_tag}
+                                              className={cn(
+                                                "w-3.5 h-3.5 rounded p-0.5 border object-contain shrink-0",
+                                                getTeamLogoBgClass(m.dire_team_tag)
+                                              )}
+                                              onError={handleTeamLogoError}
+                                            />
+                                            <span>{m.dire_team_tag}</span>
+                                          </span>
                                         </div>
                                       </div>
                                     </div>
 
                                     {/* 操刀选手与战队 */}
                                     <div className="flex items-center gap-2.5">
-                                      <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
-                                        {m.player_team_tag}
-                                      </div>
+                                      <img
+                                        src={getTeamLogo(m.player_team_tag)}
+                                        alt={m.player_team_tag}
+                                        className={cn(
+                                          "w-8 h-8 rounded-lg p-0.5 border object-contain shrink-0 shadow-2xs",
+                                          getTeamLogoBgClass(m.player_team_tag)
+                                        )}
+                                        referrerPolicy="no-referrer"
+                                        onError={handleTeamLogoError}
+                                        title={`战队: ${m.player_team_tag}`}
+                                      />
                                       <div>
                                         <div className="text-xs font-bold text-slate-900 flex items-center gap-1">
                                           <span>选手:</span>
@@ -1959,8 +2029,18 @@ export default function ProPlayersPage() {
                             )}>
                               {m.is_win ? '胜利' : '失利'}
                             </span>
-                            <span className="text-xs font-bold text-slate-800">
-                              VS {m.opponent_team_tag}
+                            <span className="text-xs font-bold text-slate-800 flex items-center gap-1">
+                              <span>VS</span>
+                              <img
+                                src={getTeamLogo(m.opponent_team_tag)}
+                                alt={m.opponent_team_tag}
+                                className={cn(
+                                  "w-4 h-4 rounded p-0.5 border object-contain shrink-0 inline-block",
+                                  getTeamLogoBgClass(m.opponent_team_tag)
+                                )}
+                                onError={handleTeamLogoError}
+                              />
+                              <span>{m.opponent_team_tag}</span>
                             </span>
                             <span className="text-[11px] text-slate-400">
                               ({m.stage})

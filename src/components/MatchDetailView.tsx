@@ -26,13 +26,16 @@ import {
   RefreshCw, 
   Sparkles,
   Layers,
-  Info
+  Info,
+  AlertCircle
 } from 'lucide-react';
 import MatchPlayerDetailCard from './MatchPlayerDetailCard';
 import { DOTA_HEROES_DICT } from '../lib/dota-heroes-zh';
 import { DOTA_ITEMS_MAP } from '../lib/dota-items';
+import { getTeamLogoUrl, handleTeamLogoError, getTeamLogoBgClass } from '../lib/team-logos';
 
 export interface MatchDetailViewProps {
+  key?: React.Key;
   /** 比赛完整战报数据 */
   match: MatchDetail;
   /** 英雄常量 (可选，具备内置中文兜底) */
@@ -140,7 +143,7 @@ export default function MatchDetailView({
         <tr 
           onClick={() => togglePlayerExpand(pKey)}
           className={cn(
-            "border-b border-slate-100 transition-all cursor-pointer select-none group",
+            "border-b border-slate-100 transition-colors cursor-pointer select-none group",
             isExpanded ? "bg-slate-50/90 shadow-2xs" : "hover:bg-slate-50/60"
           )}
         >
@@ -167,9 +170,19 @@ export default function MatchDetailView({
                 />
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-slate-800 text-xs truncate max-w-[130px] sm:max-w-[160px]">
-                  {player.personaname || player.name || 'Anonymous'}
-                </p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="font-bold text-slate-800 text-xs truncate max-w-[120px] sm:max-w-[160px]" title={player.name || player.personaname}>
+                    {player.name || player.personaname || 'Anonymous'}
+                  </p>
+                  {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
+                    <span 
+                      className="text-[10px] text-slate-400 font-mono font-normal truncate max-w-[85px] hidden sm:inline"
+                      title={`Steam 账号昵称: ${player.steam_persona}`}
+                    >
+                      ({player.steam_persona})
+                    </span>
+                  )}
+                </div>
                 <p className="text-[10px] text-slate-400 font-semibold truncate">
                   {heroNameZh}
                 </p>
@@ -195,16 +208,22 @@ export default function MatchDetailView({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1">
                   <Swords size={11} className="text-rose-400" />
-                  <span className="text-xs font-mono font-bold text-slate-700">{(player.hero_damage || 0).toLocaleString()}</span>
+                  <span className="text-xs font-mono font-bold text-slate-700">
+                    {player.hero_damage && player.hero_damage > 0 ? player.hero_damage.toLocaleString() : '-'}
+                  </span>
                 </div>
-                <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1 rounded">{damagePercent}%</span>
+                {teamTotalDamage > 0 && Number(damagePercent) > 0 && (
+                  <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1 rounded">{damagePercent}%</span>
+                )}
               </div>
-              <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                <div 
-                  style={{ width: `${damagePercent}%` }}
-                  className="h-full bg-rose-400 rounded-full"
-                />
-              </div>
+              {teamTotalDamage > 0 && Number(damagePercent) > 0 && (
+                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div 
+                    style={{ width: `${damagePercent}%` }}
+                    className="h-full bg-rose-400 rounded-full"
+                  />
+                </div>
+              )}
               {player.hero_healing > 0 && (
                 <div className="flex items-center gap-1 mt-0.5">
                   <Shield size={10} className="text-emerald-400" />
@@ -404,22 +423,52 @@ export default function MatchDetailView({
                 MATCH ID: {match.match_id}
               </span>
               <div className="flex items-center justify-center md:justify-start gap-4 sm:gap-6">
-                <div className="text-center">
-                  <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 font-bold" : "text-slate-400")}>
-                    {radiantTotalKills}
-                  </p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
-                    {match.radiant_team?.name || '天辉 (Radiant)'}
-                  </p>
+                <div className="flex items-center gap-3">
+                  {match.radiant_team && (
+                    <img
+                      src={getTeamLogoUrl(match.radiant_team.tag || match.radiant_team.name)}
+                      alt={match.radiant_team.name}
+                      className={cn(
+                        "w-10 h-10 sm:w-12 sm:h-12 rounded-xl p-1 border object-contain shrink-0 shadow-2xs",
+                        getTeamLogoBgClass(match.radiant_team.tag || match.radiant_team.name)
+                      )}
+                      referrerPolicy="no-referrer"
+                      onError={handleTeamLogoError}
+                    />
+                  )}
+                  <div className="text-center md:text-left">
+                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 font-bold" : "text-slate-400")}>
+                      {radiantTotalKills}
+                    </p>
+                    <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
+                      {match.radiant_team?.name || '天辉 (Radiant)'}
+                    </p>
+                  </div>
                 </div>
+
                 <div className="text-lg sm:text-2xl font-light text-slate-300">VS</div>
-                <div className="text-center">
-                  <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 font-bold" : "text-slate-400")}>
-                    {direTotalKills}
-                  </p>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
-                    {match.dire_team?.name || '夜魇 (Dire)'}
-                  </p>
+
+                <div className="flex items-center gap-3">
+                  <div className="text-center md:text-right">
+                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 font-bold" : "text-slate-400")}>
+                      {direTotalKills}
+                    </p>
+                    <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
+                      {match.dire_team?.name || '夜魇 (Dire)'}
+                    </p>
+                  </div>
+                  {match.dire_team && (
+                    <img
+                      src={getTeamLogoUrl(match.dire_team.tag || match.dire_team.name)}
+                      alt={match.dire_team.name}
+                      className={cn(
+                        "w-10 h-10 sm:w-12 sm:h-12 rounded-xl p-1 border object-contain shrink-0 shadow-2xs",
+                        getTeamLogoBgClass(match.dire_team.tag || match.dire_team.name)
+                      )}
+                      referrerPolicy="no-referrer"
+                      onError={handleTeamLogoError}
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -443,15 +492,41 @@ export default function MatchDetailView({
 
         {/* 选手战绩明细数据表 */}
         <div className="p-3 sm:p-6 md:p-8 space-y-8 sm:space-y-10">
+          {match.is_replay_corrupted && (
+            <div className="bg-amber-50/90 border border-amber-200/80 rounded-xl p-3.5 sm:p-4 text-xs text-amber-900 flex items-start gap-3 shadow-2xs">
+              <AlertCircle size={17} className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-amber-950 text-sm">V社官方比赛录像损坏说明</p>
+                <p className="text-amber-800/90 text-xs leading-relaxed">
+                  本场比赛（Match ID: {match.match_id}）由于 Valve 官方比赛录像文件损坏，无法提取深层录像日志（包括技能升级时序、每分钟金钱经验波动图与伤害详情）。系统严格遵照真实社区记录展示比分及选手 K/D/A、等级、GPM/XPM 等核心战绩，缺失数据按真实情况空白/横杠显示，绝不自行编造。
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* 天辉方 */}
           <div>
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
               <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+                {match.radiant_team && (
+                  <img
+                    src={getTeamLogoUrl(match.radiant_team.tag || match.radiant_team.name)}
+                    alt=""
+                    className={cn(
+                      "w-5 h-5 rounded-md p-0.5 border object-contain shrink-0",
+                      getTeamLogoBgClass(match.radiant_team.tag || match.radiant_team.name)
+                    )}
+                    referrerPolicy="no-referrer"
+                    onError={handleTeamLogoError}
+                  />
+                )}
                 <span className="truncate">天辉战队 · {match.radiant_team?.name || 'Team Radiant'}</span>
                 {match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
               </h3>
               <div className="flex-1 h-px bg-slate-100" />
-              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">总伤害 {radiantTotalDamage.toLocaleString()}</span>
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">
+                总伤害 {radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}
+              </span>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
               <table className="w-full text-left min-w-[650px] lg:min-w-full">
@@ -482,11 +557,25 @@ export default function MatchDetailView({
           <div>
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
               <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+                {match.dire_team && (
+                  <img
+                    src={getTeamLogoUrl(match.dire_team.tag || match.dire_team.name)}
+                    alt=""
+                    className={cn(
+                      "w-5 h-5 rounded-md p-0.5 border object-contain shrink-0",
+                      getTeamLogoBgClass(match.dire_team.tag || match.dire_team.name)
+                    )}
+                    referrerPolicy="no-referrer"
+                    onError={handleTeamLogoError}
+                  />
+                )}
                 <span className="truncate">夜魇战队 · {match.dire_team?.name || 'Team Dire'}</span>
                 {!match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
               </h3>
               <div className="flex-1 h-px bg-slate-100" />
-              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">总伤害 {direTotalDamage.toLocaleString()}</span>
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">
+                总伤害 {direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}
+              </span>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
               <table className="w-full text-left min-w-[650px] lg:min-w-full">

@@ -17,91 +17,29 @@ import {
   Layers,
   ChevronRight
 } from 'lucide-react';
-import { TI2026_SERIES_DETAILS, TI2026SeriesDetail } from '../data/ti2026-dataset';
+import { TI2026_SERIES_DETAILS, TI2026SeriesDetail, getTI2026SeriesById } from '../data/ti2026-dataset';
 import { TI2026_MATCHES } from '../data/ti2026-matches';
 import { formatDuration } from '../lib/dota-utils';
 import { cn } from '../lib/utils';
 import MatchDetailView from '../components/MatchDetailView';
 import Footer from '../components/Footer';
-import { buildFullTI2026MatchDetail, getTI2026SeriesById } from '../lib/ti2026-detail-builder';
+import { buildFullTI2026MatchDetail } from '../lib/ti2026-detail-builder';
+import { getTeamLogoUrl, handleTeamLogoError, getTeamLogoBgClass } from '../lib/team-logos';
+import { getDotaConstants, loadDotaConstants, DotaConstantsBundle } from '../lib/dota-constants-cache';
 
 export const SeriesDetailPage: React.FC = () => {
   const { seriesId } = useParams<{ seriesId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [heroes, setHeroes] = useState<any>({});
-  const [items, setItems] = useState<any>({});
-  const [abilities, setAbilities] = useState<any>({});
-  const [abilityIds, setAbilityIds] = useState<any>({});
+  // 使用全局单例常量缓存（同步即刻可用，永不空值，杜绝首屏闪烁与图片重载）
+  const [constants, setConstants] = useState<DotaConstantsBundle>(() => getDotaConstants());
 
-  // 异步获取常量
   useEffect(() => {
-    async function fetchConstants() {
-      try {
-        const [heroesRes, itemsRes, abilitiesRes, abilityIdsRes] = await Promise.allSettled([
-          axios.get('/api/constants/heroes'),
-          axios.get('/api/constants/items'),
-          axios.get('/api/constants/abilities'),
-          axios.get('/api/constants/ability_ids'),
-        ]);
-        if (heroesRes.status === 'fulfilled') setHeroes(heroesRes.value.data);
-        if (itemsRes.status === 'fulfilled') setItems(itemsRes.value.data);
-        if (abilitiesRes.status === 'fulfilled') setAbilities(abilitiesRes.value.data);
-        if (abilityIdsRes.status === 'fulfilled') setAbilityIds(abilityIdsRes.value.data);
-      } catch (e) {}
-    }
-    fetchConstants();
-  }, []);
-
-  // 物品 ID 到元数据对象的快速哈希映射
-  const itemsById = useMemo(() => {
-    const map: any = {};
-    if (items && Object.keys(items).length > 0) {
-      Object.values(items).forEach((item: any) => {
-        map[item.id] = item;
-      });
-    }
-    return map;
-  }, [items]);
-
-  // 技能 ID 到技能名称及属性图标的哈希映射
-  const abilitiesById = useMemo(() => {
-    const map: Record<string | number, any> = {};
-    if (!abilityIds || !abilities) return map;
-
-    Object.entries(abilityIds).forEach(([skillId, name]) => {
-      const abilityName = name as string;
-      const abilityDetail = abilities[abilityName];
-      const numId = Number(skillId);
-
-      const isAttributeBonus =
-        abilityName === 'special_bonus_attributes' ||
-        abilityName === 'attribute_bonus' ||
-        abilityName === 'invoker_attribute_bonus' ||
-        numId === 730 ||
-        numId === 5002 ||
-        numId === 5690;
-
-      const isTalent =
-        !isAttributeBonus &&
-        (abilityName.startsWith('special_bonus_') ||
-          abilityName.startsWith('talent_') ||
-          abilityName.includes('_talent_'));
-
-      map[skillId] = {
-        id: numId,
-        name: abilityName,
-        dname: abilityDetail?.dname || (isAttributeBonus ? '+2 全属性 (属性点)' : abilityName.replace(/_/g, ' ')),
-        img: abilityDetail?.img || `/apps/dota2/images/dota_react/abilities/${abilityName}.png`,
-        isTalent,
-        isAttributeBonus,
-        behavior: abilityDetail?.behavior,
-        desc: abilityDetail?.desc,
-      };
+    loadDotaConstants().then(bundle => {
+      setConstants(bundle);
     });
-    return map;
-  }, [abilityIds, abilities]);
+  }, []);
 
   // 解析传入的 ID，可能是 series_id，也可能是单场 match_id
   const resolvedSeries = useMemo<TI2026SeriesDetail | null>(() => {
@@ -127,8 +65,8 @@ export const SeriesDetailPage: React.FC = () => {
     return TI2026_SERIES_DETAILS[427702] || TI2026_SERIES_DETAILS[1133004] || Object.values(TI2026_SERIES_DETAILS)[0];
   }, [seriesId]);
 
-  // 当前选中的局数索引 (0..4)
-  const initialGameIndex = useMemo(() => {
+  // 当前选中的局数索引 (0..4) 直接从 URL 状态计算，完全消除多重 setState 造成的布局二次抖动
+  const activeGameIndex = useMemo(() => {
     const gameQuery = searchParams.get('game');
     if (gameQuery && resolvedSeries) {
       const gNum = parseInt(gameQuery, 10);
@@ -136,20 +74,15 @@ export const SeriesDetailPage: React.FC = () => {
         return gNum - 1;
       }
     }
-    // 如果是通过 match_id 进来的，自动定位到该局
-    if (seriesId && resolvedSeries) {
-      const idx = resolvedSeries.games.findIndex(g => String(g.match_id) === seriesId);
+    // 如果是通过 matchId query 或 match_id 进来的，自动定位到该局
+    const matchIdQuery = searchParams.get('matchId') || searchParams.get('match_id');
+    const targetMatchId = matchIdQuery || seriesId;
+    if (targetMatchId && resolvedSeries) {
+      const idx = resolvedSeries.games.findIndex(g => String(g.match_id) === String(targetMatchId));
       if (idx !== -1) return idx;
     }
     return 0;
   }, [searchParams, seriesId, resolvedSeries]);
-
-  const [activeGameIndex, setActiveGameIndex] = useState<number>(initialGameIndex);
-
-  // 监听 URL 变化时同步更新
-  useEffect(() => {
-    setActiveGameIndex(initialGameIndex);
-  }, [initialGameIndex]);
 
   if (!resolvedSeries) {
     return (
@@ -179,21 +112,6 @@ export const SeriesDetailPage: React.FC = () => {
 
   const isTeam1Winner = resolvedSeries.team1_score > resolvedSeries.team2_score;
   const isTeam2Winner = resolvedSeries.team2_score > resolvedSeries.team1_score;
-
-  // 战队 Logo 获取辅助
-  const getTeamLogo = (tag: string) => {
-    const map: Record<string, string> = {
-      'Falcons': 'https://cdn.steamusercontent.com/ugc/2349382218080175586/46889D91D0E47614B2CFA27EE90CE424E62F16C6/',
-      'LGD': 'https://cdn.steamusercontent.com/ugc/2056501198471186358/72DAA5EAE9F93F5676E4B1797DB0D09B661CD589/',
-      'Vision': 'https://cdn.steamusercontent.com/ugc/2029478798980993077/8E4FE882FA9EBBE1E897F2D1F3BD486BB8BE0324/',
-      'Spirit': 'https://cdn.steamusercontent.com/ugc/1841416972052136006/7B23E2A0129B2773D39B8F86E5BBFA3C337B6349/',
-      'Xtreme': 'https://cdn.steamusercontent.com/ugc/2029478798980993077/8E4FE882FA9EBBE1E897F2D1F3BD486BB8BE0324/',
-      'Tundra': 'https://cdn.steamusercontent.com/ugc/1841416972052136006/7B23E2A0129B2773D39B8F86E5BBFA3C337B6349/',
-      'Liquid': 'https://cdn.steamusercontent.com/ugc/1841416972052136006/7B23E2A0129B2773D39B8F86E5BBFA3C337B6349/',
-      'BB': 'https://cdn.steamusercontent.com/ugc/1841416972052136006/7B23E2A0129B2773D39B8F86E5BBFA3C337B6349/',
-    };
-    return map[tag] || 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
-  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -228,12 +146,14 @@ export const SeriesDetailPage: React.FC = () => {
           {/* 战队 1 */}
           <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-center md:justify-start">
             <img 
-              src={getTeamLogo(resolvedSeries.team1_tag)} 
+              src={getTeamLogoUrl(resolvedSeries.team1_tag || resolvedSeries.team1_name)} 
               alt={resolvedSeries.team1_name} 
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
-              }}
+              className={cn(
+                "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl p-1.5 border object-contain shadow-xs shrink-0",
+                getTeamLogoBgClass(resolvedSeries.team1_tag || resolvedSeries.team1_name)
+              )}
+              referrerPolicy="no-referrer"
+              onError={handleTeamLogoError}
             />
             <div className="text-center md:text-left">
               <h2 className={cn(
@@ -284,12 +204,14 @@ export const SeriesDetailPage: React.FC = () => {
               <p className="text-xs font-bold text-slate-400 mt-0.5">{resolvedSeries.team2_tag}</p>
             </div>
             <img 
-              src={getTeamLogo(resolvedSeries.team2_tag)} 
+              src={getTeamLogoUrl(resolvedSeries.team2_tag || resolvedSeries.team2_name)} 
               alt={resolvedSeries.team2_name} 
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-50 p-1.5 border border-slate-200 object-contain shadow-xs shrink-0"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/teams/team_placeholder.png';
-              }}
+              className={cn(
+                "w-12 h-12 sm:w-14 sm:h-14 rounded-2xl p-1.5 border object-contain shadow-xs shrink-0",
+                getTeamLogoBgClass(resolvedSeries.team2_tag || resolvedSeries.team2_name)
+              )}
+              referrerPolicy="no-referrer"
+              onError={handleTeamLogoError}
             />
           </div>
         </div>
@@ -316,8 +238,7 @@ export const SeriesDetailPage: React.FC = () => {
               <button
                 key={g.match_id}
                 onClick={() => {
-                  setActiveGameIndex(idx);
-                  setSearchParams({ game: String(idx + 1) });
+                  setSearchParams({ game: String(idx + 1) }, { replace: true });
                 }}
                 className={cn(
                   "px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl text-xs font-bold transition-all border flex items-center gap-2.5 sm:gap-3 shrink-0 cursor-pointer text-left shadow-2xs",
@@ -351,12 +272,13 @@ export const SeriesDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 当局比赛完整战报复盘视图 (布局结构与仪表盘单个比赛完全一致) */}
+      {/* 当局比赛完整战报复盘视图 (带 key 保证切换时状态与虚拟 DOM 彻底纯净，杜绝重叠抖动) */}
       <MatchDetailView
+        key={currentGame.match_id}
         match={currentGameMatchDetail}
-        heroes={heroes}
-        itemsById={itemsById}
-        abilitiesById={abilitiesById}
+        heroes={constants.heroes}
+        itemsById={constants.itemsById}
+        abilitiesById={constants.abilitiesById}
         gameTitle={`第 ${activeGameIndex + 1} 局 (Game ${activeGameIndex + 1}) · ${currentGame.radiant_win ? currentGame.radiant_team_tag : currentGame.dire_team_tag} 胜`}
       />
 

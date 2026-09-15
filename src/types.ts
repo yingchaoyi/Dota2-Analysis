@@ -204,18 +204,28 @@ export interface MatchDetail extends Partial<Match> {
     tag?: string;
     logo_url?: string;
   };
+  /** 是否由于回放损坏导致部分高级战报缺失（仅保留真实比分与选手基础数据） */
+  is_replay_corrupted?: boolean;
 }
 
 /**
  * 单场比赛中单名选手的深度详细战绩
  */
 export interface PlayerDetail {
+  /** 是否由于回放损坏导致部分高级战报缺失 */
+  is_replay_corrupted?: boolean;
   /** 选手 Steam 32位数字 Account ID (0 或未绑定表示匿名) */
   account_id: number;
-  /** Steam 社区昵称 */
+  /** 选手主显示名称 (优先官方比赛 ID，如 Yatoro) */
   personaname: string;
-  /** 战队/职业官方认证名称 (可选) */
+  /** 战队/职业官方认证比赛 ID (如 Yatoro) */
   name?: string;
+  /** 职业官方比赛名称 (如 Yatoro) */
+  pro_name?: string;
+  /** Steam 社区真实账号昵称 (如 征夷大将軍) */
+  steam_persona?: string;
+  /** 选手真实姓名 (如 Ilya Mulyarchuk) */
+  real_name?: string;
   /** 所用英雄数字 ID */
   hero_id: number;
   /** 击杀数 */

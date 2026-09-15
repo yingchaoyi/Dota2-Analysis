@@ -857,7 +857,7 @@ export const TI2026_SERIES: TI2026Series[] = [
     "team1_score": 0,
     "team2_name": "Team Spirit",
     "team2_tag": "Spirit",
-    "team2_score": 1,
+    "team2_score": 2,
     "winner_tag": "Spirit",
     "date": "2026-08-22",
     "format": "BO3"

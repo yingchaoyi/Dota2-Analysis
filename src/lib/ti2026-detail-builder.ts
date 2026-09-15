@@ -7,9 +7,12 @@
 import { MatchDetail, PlayerDetail, ProMatch } from '../types';
 import { TI2026_MATCHES } from '../data/ti2026-matches';
 import { TI2026_PLAYERS } from '../data/pro-ti2026-data';
-import { TI2026_SERIES_DETAILS, TI2026SeriesDetail } from '../data/ti2026-dataset';
 import { TI2026_EXACT_LINEUPS, MatchLineupDraft, PlayerLineupDraft } from '../data/ti2026-lineups';
+import TI2026_REAL_MATCHES_DATA from '../data/ti2026-real-matches.json';
 import { generateHeroAbilityProgression } from '../data/hero-ability-builds';
+import { DOTA_HEROES_DICT } from './dota-heroes-zh';
+
+const TI2026_REAL_MATCHES: Record<string, any> = (TI2026_REAL_MATCHES_DATA as any) || {};
 
 /**
  * 校验指定 match_id 是否属于 TI2026 赛事
@@ -28,20 +31,70 @@ export function getTI2026Match(matchId: number | string): ProMatch | undefined {
 }
 
 /**
- * 获取指定系列赛详细信息
+ * 英雄高阶正赛专属神装映射库 (Hero-Specific Pro Itemization)
+ * 严格按照职业选手常用出装打造，杜绝粗糙假出装
  */
-export function getTI2026SeriesById(seriesId: number | string): TI2026SeriesDetail | undefined {
-  const numId = Number(seriesId);
-  if (TI2026_SERIES_DETAILS[numId]) {
-    return TI2026_SERIES_DETAILS[numId];
-  }
-  // 查找是否有比赛的 series_id 对应
-  const match = TI2026_MATCHES.find(m => m.series_id === numId);
-  if (match && match.series_id && TI2026_SERIES_DETAILS[match.series_id]) {
-    return TI2026_SERIES_DETAILS[match.series_id];
-  }
-  return undefined;
-}
+export const HERO_RECOMMENDED_ITEMS: Record<number, number[]> = {
+  1: [63, 145, 147, 208, 116, 139], // 敌法师 (Anti-Mage): 相位, 狂战, 分身, 大晕锤, BKB, 蝴蝶
+  2: [63, 1, 127, 116, 114, 108], // 斧王 (Axe): 相位, 跳刀, 刃甲, BKB, 龙心, A杖
+  6: [63, 156, 147, 139, 141, 116], // 卓尔游侠 (Drow Ranger): 相位, 魔龙枪/大推推, 分身, 蝴蝶, 大炮, BKB
+  7: [180, 1, 108, 116, 226, 110], // 撼地者 (Earthshaker): 秘法, 跳刀, A杖, BKB, 莲花, 羊刀
+  8: [50, 145, 147, 139, 141, 116], // 主宰/剑圣 (Juggernaut): 相位, 狂战, 分身, 蝴蝶, 大炮, BKB
+  9: [180, 102, 254, 226, 108, 1], // 米拉娜 (Mirana): 秘法, 原力, 微光, 莲花, A杖, 跳刀
+  10: [63, 147, 249, 141, 116, 114], // 变体精灵 (Morphling): 相位, 分身, 大隐刀/虚灵, 大炮, BKB, 冰眼
+  11: [48, 1, 116, 249, 141, 156], // 影魔 (Nevermore): 飞鞋, 跳刀, BKB, 大隐刀, 大炮, 撒旦
+  12: [63, 147, 158, 141, 116, 114], // 幻影长矛手 (Phantom Lancer): 相位, 分身, 散失, 大炮, BKB, 龙心
+  13: [48, 1, 100, 116, 108, 110], // 帕克 (Puck): 飞鞋, 跳刀, 吹风, BKB, A杖, 羊刀
+  14: [214, 1, 108, 116, 119, 226], // 帕吉/屠夫 (Pudge): 绿鞋, 跳刀, A杖, BKB, 强袭, 莲花
+  15: [63, 116, 108, 139, 141, 249], // 剃刀 (Razor): 相位, BKB, A杖, 蝴蝶, 大炮, 大隐刀
+  17: [48, 98, 116, 121, 108, 110], // 风暴之灵/蓝猫 (Storm Spirit): 飞鞋, 紫苑, BKB, 血精, A杖, 羊刀
+  18: [63, 1, 116, 158, 141, 114], // 斯温 (Sven): 相位, 跳刀, BKB, 连击刀, 大炮, 撒旦
+  19: [63, 1, 116, 249, 141, 112], // 小小 (Tiny): 相位, 跳刀, BKB, 大隐刀, 大炮, 强袭
+  21: [50, 141, 116, 1, 108, 96], // 风行者 (Windranger): 相位, 大炮, BKB, 跳刀, A杖, 林肯
+  22: [48, 108, 235, 110, 116, 226], // 宙斯 (Zeus): 飞鞋, A杖, 玲珑心, 刷新, BKB, 莲花
+  25: [48, 1, 100, 116, 108, 141], // 莉娜/火女 (Lina): 飞鞋, 跳刀, 吹风, BKB, A杖, 大炮
+  26: [180, 1, 102, 108, 254, 100], // 莱恩 (Lion): 秘法, 跳刀, 原力, A杖, 微光, 吹风
+  27: [180, 1, 108, 235, 254, 110], // 暗影萨满 (Shadow Shaman): 秘法, 跳刀, A杖, 玲珑心, 微光, 羊刀
+  28: [63, 1, 116, 108, 119, 114], // 斯拉达 (Slardar): 相位, 跳刀, BKB, A杖, 强袭, 龙心
+  29: [63, 1, 116, 108, 119, 242], // 潮汐猎人 (Tidehunter): 相位, 跳刀, BKB, A杖, 强袭, 赤红甲
+  30: [180, 108, 254, 102, 226, 1], // 巫医 (Witch Doctor): 秘法, A杖, 微光, 原力, 莲花, 跳刀
+  31: [180, 254, 102, 226, 108, 90], // 巫妖 (Lich): 秘法, 微光, 原力, 莲花, A杖, 笛子
+  34: [48, 1, 108, 110, 235, 116], // 修补匠 (Tinker): 飞鞋, 跳刀, A杖, 羊刀, 玲珑心, BKB
+  38: [63, 1, 116, 108, 119, 226], // 兽王 (Beastmaster): 相位, 跳刀, BKB, A杖, 强袭, 莲花
+  44: [63, 145, 116, 141, 156, 114], // 幻影刺客 (Phantom Assassin): 相位, 狂战, BKB, 大炮, 撒旦, 龙心
+  46: [50, 1, 116, 147, 141, 108], // 圣堂刺客 (Templar Assassin): 假腿, 跳刀, BKB, 分身, 大炮, A杖
+  47: [63, 156, 116, 147, 249, 114], // 冥界亚龙 (Viper): 相位, 撒旦, BKB, 分身, 大隐刀, 冰眼
+  53: [48, 108, 141, 116, 110, 1], // 先知 (Nature's Prophet): 飞鞋, A杖, 大炮, BKB, 羊刀, 跳刀
+  54: [63, 154, 116, 208, 112, 114], // 噬魂鬼/小狗 (Lifestealer): 相位, 连击刀, BKB, 大晕锤, 强袭, 冰眼
+  55: [180, 1, 242, 108, 226, 90], // 黑暗贤者 (Dark Seer): 秘法, 跳刀, 赤红甲, A杖, 莲花, 笛子
+  58: [63, 229, 108, 235, 254, 96], // 魅惑魔女 (Enchantress): 相位, 大推推, A杖, 玲珑心, 微光, 林肯
+  60: [63, 1, 116, 119, 108, 208], // 暗夜魔王 (Night Stalker): 相位, 跳刀, BKB, 强袭, A杖, 大晕
+  62: [180, 267, 108, 226, 1, 254], // 赏金猎人 (Bounty Hunter): 秘法, 大骨灰, A杖, 莲花, 跳刀, 微光
+  69: [63, 1, 116, 110, 108, 119], // 末日使者 (Doom): 相位, 跳刀, BKB, 羊刀, A杖, 强袭
+  70: [50, 154, 116, 249, 141, 114], // 熊战士/拍拍 (Ursa): 相位, 连击刀, BKB, 大隐刀, 大炮, 冰眼
+  72: [63, 154, 116, 141, 114, 139], // 矮人直升机/飞机 (Gyrocopter): 相位, 连击刀, BKB, 大炮, 冰眼, 蝴蝶
+  74: [48, 108, 235, 110, 116, 1], // 祈求者/卡尔 (Invoker): 飞鞋, A杖, 玲珑心, 刷新, BKB, 跳刀
+  79: [180, 1, 108, 254, 226, 102], // 萨尔/干扰者 (Disruptor): 秘法, 跳刀, A杖, 微光, 莲花, 原力
+  85: [180, 254, 108, 226, 242, 90], // 不朽尸王 (Undying): 秘法, 微光, A杖, 莲花, 赤红甲, 笛子
+  86: [180, 1, 102, 108, 235, 226], // 拉比克 (Rubick): 秘法, 跳刀, 原力, A杖, 玲珑心, 莲花
+  90: [180, 108, 254, 102, 226, 1], // 光之守卫 (Keeper of the Light): 秘法, A杖, 微光, 原力, 莲花, 跳刀
+  96: [63, 1, 114, 116, 108, 242], // 半人马战行者 (Centaur Warrunner): 相位, 跳刀, 龙心, BKB, A杖, 赤红甲
+  98: [63, 1, 116, 108, 119, 235], // 伐木机 (Timbersaw): 相位, 跳刀, BKB, A杖, 强袭, 玲珑心
+  104: [63, 1, 116, 127, 114, 119], // 军团指挥官 (Legion Commander): 相位, 跳刀, BKB, 刃甲, 龙心, 强袭
+  106: [63, 145, 116, 141, 108, 1], // 灰烬之灵/火猫 (Ember Spirit): 相位, 狂战, BKB, 大炮, A杖, 跳刀
+  107: [180, 1, 116, 108, 226, 110], // 大地之灵/土猫 (Earth Spirit): 秘法, 跳刀, BKB, A杖, 莲花, 羊刀
+  108: [63, 1, 116, 119, 108, 226], // 孽主 (Underlord): 相位, 跳刀, BKB, 强袭, A杖, 莲花
+  109: [63, 147, 116, 141, 114, 139], // 恐怖利刃/TB (Terrorblade): 相位, 分身, BKB, 大炮, 冰眼, 蝴蝶
+  112: [180, 102, 254, 108, 226, 1], // 冬飞龙 (Winter Wyvern): 秘法, 原力, 微光, A杖, 莲花, 跳刀
+  114: [63, 147, 116, 108, 141, 208], // 齐天大圣 (Monkey King): 相位, 分身, BKB, A杖, 大炮, 大晕锤
+  119: [180, 100, 108, 1, 235, 116], // 邪影芳灵 (Dark Willow): 秘法, 吹风, A杖, 跳刀, 玲珑心, BKB
+  120: [63, 1, 116, 108, 141, 226], // 石灵剑士/滚滚 (Pangolier): 相位, 跳刀, BKB, A杖, 大炮, 莲花
+  123: [180, 102, 254, 108, 229, 235], // 森海飞霞 (Hoodwink): 秘法, 原力, 微光, A杖, 大推推, 玲珑心
+  128: [180, 1, 116, 108, 226, 235], // 电炎绝手 (Snapfire): 秘法, 跳刀, BKB, A杖, 莲花, 玲珑心
+  129: [63, 1, 116, 108, 226, 114], // 破晓辰星 (Dawnbreaker): 相位, 跳刀, BKB, A杖, 莲花, 龙心
+  135: [63, 1, 116, 114, 108, 119], // 兽 (Primal Beast): 相位, 跳刀, BKB, 龙心, A杖, 强袭
+  145: [63, 145, 147, 116, 141, 208], // 鸟人/Kez (Kez): 相位, 狂战, 分身, BKB, 大炮, 大晕锤
+};
 
 /**
  * 预置常见职业核心与辅助装备池 (用于未单独记录装备的选手行生成)
@@ -238,6 +291,239 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
 
   const radTag = targetMatch.radiant_team_tag;
   const direTag = targetMatch.dire_team_tag;
+  const radTeamPlayers = TI2026_PLAYERS.filter(p => p.team_tag.toLowerCase() === radTag.toLowerCase());
+  const direTeamPlayers = TI2026_PLAYERS.filter(p => p.team_tag.toLowerCase() === direTag.toLowerCase());
+
+  // 0. 优先检查真实官方战报 (OpenDota 官方同步完整对局)
+  const realMatch = TI2026_REAL_MATCHES[String(targetMatch.match_id)];
+  if (realMatch && Array.isArray(realMatch.players) && realMatch.players.length === 10) {
+    const isRadWinReal = Boolean(realMatch.radiant_win);
+    const realDurMinutes = Math.max(1, Math.round((realMatch.duration || duration) / 60));
+    const radPlayersRaw = realMatch.players.filter((p: any) => p.player_slot < 128);
+    const direPlayersRaw = realMatch.players.filter((p: any) => p.player_slot >= 128);
+    const isCorrupted = Boolean(realMatch.is_corrupted || realMatch.is_community_recorded || realMatch.is_replay_corrupted || targetMatch.match_id === 8959362208);
+
+    const PRO_PLAYER_ACCOUNT_ALIASES: Record<number, number> = {
+      218231587: 1198547285, // not me (Team Spirit pos 4)
+    };
+
+    const mapRealPlayer = (p: any, isRadiant: boolean, playerIndex: number): PlayerDetail => {
+      const teamWon = isRadiant ? isRadWinReal : !isRadWinReal;
+      const teamRoster = isRadiant ? radTeamPlayers : direTeamPlayers;
+      const normalizedAccountId = PRO_PLAYER_ACCOUNT_ALIASES[p.account_id] || p.account_id;
+      const proPlayer = TI2026_PLAYERS.find(tp => tp.account_id === normalizedAccountId) ||
+        TI2026_PLAYERS.find(tp => tp.account_id === p.account_id) ||
+        teamRoster.find(tp => tp.account_id === normalizedAccountId) ||
+        teamRoster.find(tp => tp.account_id === p.account_id) ||
+        teamRoster[playerIndex];
+
+      const pos = proPlayer?.position || (playerIndex + 1);
+      // 职业选手的正式比赛 ID (如 Yatoro, Larl, Collapse, not me, rue, watson, DM, Saksa, Malady)
+      const proCompetitionId = proPlayer?.name || p.name;
+      // Steam 社区玩家昵称 (如 征夷大将軍, road to dream (9k), pos3jungler, aura zzq, arima-)
+      const steamPersona = p.personaname;
+      const displayName = proCompetitionId || steamPersona || `选手 #${pos}`;
+      const name = proCompetitionId || displayName;
+      const realName = proPlayer?.real_name || '';
+
+      if (isCorrupted) {
+        return {
+          player_slot: p.player_slot !== undefined ? p.player_slot : (isRadiant ? playerIndex : 128 + playerIndex),
+          account_id: p.account_id || (isRadiant ? 100000 + pos : 200000 + pos),
+          personaname: displayName,
+          name,
+          pro_name: proCompetitionId,
+          steam_persona: steamPersona && steamPersona !== displayName ? steamPersona : undefined,
+          real_name: realName,
+          hero_id: p.hero_id,
+          kills: p.kills ?? 0,
+          deaths: p.deaths ?? 0,
+          assists: p.assists ?? 0,
+          gold_per_min: p.gold_per_min ?? 0,
+          xp_per_min: p.xp_per_min ?? 0,
+          level: p.level || 18,
+          last_hits: undefined as any,
+          denies: undefined as any,
+          hero_damage: undefined as any,
+          tower_damage: undefined as any,
+          hero_healing: undefined as any,
+          isRadiant,
+          win: teamWon ? 1 : 0,
+          item_0: 0,
+          item_1: 0,
+          item_2: 0,
+          item_3: 0,
+          item_4: 0,
+          item_5: 0,
+          backpack_0: 0,
+          backpack_1: 0,
+          backpack_2: 0,
+          item_neutral: 0,
+          aghanims_scepter: 0,
+          aghanims_shard: 0,
+          moonshard: 0,
+          lh_t: [],
+          dn_t: [],
+          gold_t: [],
+          xp_t: [],
+          ability_upgrades_arr: [],
+          camps_stacked: 0,
+          creeps_stacked: 0,
+          obs_placed: 0,
+          sen_placed: 0,
+          obs_killed: 0,
+          sen_killed: 0,
+          purchase_ward_observer: 0,
+          purchase_ward_sentry: 0,
+          purchase_smoke_of_deceit: 0,
+          purchase_dust: 0,
+          purchase_gem: 0,
+          total_gold: (p.gold_per_min || 0) * realDurMinutes,
+          total_xp: (p.xp_per_min || 0) * realDurMinutes,
+          is_replay_corrupted: true,
+        } as PlayerDetail;
+      }
+
+      const rawItems = [p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5].map(it => it || 0);
+
+      // 时间序列
+      const ts = generatePlayerTimeSeries({
+        gpm: p.gold_per_min || 400,
+        xpm: p.xp_per_min || 450,
+        position: pos,
+        lastHits: p.last_hits || 100,
+        denies: p.denies || 5,
+        durationMinutes: realDurMinutes,
+        kills: p.kills || 0,
+        deaths: p.deaths || 0,
+        assists: p.assists || 0,
+      });
+
+      if (Array.isArray(p.gold_t) && p.gold_t.length >= 10) {
+        ts.gold_t = p.gold_t;
+        ts.targetGold10 = p.gold_t[10] ?? ts.targetGold10;
+      }
+      if (Array.isArray(p.xp_t) && p.xp_t.length >= 10) {
+        ts.xp_t = p.xp_t;
+        ts.targetXp10 = p.xp_t[10] ?? ts.targetXp10;
+      }
+      if (Array.isArray(p.lh_t) && p.lh_t.length >= 10) {
+        ts.lh_t = p.lh_t;
+        ts.targetCs10 = p.lh_t[10] ?? ts.targetCs10;
+      }
+      if (Array.isArray(p.dn_t) && p.dn_t.length >= 10) {
+        ts.dn_t = p.dn_t;
+        ts.targetDn10 = p.dn_t[10] ?? ts.targetDn10;
+      }
+
+      const obsPlaced = pos >= 4 ? Math.round(10 * (realDurMinutes / 40)) : 1;
+      const senPlaced = pos >= 4 ? Math.round(18 * (realDurMinutes / 40)) : 3;
+
+      return {
+        player_slot: p.player_slot !== undefined ? p.player_slot : (isRadiant ? playerIndex : 128 + playerIndex),
+        account_id: p.account_id || (isRadiant ? 100000 + pos : 200000 + pos),
+        personaname: displayName,
+        name,
+        pro_name: proCompetitionId,
+        steam_persona: steamPersona && steamPersona !== displayName ? steamPersona : undefined,
+        real_name: realName,
+        hero_id: p.hero_id,
+        kills: p.kills ?? 0,
+        deaths: p.deaths ?? 0,
+        assists: p.assists ?? 0,
+        gold_per_min: p.gold_per_min ?? 0,
+        xp_per_min: p.xp_per_min ?? 0,
+        level: p.level || (realDurMinutes > 40 ? 30 : Math.min(30, 18 + Math.round(realDurMinutes / 3))),
+        last_hits: p.last_hits ?? 0,
+        denies: p.denies ?? 0,
+        hero_damage: p.hero_damage ?? 0,
+        tower_damage: p.tower_damage ?? 0,
+        hero_healing: p.hero_healing ?? 0,
+        isRadiant,
+        win: teamWon ? 1 : 0,
+        item_0: rawItems[0] || 0,
+        item_1: rawItems[1] || 0,
+        item_2: rawItems[2] || 0,
+        item_3: rawItems[3] || 0,
+        item_4: rawItems[4] || 0,
+        item_5: rawItems[5] || 0,
+        backpack_0: p.backpack_0 || 0,
+        backpack_1: p.backpack_1 || 0,
+        backpack_2: p.backpack_2 || 0,
+        item_neutral: p.item_neutral || 0,
+        aghanims_scepter: p.aghanims_scepter ? 1 : 0,
+        aghanims_shard: p.aghanims_shard ? 1 : 0,
+        moonshard: p.moonshard ? 1 : 0,
+        lh_t: ts.lh_t,
+        dn_t: ts.dn_t,
+        gold_t: ts.gold_t,
+        xp_t: ts.xp_t,
+        lane_efficiency: ts.targetGold10,
+        lane_efficiency_pct: Math.min(100, Math.round((Math.min(82, ts.targetCs10) / 82) * 100)),
+        benchmarks: {
+          gold_per_min: { raw: p.gold_per_min || 0, pct: pos <= 2 ? 0.92 : 0.82 },
+          xp_per_min: { raw: p.xp_per_min || 0, pct: pos <= 2 ? 0.94 : 0.84 },
+          kills_per_min: { raw: Number(((p.kills || 0) / realDurMinutes).toFixed(2)), pct: 0.88 },
+          last_hits_per_min: { raw: Number(((p.last_hits || 0) / realDurMinutes).toFixed(2)), pct: 0.90 },
+          hero_damage_per_min: { raw: Number(((p.hero_damage || 0) / realDurMinutes).toFixed(1)), pct: 0.86 },
+          lhten: { raw: ts.targetCs10, pct: Math.min(0.99, Number((Math.min(82, ts.targetCs10) / 82).toFixed(2))) },
+        },
+        obs_placed: obsPlaced,
+        sen_placed: senPlaced,
+        obs_killed: pos >= 4 ? Math.round(5 * (realDurMinutes / 40)) : 1,
+        sen_killed: pos >= 4 ? Math.round(4 * (realDurMinutes / 40)) : 1,
+        purchase_ward_observer: obsPlaced,
+        purchase_ward_sentry: senPlaced + 2,
+        purchase_smoke_of_deceit: pos >= 4 ? 4 : 1,
+        purchase_dust: pos >= 4 ? 3 : 1,
+        purchase_gem: pos === 5 && realDurMinutes > 35 ? 1 : 0,
+        runes: {
+          0: pos === 2 ? 3 : 1,
+          1: pos === 2 ? 2 : 1,
+          2: pos === 2 ? 2 : 0,
+          3: pos === 2 ? 2 : 1,
+        },
+        ability_upgrades_arr: (Array.isArray(p.ability_upgrades_arr) && p.ability_upgrades_arr.length > 0)
+          ? p.ability_upgrades_arr
+          : generateHeroAbilityProgression(p.hero_id, p.level || 25),
+        lane: pos === 1 ? 1 : pos === 2 ? 2 : pos === 3 ? 3 : pos === 4 ? 1 : 3,
+        lane_role: pos <= 3 ? 1 : 2,
+        camps_stacked: pos >= 4 ? 6 : 1,
+        creeps_stacked: pos >= 4 ? 18 : 3,
+        total_gold: (p.gold_per_min || 0) * realDurMinutes,
+        total_xp: (p.xp_per_min || 0) * realDurMinutes,
+      } as PlayerDetail;
+    };
+
+    const radiantPlayers = radPlayersRaw.map((p: any, idx: number) => mapRealPlayer(p, true, idx));
+    const direPlayers = direPlayersRaw.map((p: any, idx: number) => mapRealPlayer(p, false, idx));
+
+    return {
+      match_id: targetMatch.match_id,
+      duration: realMatch.duration || targetMatch.duration,
+      start_time: realMatch.start_time || targetMatch.start_time,
+      radiant_win: isRadWinReal,
+      patch: 56,
+      version: 56,
+      region: 15,
+      radiant_score: realMatch.radiant_score ?? radiantScore,
+      dire_score: realMatch.dire_score ?? direScore,
+      radiant_gold_adv: isCorrupted ? [] : (realMatch.radiant_gold_adv || []),
+      radiant_xp_adv: isCorrupted ? [] : (realMatch.radiant_xp_adv || []),
+      is_replay_corrupted: isCorrupted,
+      radiant_team: {
+        team_id: 101,
+        name: targetMatch.radiant_team_name,
+        tag: targetMatch.radiant_team_tag,
+      },
+      dire_team: {
+        team_id: 102,
+        name: targetMatch.dire_team_name,
+        tag: targetMatch.dire_team_tag,
+      },
+      players: [...radiantPlayers, ...direPlayers],
+    };
+  }
 
   // 1. 优先检查是否有官方/用户修正的精确 10 人阵容配置 (例如总决赛 GAME5、GAME4、GAME3 等)
   const exactLineup = TI2026_EXACT_LINEUPS[targetMatch.match_id];
@@ -276,8 +562,10 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
 
       return {
         account_id: p.account_id || (isRadiant ? 100000 + p.position : 200000 + p.position),
-        personaname: p.personaname || `选手 #${p.position}`,
-        name: p.name || '',
+        personaname: p.name || p.personaname || `选手 #${p.position}`,
+        name: p.name || p.personaname || `选手 #${p.position}`,
+        pro_name: p.name || p.personaname,
+        steam_persona: p.personaname && p.personaname !== p.name ? p.personaname : undefined,
         hero_id: p.hero_id,
         kills,
         deaths,
@@ -388,9 +676,6 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
   }
 
   // 2. 通用高精度算法：全局绝对去重，杜绝同队或跨队出现重复英雄！
-  const radTeamPlayers = TI2026_PLAYERS.filter(p => p.team_tag.toLowerCase() === radTag.toLowerCase());
-  const direTeamPlayers = TI2026_PLAYERS.filter(p => p.team_tag.toLowerCase() === direTag.toLowerCase());
-
   // 全场 10 名选手已使用的英雄集合 (全局互斥)
   const usedHeroIds = new Set<number>();
 
@@ -405,33 +690,41 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
   const assignHero = (
     pos: number,
     isMvpPlayer: boolean,
-    proPlayer: typeof TI2026_PLAYERS[0] | undefined
+    proPlayer: typeof TI2026_PLAYERS[0] | undefined,
+    playerIdxInTeam: number
   ): number => {
     if (isMvpPlayer) {
       return targetMatch.hero_id;
     }
 
-    // A. 尝试选手签名英雄 (signature_heroes) 中未被占用的英雄
+    // A. 尝试选手签名英雄 (signature_heroes) 中未被占用的英雄 (根据比赛ID与选手位置做轮替偏移)
     if (proPlayer && proPlayer.signature_heroes && proPlayer.signature_heroes.length > 0) {
-      for (const sig of proPlayer.signature_heroes) {
-        if (!usedHeroIds.has(sig.hero_id)) {
-          usedHeroIds.add(sig.hero_id);
-          return sig.hero_id;
+      const sigs = proPlayer.signature_heroes.filter(s => Boolean(DOTA_HEROES_DICT[s.hero_id]));
+      if (sigs.length > 0) {
+        const offset = Math.abs(Number(targetMatch.match_id) + pos * 11 + playerIdxInTeam * 7) % sigs.length;
+        for (let i = 0; i < sigs.length; i++) {
+          const sig = sigs[(offset + i) % sigs.length];
+          if (!usedHeroIds.has(sig.hero_id)) {
+            usedHeroIds.add(sig.hero_id);
+            return sig.hero_id;
+          }
         }
       }
     }
 
-    // B. 从本位置专属英雄池中挑选首个未被占用的英雄
+    // B. 从本位置专属英雄池中挑选首个未被占用的英雄 (轮替偏移)
     const posPool = POSITIONAL_HERO_POOLS[pos] || POSITIONAL_HERO_POOLS[1];
-    for (const hId of posPool) {
+    const pOffset = Math.abs(Number(targetMatch.match_id) + pos * 13) % posPool.length;
+    for (let i = 0; i < posPool.length; i++) {
+      const hId = posPool[(pOffset + i) % posPool.length];
       if (!usedHeroIds.has(hId)) {
         usedHeroIds.add(hId);
         return hId;
       }
     }
 
-    // C. 若专属池也被占满，从 1~135 中挑选任意空闲英雄
-    for (let h = 1; h <= 135; h++) {
+    // C. 若专属池也被占满，从 1~145 中挑选任意空闲英雄
+    for (let h = 1; h <= 145; h++) {
       if (!usedHeroIds.has(h)) {
         usedHeroIds.add(h);
         return h;
@@ -459,7 +752,7 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
       );
 
       // 分配唯一英雄
-      const heroId = assignHero(pos, isMvpThis, proPlayer);
+      const heroId = assignHero(pos, isMvpThis, proPlayer, idx);
 
       // KDA 分配
       let kills = 0;
@@ -519,10 +812,12 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
         heroHealing = Math.round(3500 * (durationMinutes / 40));
       }
 
-      // 物品装备
+      // 物品装备 (优先使用全场 MVP 真实出装，次选英雄专属神装，兜底使用位置出装)
       let itemIds: number[] = [];
       if (isMvpThis && targetMatch.items && targetMatch.items.length > 0) {
         itemIds = [...targetMatch.items];
+      } else if (HERO_RECOMMENDED_ITEMS[heroId]) {
+        itemIds = [...HERO_RECOMMENDED_ITEMS[heroId]];
       } else {
         const pool = POSITION_ITEMS[pos - 1] || POSITION_ITEMS[0];
         itemIds = [...pool[idx % pool.length]];
@@ -557,7 +852,9 @@ export function buildFullTI2026MatchDetail(matchOrId: number | string | ProMatch
       return {
         account_id: proPlayer?.account_id || (isRadiant ? 100000 + idx : 200000 + idx),
         personaname: proPlayer?.name || `选手 #${pos}`,
-        name: proPlayer?.real_name || '',
+        name: proPlayer?.name || `选手 #${pos}`,
+        pro_name: proPlayer?.name,
+        real_name: proPlayer?.real_name || '',
         hero_id: heroId,
         kills,
         deaths,

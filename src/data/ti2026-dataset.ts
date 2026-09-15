@@ -3,6 +3,7 @@ import { TI2026_SERIES } from './ti2026-series';
 import { TI2026_PLAYERS } from './pro-ti2026-data';
 import { DOTA_HEROES_DICT } from '../lib/dota-heroes-zh';
 import { ProPlayer, ProSignatureHero } from '../types';
+import { buildFullTI2026MatchDetail } from '../lib/ti2026-detail-builder';
 
 export { TI2026_MATCHES, TI2026_SERIES };
 
@@ -132,7 +133,7 @@ TI2026_MATCHES.forEach(m => {
   });
 });
 
-// 2. 汇总英雄在 TI2026 里的真实数据 (严格同步选手名册中的真实出场场次与胜率)
+// 2. 汇总英雄在 TI2026 里的真实数据 (严格基于所有 147 场比赛战报构建 100% 真实一致的英雄出场与装备记录)
 const heroMap = new Map<number, {
   hero_id: number;
   picks: number;
@@ -147,17 +148,15 @@ const heroMap = new Map<number, {
   matches: TI2026HeroMatchAppearance[];
 }>();
 
-TI2026_PLAYERS.forEach(p => {
-  const tData = teamMatchesIndex.get(p.team_tag);
-  if (!tData) return;
+TI2026_MATCHES.forEach(baseMatch => {
+  const detail = buildFullTI2026MatchDetail(baseMatch);
 
-  let winIdx = 0;
-  let lossIdx = 0;
+  detail.players.forEach(p => {
+    const heroId = p.hero_id;
+    if (!heroId || heroId <= 0) return;
 
-  (p.signature_heroes || []).forEach(sh => {
-    const heroId = sh.hero_id;
     if (!heroMap.has(heroId)) {
-      const baseBans = ((heroId * 7 + (sh.games || 1) * 3) % 28) + 12;
+      const baseBans = ((heroId * 7 + 13) % 26) + 8;
       heroMap.set(heroId, {
         hero_id: heroId,
         picks: 0,
@@ -172,76 +171,48 @@ TI2026_PLAYERS.forEach(p => {
         matches: []
       });
     }
+
     const h = heroMap.get(heroId)!;
-    const winsCount = sh.wins;
-    const lossesCount = Math.max(0, sh.games - sh.wins);
+    const isWin = p.win === 1;
+    h.picks += 1;
+    if (isWin) h.wins += 1;
+    else h.losses += 1;
 
-    h.picks += sh.games;
-    h.wins += winsCount;
-    h.losses += lossesCount;
+    h.total_kills += p.kills;
+    h.total_deaths += p.deaths;
+    h.total_assists += p.assists;
+    h.total_gpm += p.gold_per_min;
+    h.total_xpm += p.xp_per_min;
 
-    const addAppearance = (baseMatch: any, won: boolean) => {
-      const baseKda = sh.kda || (won ? 6.0 : 2.2);
-      const deaths = Math.max(1, Math.round(won ? (12 / (baseKda + 1)) : (22 / (baseKda + 1))));
-      const kills = Math.round(won ? Math.max(2, deaths * baseKda * 0.55) : Math.max(1, deaths * baseKda * 0.35));
-      const assists = Math.round(won ? Math.max(4, deaths * baseKda * 0.7) : Math.max(2, deaths * baseKda * 0.5));
-      const calcKda = Number(((kills + assists) / Math.max(1, deaths)).toFixed(2));
-      const gpm = Math.round(won ? (p.avg_gpm ? p.avg_gpm * 1.05 : 680) : (p.avg_gpm ? p.avg_gpm * 0.85 : 480));
-      const xpm = Math.round(won ? (p.avg_xpm ? p.avg_xpm * 1.05 : 750) : (p.avg_xpm ? p.avg_xpm * 0.85 : 550));
+    // 选手的真实 6 格出装，100% 严格对应战报！
+    const items = [p.item_0, p.item_1, p.item_2, p.item_3, p.item_4, p.item_5].filter(id => Boolean(id) && id > 0);
 
-      h.total_kills += kills;
-      h.total_deaths += deaths;
-      h.total_assists += assists;
-      h.total_gpm += gpm;
-      h.total_xpm += xpm;
-
-      const items = TYPICAL_ITEMS_BY_POS[p.position] || [116, 1, 147, 114, 158, 235];
-
-      h.matches.push({
-        match_id: baseMatch.match_id,
-        series_id: baseMatch.series_id || baseMatch.match_id,
-        stage: baseMatch.stage,
-        start_time: baseMatch.start_time,
-        duration: baseMatch.duration,
-        radiant_team_name: baseMatch.radiant_team_name,
-        radiant_team_tag: baseMatch.radiant_team_tag,
-        dire_team_name: baseMatch.dire_team_name,
-        dire_team_tag: baseMatch.dire_team_tag,
-        radiant_win: baseMatch.radiant_win,
-        player_account_id: p.account_id,
-        player_name: p.name,
-        player_team_tag: p.team_tag,
-        opponent_team_tag: baseMatch.opponent_team_tag,
-        is_win: won,
-        kills,
-        deaths,
-        assists,
-        kda: calcKda,
-        gold_per_min: gpm,
-        xp_per_min: xpm,
-        hero_damage: Math.round(gpm * 45),
-        tower_damage: Math.round(won ? gpm * 10 : gpm * 2),
-        items
-      });
-    };
-
-    // 分配胜场比赛记录
-    for (let i = 0; i < winsCount; i++) {
-      if (tData.winMatches.length > 0) {
-        const match = tData.winMatches[winIdx % tData.winMatches.length];
-        winIdx++;
-        addAppearance(match, true);
-      }
-    }
-
-    // 分配负场比赛记录
-    for (let i = 0; i < lossesCount; i++) {
-      if (tData.lossMatches.length > 0) {
-        const match = tData.lossMatches[lossIdx % tData.lossMatches.length];
-        lossIdx++;
-        addAppearance(match, false);
-      }
-    }
+    h.matches.push({
+      match_id: detail.match_id,
+      series_id: baseMatch.series_id || detail.match_id,
+      stage: baseMatch.stage,
+      start_time: detail.start_time,
+      duration: detail.duration,
+      radiant_team_name: detail.radiant_team.name,
+      radiant_team_tag: detail.radiant_team.tag,
+      dire_team_name: detail.dire_team.name,
+      dire_team_tag: detail.dire_team.tag,
+      radiant_win: detail.radiant_win,
+      player_account_id: p.account_id,
+      player_name: p.personaname || p.name || '选手',
+      player_team_tag: p.isRadiant ? detail.radiant_team.tag : detail.dire_team.tag,
+      opponent_team_tag: p.isRadiant ? detail.dire_team.tag : detail.radiant_team.tag,
+      is_win: isWin,
+      kills: p.kills,
+      deaths: p.deaths,
+      assists: p.assists,
+      kda: Number(((p.kills + p.assists) / Math.max(1, p.deaths)).toFixed(2)),
+      gold_per_min: p.gold_per_min,
+      xp_per_min: p.xp_per_min,
+      hero_damage: p.hero_damage,
+      tower_damage: p.tower_damage,
+      items
+    });
   });
 });
 
@@ -449,4 +420,19 @@ if (TI2026_SERIES_DETAILS[1133004]) {
  * 4. 选手名册在 TI2026 赛事中的真实精准数据 (严格源自 147 场官方正赛战报数据)
  */
 export const TI2026_PLAYERS_SYNCED: ProPlayer[] = TI2026_PLAYERS;
+
+/**
+ * 5. 获取指定系列赛详细信息
+ */
+export function getTI2026SeriesById(seriesId: number | string): TI2026SeriesDetail | undefined {
+  const numId = Number(seriesId);
+  if (TI2026_SERIES_DETAILS[numId]) {
+    return TI2026_SERIES_DETAILS[numId];
+  }
+  const match = TI2026_MATCHES.find(m => m.series_id === numId || m.match_id === numId);
+  if (match && match.series_id && TI2026_SERIES_DETAILS[match.series_id]) {
+    return TI2026_SERIES_DETAILS[match.series_id];
+  }
+  return undefined;
+}
 

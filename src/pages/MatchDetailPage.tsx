@@ -4,7 +4,7 @@
  * 包含天辉/夜魇全场总览、10 名选手全景战绩表、伤害条、装备/A杖/魔晶、录像解析触发器 (Request Parse)、以及每位选手的战术明细卡片
  */
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { MatchDetail } from '../types';
@@ -12,55 +12,52 @@ import { ArrowLeft, Trophy, Shield, ChevronRight } from 'lucide-react';
 import Footer from '../components/Footer';
 import MatchDetailView from '../components/MatchDetailView';
 import { isTI2026Match, buildFullTI2026MatchDetail, getTI2026Match } from '../lib/ti2026-detail-builder';
+import { getDotaConstants, loadDotaConstants, DotaConstantsBundle } from '../lib/dota-constants-cache';
 
 export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [match, setMatch] = useState<MatchDetail | null>(null);
-  const [heroes, setHeroes] = useState<any>({});
-  const [items, setItems] = useState<any>({});
-  const [abilities, setAbilities] = useState<any>({});
-  const [abilityIds, setAbilityIds] = useState<any>({});
-  const [loading, setLoading] = useState(true);
+
+  const isTI = id ? isTI2026Match(id) : false;
+  const tiMatchMeta = id ? getTI2026Match(id) : undefined;
+
+  // 1. 如果是 TI 比赛，直接同步就绪，杜绝全屏 Loading 旋转动画导致的整个页面突兀闪烁
+  const [match, setMatch] = useState<MatchDetail | null>(() => {
+    if (id && isTI2026Match(id)) {
+      return buildFullTI2026MatchDetail(id);
+    }
+    return null;
+  });
+
+  const [constants, setConstants] = useState<DotaConstantsBundle>(() => getDotaConstants());
+  const [loading, setLoading] = useState<boolean>(() => !id || (!isTI2026Match(id) && !match));
 
   // 录像深度解析状态 (针对 OpenDota 玩家比赛)
   const [isParsing, setIsParsing] = useState(false);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
 
-  const isTI = id ? isTI2026Match(id) : false;
-  const tiMatchMeta = id ? getTI2026Match(id) : undefined;
-
   useEffect(() => {
     async function fetchData() {
       if (!id) return;
+
+      // 如果是 TI2026 比赛，数据在本地瞬间构造完成，无需任何等待
+      if (isTI2026Match(id)) {
+        const detail = buildFullTI2026MatchDetail(id);
+        setMatch(detail);
+        setLoading(false);
+        loadDotaConstants().then(bundle => setConstants(bundle));
+        return;
+      }
+
       setLoading(true);
-
       try {
-        // 1. 如果是 TI2026 正赛编号，立即同步构造全景 10 人深度战报
-        if (isTI2026Match(id)) {
-          const detail = buildFullTI2026MatchDetail(id);
-          setMatch(detail);
-        }
-
-        // 2. 异步拉取官方常量字典（若失败则 MatchDetailView 自带完备中文兜底）
-        const [heroesRes, itemsRes, abilitiesRes, abilityIdsRes] = await Promise.allSettled([
-          axios.get('/api/constants/heroes'),
-          axios.get('/api/constants/items'),
-          axios.get('/api/constants/abilities'),
-          axios.get('/api/constants/ability_ids'),
+        const [bundle, matchRes] = await Promise.all([
+          loadDotaConstants(),
+          axios.get(`/api/matches/${id}`)
         ]);
-
-        if (heroesRes.status === 'fulfilled') setHeroes(heroesRes.value.data);
-        if (itemsRes.status === 'fulfilled') setItems(itemsRes.value.data);
-        if (abilitiesRes.status === 'fulfilled') setAbilities(abilitiesRes.value.data);
-        if (abilityIdsRes.status === 'fulfilled') setAbilityIds(abilityIdsRes.value.data);
-
-        // 3. 如果非 TI 比赛（如玩家个人排位/开黑战绩），向后端请求真实 OpenDota 战报
-        if (!isTI2026Match(id)) {
-          const matchRes = await axios.get(`/api/matches/${id}`);
-          if (matchRes.data && matchRes.data.match_id) {
-            setMatch(matchRes.data);
-          }
+        setConstants(bundle);
+        if (matchRes.data && matchRes.data.match_id) {
+          setMatch(matchRes.data);
         }
       } catch (err) {
         console.error('加载比赛详情异常:', err);
@@ -71,55 +68,6 @@ export default function MatchDetailPage() {
 
     fetchData();
   }, [id]);
-
-  // 物品 ID 到元数据对象的快速哈希映射
-  const itemsById = useMemo(() => {
-    const map: any = {};
-    if (items && Object.keys(items).length > 0) {
-      Object.values(items).forEach((item: any) => {
-        map[item.id] = item;
-      });
-    }
-    return map;
-  }, [items]);
-
-  // 技能 ID 到技能名称及属性图标的哈希映射
-  const abilitiesById = useMemo(() => {
-    const map: Record<string | number, any> = {};
-    if (!abilityIds || !abilities) return map;
-
-    Object.entries(abilityIds).forEach(([skillId, name]) => {
-      const abilityName = name as string;
-      const abilityDetail = abilities[abilityName];
-      const numId = Number(skillId);
-
-      const isAttributeBonus =
-        abilityName === 'special_bonus_attributes' ||
-        abilityName === 'attribute_bonus' ||
-        abilityName === 'invoker_attribute_bonus' ||
-        numId === 730 ||
-        numId === 5002 ||
-        numId === 5690;
-
-      const isTalent =
-        !isAttributeBonus &&
-        (abilityName.startsWith('special_bonus_') ||
-          abilityName.startsWith('talent_') ||
-          abilityName.includes('_talent_'));
-
-      map[skillId] = {
-        id: numId,
-        name: abilityName,
-        dname: abilityDetail?.dname || (isAttributeBonus ? '+2 全属性 (属性点)' : abilityName.replace(/_/g, ' ')),
-        img: abilityDetail?.img || `/apps/dota2/images/dota_react/abilities/${abilityName}.png`,
-        isTalent,
-        isAttributeBonus,
-        behavior: abilityDetail?.behavior,
-        desc: abilityDetail?.desc,
-      };
-    });
-    return map;
-  }, [abilityIds, abilities]);
 
   // 发起录像深度解析请求
   const handleRequestParse = async () => {
@@ -214,9 +162,9 @@ export default function MatchDetailPage() {
       {/* 单场完整战报结构：包含大横幅、全员表格、伤害条、装备、魔晶、展开卡片 */}
       <MatchDetailView
         match={match}
-        heroes={heroes}
-        itemsById={itemsById}
-        abilitiesById={abilitiesById}
+        heroes={constants.heroes}
+        itemsById={constants.itemsById}
+        abilitiesById={constants.abilitiesById}
         showParseAction={!isTI}
         onParseRequest={handleRequestParse}
         isParsing={isParsing}
