@@ -118,6 +118,7 @@ export default function PlayerAllHeroesPage() {
     }
 
     loadData();
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [playerId]);
 
   // 构建天梯评分映射表
@@ -273,7 +274,7 @@ export default function PlayerAllHeroesPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-24 text-slate-800">
       {/* 顶部选手背景横幅与导航 */}
-      <div className="bg-white border-b border-slate-200 sticky top-16 z-40 shadow-xs">
+      <div className="bg-white border-b border-slate-200 shadow-2xs relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button

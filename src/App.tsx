@@ -4,6 +4,7 @@
  */
 
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
 import { LayoutDashboard, Users, BarChart2, Search, Flame, Trophy, Swords } from 'lucide-react';
 import { cn } from './lib/dota-utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -17,6 +18,14 @@ import SynergyLeaderboardPage from './pages/SynergyLeaderboardPage';
 import ProPlayersPage from './pages/ProPlayersPage';
 import { TI2026HeroStatsPage } from './pages/TI2026HeroStatsPage';
 import { SeriesDetailPage } from './pages/SeriesDetailPage';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 function Navbar() {
   const location = useLocation();
@@ -71,6 +80,7 @@ function Navbar() {
 export default function App() {
   return (
     <Router>
+      <ScrollToTop />
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-slate-900/10 w-full max-w-full overflow-x-hidden">
         <Navbar />
         <main className="pt-16 flex-grow w-full max-w-full overflow-x-hidden">
