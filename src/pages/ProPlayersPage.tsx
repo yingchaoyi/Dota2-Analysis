@@ -182,16 +182,18 @@ export default function ProPlayersPage() {
       // 轮次过滤
       if (seriesRoundFilter !== 'all') {
         if (isEWC) {
-          if (seriesRoundFilter === 'Round 1' && !s.round_label.includes('Round 1')) return false;
-          if (seriesRoundFilter === 'Round 2' && !s.round_label.includes('Round 2')) return false;
-          if (seriesRoundFilter === 'Round 3' && !s.round_label.includes('Round 3')) return false;
-          if (seriesRoundFilter === 'Round 4' && !s.round_label.includes('Round 4')) return false;
-          if (seriesRoundFilter === 'Round 5' && !s.round_label.includes('Round 5')) return false;
-          if (seriesRoundFilter === 'Round 6' && !s.round_label.includes('Round 6')) return false;
-          if (seriesRoundFilter === '1/4决赛' && !s.round_label.includes('1/4')) return false;
+          if (seriesRoundFilter === 'Round 1' && !s.round_label.includes('Round 1') && s.date !== '2026-07-07') return false;
+          if (seriesRoundFilter === 'Round 2' && !s.round_label.includes('Round 2') && s.date !== '2026-07-08') return false;
+          if (seriesRoundFilter === 'Round 3' && !s.round_label.includes('Round 3') && s.date !== '2026-07-09') return false;
+          if (seriesRoundFilter === 'Round 4' && !s.round_label.includes('Round 4') && s.date !== '2026-07-10') return false;
+          if (seriesRoundFilter === 'Round 5' && !s.round_label.includes('Round 5') && s.date !== '2026-07-11') return false;
+          if (seriesRoundFilter === 'Round 6' && !s.round_label.includes('Round 6') && s.date !== '2026-07-12') return false;
+          if (seriesRoundFilter === '突围赛' && !s.round_label.includes('突围') && s.stage_type !== 'elimination') return false;
+          if (seriesRoundFilter === '淘汰赛首轮' && !s.round_label.includes('首轮') && !s.round_label.includes('R1') && !s.round_label.includes('1/8')) return false;
+          if (seriesRoundFilter === '1/4决赛' && !s.round_label.includes('1/4') && !s.round_label.includes('四分之一') && !s.stage_name.includes('四分之一')) return false;
           if (seriesRoundFilter === '半决赛' && !s.round_label.includes('半决赛')) return false;
           if (seriesRoundFilter === '季军' && !s.round_label.includes('季军')) return false;
-          if (seriesRoundFilter === '总决赛' && !s.round_label.includes('总决赛')) return false;
+          if (seriesRoundFilter === '总决赛' && !s.round_label.includes('总决赛') && s.series_id !== 1122069 && s.series_id !== 10076) return false;
         } else {
           if (seriesRoundFilter === 'R1' && !s.round_label.includes('R1')) return false;
           if (seriesRoundFilter === 'R2' && !s.round_label.includes('R2')) return false;
@@ -633,8 +635,9 @@ export default function ProPlayersPage() {
                   {(isEWC
                     ? [
                         { id: 'all', label: `全部阶段 (${EWC2026_SERIES.length})` },
-                        { id: 'group', label: '小组赛阶段 (68)' },
-                        { id: 'playoff', label: '正赛淘汰赛 (8)' },
+                        { id: 'group', label: '小组赛阶段 (61)' },
+                        { id: 'elimination', label: '突围晋级赛 (3)' },
+                        { id: 'playoff', label: '正赛淘汰赛 (12)' },
                       ]
                     : [
                         { id: 'all', label: `全部阶段 (${TI2026_SERIES.length})` },
@@ -678,16 +681,22 @@ export default function ProPlayersPage() {
                               { id: 'Round 2', label: 'Round 2 (12组)' },
                               { id: 'Round 3', label: 'Round 3 (12组)' },
                               { id: 'Round 4', label: 'Round 4 (12组)' },
-                              { id: 'Round 5', label: 'Round 5 (8组)' },
-                              { id: 'Round 6', label: 'Round 6 (12组)' },
+                              { id: 'Round 5', label: 'Round 5 (7组)' },
+                              { id: 'Round 6', label: 'Round 6 (6组)' },
+                            ]
+                          : []),
+                        ...(seriesStageFilter === 'all' || seriesStageFilter === 'elimination'
+                          ? [
+                              { id: '突围赛', label: '突围晋级赛 (3组)' },
                             ]
                           : []),
                         ...(seriesStageFilter === 'all' || seriesStageFilter === 'playoff'
                           ? [
+                              { id: '淘汰赛首轮', label: '淘汰赛首轮 (4组)' },
                               { id: '1/4决赛', label: '1/4决赛 (4组)' },
                               { id: '半决赛', label: '半决赛 (2组)' },
                               { id: '季军', label: '季军赛 (1组)' },
-                              { id: '总决赛', label: '终极总决赛 (#10076)' },
+                              { id: '总决赛', label: '终极总决赛 (#1122069)' },
                             ]
                           : []),
                       ]
@@ -944,7 +953,7 @@ export default function ProPlayersPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredSeries.map(s => {
-                  const isGrandFinal = isEWC ? s.series_id === 10076 : s.series_id === 427702;
+                  const isGrandFinal = isEWC ? (s.series_id === 1122069 || s.series_id === 10076 || s.round_label === '总决赛') : s.series_id === 427702;
                   const isTeam1Winner = s.team1_score > s.team2_score;
                   const isTeam2Winner = s.team2_score > s.team1_score;
 
