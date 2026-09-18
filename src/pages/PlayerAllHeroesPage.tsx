@@ -18,6 +18,7 @@ import {
 import { Friend, Hero, Match, WL } from '../types';
 import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
+import HeroMasteryBadge from '../components/HeroMasteryBadge';
 
 /**
  * OpenDota /api/players/:id/heroes 原始数据结构
@@ -757,10 +758,16 @@ export default function PlayerAllHeroesPage() {
                               />
                             </div>
                             <div>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
                                   {item.localized_name}
                                 </span>
+                                <HeroMasteryBadge 
+                                  games={item.games} 
+                                  win={item.win} 
+                                  size="xs" 
+                                  showTierName={false} 
+                                />
                                 <span className={cn(
                                   "text-[9px] font-bold px-1.5 py-0.2 rounded border font-mono",
                                   attrInfo.bg, attrInfo.color, attrInfo.border
@@ -987,9 +994,17 @@ export default function PlayerAllHeroesPage() {
                       )}
                     </div>
 
-                    <h4 className="text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
-                      {item.localized_name}
-                    </h4>
+                    <div className="flex items-center justify-between gap-1">
+                      <h4 className="text-xs font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
+                        {item.localized_name}
+                      </h4>
+                      <HeroMasteryBadge 
+                        games={item.games} 
+                        win={item.win} 
+                        size="xs" 
+                        showTierName={false} 
+                      />
+                    </div>
                   </div>
 
                   <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-mono">

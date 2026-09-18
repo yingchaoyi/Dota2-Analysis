@@ -13,7 +13,8 @@ import {
   getItemImageUrl, 
   hasAghanimsScepter, 
   hasAghanimsShard,
-  getHeroChineseName
+  getHeroChineseName,
+  formatDotaPatch
 } from '../lib/dota-utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -484,7 +485,7 @@ export default function MatchDetailView({
               </div>
               <div className="flex gap-4 text-[11px] text-slate-400 font-bold tracking-wider">
                 <span className="flex items-center gap-1.5"><History size={13} /> {formatDuration(match.duration)}</span>
-                <span className="flex items-center gap-1.5"><TrendingUp size={13} /> 版本 {match.patch || '7.38'}</span>
+                <span className="flex items-center gap-1.5"><TrendingUp size={13} /> 版本 {formatDotaPatch(match.patch)}</span>
               </div>
             </div>
           </div>

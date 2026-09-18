@@ -20,6 +20,7 @@ import {
 import { Friend, Hero, Match, WL } from '../types';
 import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
+import HeroMasteryBadge from '../components/HeroMasteryBadge';
 import { DEFAULT_FRIENDS } from '../data/friends';
 import { getDotaConstants } from '../lib/dota-constants-cache';
 
@@ -195,6 +196,15 @@ export default function PlayerHeroDetailPage() {
       maxDamage,
     };
   }, [wl, totals, matches, currentHeroRanking]);
+
+  // 计算该玩家使用此英雄的场均终局等级 (1-30)
+  const avgEndGameLevel = useMemo(() => {
+    if (!matches || matches.length === 0) return null;
+    const matchesWithLevel = matches.filter((m: any) => typeof m.level === 'number' && m.level > 0);
+    if (matchesWithLevel.length === 0) return null;
+    const sum = matchesWithLevel.reduce((acc: number, m: any) => acc + m.level, 0);
+    return (sum / matchesWithLevel.length).toFixed(1);
+  }, [matches]);
 
   // MMR Trend Chart Data computation
   const chartData = useMemo(() => {
@@ -413,20 +423,31 @@ export default function PlayerHeroDetailPage() {
 
           {/* Quick High-Level Highlight Pills */}
           <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3 pt-4 md:pt-0 border-t md:border-t-0 border-slate-100">
-            {heroStats.heroScore && (
-              <div className="text-right">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">英雄天梯评分 (MMR)</span>
-                <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
-                  <span className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">{heroStats.heroScore}</span>
-                  <span className="text-xs font-bold text-slate-500">MMR</span>
+            <div className="flex items-center gap-3 sm:gap-4">
+              {/* 英雄修行等级勋章（大号展示于天梯分 6568 左侧） */}
+              <HeroMasteryBadge 
+                games={heroStats.totalGames} 
+                win={heroStats.wins} 
+                size="xl" 
+                showTierName={true}
+                avgEndGameLevel={avgEndGameLevel}
+              />
+
+              {heroStats.heroScore && (
+                <div className="text-right">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">英雄天梯评分 (MMR)</span>
+                  <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
+                    <span className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">{heroStats.heroScore}</span>
+                    <span className="text-xs font-bold text-slate-500">MMR</span>
+                  </div>
+                  {heroStats.heroPercentRank && (
+                    <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      超越全服 {heroStats.heroPercentRank}% 玩家
+                    </span>
+                  )}
                 </div>
-                {heroStats.heroPercentRank && (
-                  <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    超越全服 {heroStats.heroPercentRank}% 玩家
-                  </span>
-                )}
-              </div>
-            )}
+              )}
+            </div>
             
             <div className="flex items-center gap-2">
               <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-center">

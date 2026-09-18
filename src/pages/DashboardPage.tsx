@@ -7,8 +7,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Friend, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl, getHeroMasteryInfo } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
+import HeroMasteryBadge from '../components/HeroMasteryBadge';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   LineChart, Line, CartesianGrid, Legend 
@@ -93,6 +94,7 @@ export default function DashboardPage() {
   const [apm, setApm] = useState<number | null>(null);
   const [laneEfficiency, setLaneEfficiency] = useState<number | null>(null);
   const [rankings, setRankings] = useState<any[]>([]);
+  const [playerHeroes, setPlayerHeroes] = useState<any[]>([]);
   const [limit, setLimit] = useState(100);
   const [heroes, setHeroes] = useState<any>(() => getDotaConstants().heroes);
   const [loading, setLoading] = useState(true);
@@ -181,17 +183,19 @@ export default function DashboardPage() {
     setMatchesLoading(false);
 
     try {
-      const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes] = await Promise.all([
+      const [matchesRes, wlRes, playerInfoRes, rankingsRes, totalsRes, playerHeroesRes] = await Promise.all([
         axios.get(`/api/players/${currentFriendId}/matches`, { params: { limit: 100 } }).catch(() => ({ data: [] })),
         axios.get(`/api/players/${currentFriendId}/wl`).catch(() => ({ data: { win: 0, lose: 0 } })),
         axios.get(`/api/players/${currentFriendId}`).catch(() => ({ data: null })),
         axios.get(`/api/players/${currentFriendId}/rankings`).catch(() => ({ data: [] })),
         axios.get(`/api/players/${currentFriendId}/totals`).catch(() => ({ data: [] })),
+        axios.get(`/api/players/${currentFriendId}/heroes`).catch(() => ({ data: [] })),
       ]);
       
       setMatches(matchesRes.data || []);
       setWl(wlRes.data || { win: 0, lose: 0 });
       setPlayerInfo(playerInfoRes.data);
+      setPlayerHeroes(Array.isArray(playerHeroesRes.data) ? playerHeroesRes.data : []);
 
       // 若为普通玩家占位名且已拉取到公开 Steam 昵称，则更新名称显示
       if (playerInfoRes.data?.profile) {
@@ -406,6 +410,47 @@ export default function DashboardPage() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
   }, [matches]);
+
+  // 英雄等级 TOP 6: 优先基于选手生涯全部英雄数据（playerHeroes），计算出每个英雄的修行等级并降序取前 6
+  const topLevelHeroes = useMemo(() => {
+    let source: { hero_id: number; games: number; win: number }[] = [];
+    if (playerHeroes && playerHeroes.length > 0) {
+      source = playerHeroes
+        .filter(h => (Number(h.games) || 0) > 0)
+        .map(h => ({
+          hero_id: Number(h.hero_id),
+          games: Number(h.games) || 0,
+          win: Number(h.win) || 0,
+        }));
+    } else {
+      const map: Record<number, { hero_id: number; games: number; win: number }> = {};
+      matches.forEach(m => {
+        if (!map[m.hero_id]) map[m.hero_id] = { hero_id: m.hero_id, games: 0, win: 0 };
+        map[m.hero_id].games++;
+        if ((m.player_slot < 128) === m.radiant_win) map[m.hero_id].win++;
+      });
+      source = Object.values(map);
+    }
+
+    return source
+      .map(item => {
+        const mastery = getHeroMasteryInfo(item.games, item.win);
+        return {
+          ...item,
+          level: mastery.level,
+          xp: mastery.xp,
+          tier: mastery.tier,
+          tierName: mastery.tierName,
+        };
+      })
+      .sort((a, b) => {
+        if (b.level !== a.level) return b.level - a.level;
+        if (b.xp !== a.xp) return b.xp - a.xp;
+        if (b.games !== a.games) return b.games - a.games;
+        return b.win - a.win;
+      })
+      .slice(0, 6);
+  }, [playerHeroes, matches]);
 
   const last25WL = useMemo(() => {
     const recent = matches.slice(0, 25);
@@ -1009,6 +1054,69 @@ export default function DashboardPage() {
                       </p>
                       <div className="flex items-center justify-center gap-2 mt-1">
                         <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">{Math.floor(r.score)} MMR</span>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 英雄等级 TOP 6 */}
+            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">英雄等级 TOP 6</h3>
+                  <button
+                    onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
+                    className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1"
+                  >
+                    全部英雄战绩 →
+                  </button>
+                </div>
+                <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与英雄修行等级</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+                {topLevelHeroes.map((item) => {
+                  const hero = heroes[item.hero_id];
+                  const winRate = item.games > 0 ? ((item.win / item.games) * 100).toFixed(1) : '0.0';
+                  return (
+                    <motion.div 
+                      whileHover={{ y: -3, scale: 1.02 }} 
+                      whileTap={{ scale: 0.98 }}
+                      key={item.hero_id} 
+                      onClick={() => navigate(`/player/${selectedFriend.id}/hero/${item.hero_id}`)}
+                      className="text-center group cursor-pointer relative"
+                    >
+                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-200 mb-3 group-hover:border-slate-400 group-hover:shadow-md transition-all shadow-inner relative">
+                        <img 
+                          src={getHeroImageUrl(hero?.img || hero?.name)} 
+                          alt={hero?.localized_name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <span className="text-[9px] font-bold text-white bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
+                            查看战绩
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
+                        {hero?.localized_name || `Hero ${item.hero_id}`}
+                      </p>
+                      <div className="flex items-center justify-center mt-1.5">
+                        <HeroMasteryBadge 
+                          games={item.games} 
+                          win={item.win} 
+                          size="sm" 
+                          showTierName={true} 
+                        />
+                      </div>
+                      <div className="flex items-center justify-center gap-2 mt-1">
+                        <span className="text-[10px] text-slate-400 font-medium">{item.games}场</span>
+                        <span className={cn(
+                          "text-[10px] font-bold",
+                          parseFloat(winRate) >= 55 ? "text-emerald-600" : parseFloat(winRate) <= 45 ? "text-rose-600" : "text-slate-500"
+                        )}>{winRate}%</span>
                       </div>
                     </motion.div>
                   );

@@ -472,4 +472,191 @@ export function hasMoonShard(player: any): boolean {
   return false;
 }
 
+/**
+ * 格式化 Dota 2 补丁版本号
+ * 映射规则：官方/OpenDota 补丁代号映射为真实版本，60 对应 7.41，59 对应 7.40，以此类推 (7.xx = 7.(patch - 19))
+ */
+export function formatDotaPatch(patch: number | string | undefined | null): string {
+  if (patch === undefined || patch === null || patch === '') {
+    return '7.41';
+  }
+  const str = String(patch).trim();
+  // 若已是规范版本号（如 '7.41' 或 '7.41b'），直接返回
+  if (str.startsWith('7.') || str.startsWith('v7.') || str.includes('.')) {
+    return str.startsWith('v') ? str.slice(1) : str;
+  }
+  const num = Number(str);
+  if (!isNaN(num) && num > 0) {
+    // 60 -> 7.41, 59 -> 7.40: 减去 19 得到次版本号
+    const minor = num - 19;
+    if (minor >= 0) {
+      return `7.${minor < 10 ? '0' + minor : minor}`;
+    }
+  }
+  return str;
+}
+
+/**
+ * 刀塔 Plus 英雄修行等级 (Dota Plus Hero Mastery Level)
+ * 等级范围 1 ~ 30
+ * 阶位分档：
+ * - 铜牌 (Bronze): Lv. 1 ~ 5
+ * - 银牌 (Silver): Lv. 6 ~ 11
+ * - 金牌 (Gold): Lv. 12 ~ 17
+ * - 白金 (Platinum): Lv. 18 ~ 24
+ * - 宗师 (Master): Lv. 25 ~ 29
+ * - 泰斗 (Grandmaster): Lv. 30
+ */
+export type HeroMasteryTier = 'bronze' | 'silver' | 'gold' | 'platinum' | 'master' | 'grandmaster';
+
+export interface HeroMasteryInfo {
+  level: number;
+  tier: HeroMasteryTier;
+  tierName: string;
+  tierEnName: string;
+  xp: number;
+  nextLevelXp: number;
+  badgeBg: string;
+  badgeText: string;
+  badgeBorder: string;
+  iconColor: string;
+  dotColor: string;
+}
+
+const HERO_LEVEL_XP_TABLE = [
+  0,      // Lv. 1
+  400,    // Lv. 2
+  900,    // Lv. 3
+  1500,   // Lv. 4
+  2200,   // Lv. 5 (Bronze max)
+  3000,   // Lv. 6 (Silver min)
+  3900,   // Lv. 7
+  4900,   // Lv. 8
+  6000,   // Lv. 9
+  7200,   // Lv. 10
+  8500,   // Lv. 11 (Silver max)
+  9900,   // Lv. 12 (Gold min)
+  11400,  // Lv. 13
+  13000,  // Lv. 14
+  14700,  // Lv. 15
+  16500,  // Lv. 16
+  18400,  // Lv. 17 (Gold max)
+  20400,  // Lv. 18 (Platinum min)
+  22500,  // Lv. 19
+  24700,  // Lv. 20
+  27000,  // Lv. 21
+  29400,  // Lv. 22
+  31900,  // Lv. 23
+  34500,  // Lv. 24 (Platinum max)
+  37200,  // Lv. 25 (Master min)
+  40000,  // Lv. 26
+  42900,  // Lv. 27
+  45900,  // Lv. 28
+  49000,  // Lv. 29 (Master max)
+  52200,  // Lv. 30 (Grandmaster 泰斗)
+];
+
+/**
+ * 根据玩家在某英雄上的对局数和胜场计算该玩家此英雄的修行等级 (1-30) 与阶位
+ */
+export function getHeroMasteryInfo(games: number = 0, wins: number = 0, explicitLevel?: number): HeroMasteryInfo {
+  const g = Math.max(0, Number(games) || 0);
+  const w = Math.max(0, Math.min(g, Number(wins) || 0));
+  const l = Math.max(0, g - w);
+
+  // 基础经验：每局胜利约 160 XP (含胜场基础+英雄任务契约奖励分摊)，失败约 60 XP
+  const xp = g === 0 ? 0 : Math.round(w * 160 + l * 60);
+
+  let level = 1;
+  if (explicitLevel && explicitLevel >= 1 && explicitLevel <= 30) {
+    level = explicitLevel;
+  } else {
+    for (let i = HERO_LEVEL_XP_TABLE.length - 1; i >= 0; i--) {
+      if (xp >= HERO_LEVEL_XP_TABLE[i]) {
+        level = i + 1;
+        break;
+      }
+    }
+    // 场次充足时的保底等级
+    if (g >= 260 && level < 25) level = 25;
+    if (g >= 350 && level < 30) level = 30;
+  }
+
+  if (level > 30) level = 30;
+  if (level < 1) level = 1;
+
+  const nextLevelXp = level >= 30 ? 52200 : (HERO_LEVEL_XP_TABLE[level] || 52200);
+
+  let tier: HeroMasteryTier = 'bronze';
+  let tierName = '铜牌';
+  let tierEnName = 'Bronze';
+  let badgeBg = 'bg-amber-900/10';
+  let badgeText = 'text-amber-800';
+  let badgeBorder = 'border-amber-700/30';
+  let iconColor = 'text-amber-700';
+  let dotColor = 'bg-amber-600';
+
+  if (level >= 30) {
+    tier = 'grandmaster';
+    tierName = '泰斗';
+    tierEnName = 'Grandmaster';
+    badgeBg = 'bg-gradient-to-r from-red-600/15 via-rose-500/15 to-amber-500/15';
+    badgeText = 'text-rose-800 font-black';
+    badgeBorder = 'border-rose-400/60 shadow-xs';
+    iconColor = 'text-rose-600';
+    dotColor = 'bg-rose-600 animate-pulse';
+  } else if (level >= 25) {
+    tier = 'master';
+    tierName = '宗师';
+    tierEnName = 'Master';
+    badgeBg = 'bg-purple-500/15';
+    badgeText = 'text-purple-800 font-bold';
+    badgeBorder = 'border-purple-400/50';
+    iconColor = 'text-purple-600';
+    dotColor = 'bg-purple-600';
+  } else if (level >= 18) {
+    tier = 'platinum';
+    tierName = '白金';
+    tierEnName = 'Platinum';
+    badgeBg = 'bg-cyan-500/15';
+    badgeText = 'text-cyan-800 font-bold';
+    badgeBorder = 'border-cyan-400/50';
+    iconColor = 'text-cyan-600';
+    dotColor = 'bg-cyan-600';
+  } else if (level >= 12) {
+    tier = 'gold';
+    tierName = '金牌';
+    tierEnName = 'Gold';
+    badgeBg = 'bg-amber-400/20';
+    badgeText = 'text-amber-700 font-bold';
+    badgeBorder = 'border-amber-500/50';
+    iconColor = 'text-amber-600';
+    dotColor = 'bg-amber-500';
+  } else if (level >= 6) {
+    tier = 'silver';
+    tierName = '银牌';
+    tierEnName = 'Silver';
+    badgeBg = 'bg-slate-200/90';
+    badgeText = 'text-slate-700 font-semibold';
+    badgeBorder = 'border-slate-300';
+    iconColor = 'text-slate-600';
+    dotColor = 'bg-slate-500';
+  }
+
+  return {
+    level,
+    tier,
+    tierName,
+    tierEnName,
+    xp,
+    nextLevelXp,
+    badgeBg,
+    badgeText,
+    badgeBorder,
+    iconColor,
+    dotColor,
+  };
+}
+
+
 

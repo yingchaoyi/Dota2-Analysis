@@ -1,6 +1,7 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
+import fs from 'fs';
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { S_TIER_TOURNAMENTS, TI2026_PLAYERS, S_TIER_MATCHES, TI2026_SERIES } from './src/data/pro-ti2026-data';
@@ -1536,6 +1537,47 @@ app.get('/api/pro/series', (req, res) => {
     series: list,
     total: list.length,
   });
+});
+
+// Dota Plus Mastery Badges (direct wikia mirrors with fallback)
+const DOTA_WIKI_BADGE_MAP: Record<string, string> = {
+  bronze: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/f/f3/Plus_Hero_Badge_1.png/revision/latest?cb=20180313043045',
+  silver: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/8/88/Plus_Hero_Badge_2.png/revision/latest?cb=20180313043047',
+  gold: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/b/b1/Plus_Hero_Badge_3.png/revision/latest?cb=20180313043050',
+  platinum: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/d/d4/Plus_Hero_Badge_4.png/revision/latest?cb=20180313043053',
+  master: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/5/59/Plus_Hero_Badge_5.png/revision/latest?cb=20180313043056',
+  grandmaster: 'https://static.wikia.nocookie.net/dota2_gamepedia/images/5/5b/Plus_Hero_Badge_6.png/revision/latest?cb=20201202044016',
+};
+
+app.get('/api/hero-badge/:tier', async (req, res) => {
+  const tierKey = (req.params.tier || '').replace(/\.(png|webp)$/, '').toLowerCase();
+  const localFile = path.join(process.cwd(), 'public/images/hero_badges', `${tierKey}.png`);
+  if (fs.existsSync(localFile)) {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.sendFile(localFile);
+  }
+
+  const wikiUrl = DOTA_WIKI_BADGE_MAP[tierKey];
+  if (wikiUrl) {
+    try {
+      const response = await axios.get(wikiUrl, {
+        responseType: 'arraybuffer',
+        headers: {
+          Referer: 'https://dota2.fandom.com/',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
+        },
+      });
+      const ct = String(response.headers['content-type'] || 'image/png');
+      res.setHeader('Content-Type', ct);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return res.send(Buffer.from(response.data));
+    } catch (err: any) {
+      console.warn(`Failed to proxy wiki badge for ${tierKey}:`, err.message);
+    }
+  }
+
+  res.status(404).send('Badge not found');
 });
 
 async function startServer() {
