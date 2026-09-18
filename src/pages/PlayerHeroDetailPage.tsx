@@ -356,14 +356,14 @@ export default function PlayerHeroDetailPage() {
       </div>
 
       {/* Hero & Player Header Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 relative overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-6 md:p-8 relative overflow-hidden">
         {/* Subtle decorative background glow */}
         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-slate-100 rounded-full blur-3xl opacity-60 pointer-events-none" />
 
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
             {/* Hero Large Avatar */}
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 flex-shrink-0 shadow-md group relative">
+            <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 flex-shrink-0 shadow-md group relative">
               <img 
                 src={getHeroImageUrl(currentHero?.img || currentHero?.name)} 
                 alt={currentHero?.localized_name}
@@ -374,9 +374,9 @@ export default function PlayerHeroDetailPage() {
             </div>
 
             {/* Hero Information */}
-            <div className="space-y-2">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            <div className="space-y-1.5 sm:space-y-2 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {currentHero?.localized_name || '未知英雄'}
                 </h1>
                 <span className="text-xs text-slate-400 font-mono">
@@ -385,11 +385,11 @@ export default function PlayerHeroDetailPage() {
               </div>
 
               {/* Tags & Attribute badges */}
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={cn("text-[11px] font-bold px-2.5 py-0.5 rounded-md border", getAttrColor(currentHero?.primary_attr))}>
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span className={cn("text-[11px] font-bold px-2 sm:px-2.5 py-0.5 rounded-md border", getAttrColor(currentHero?.primary_attr))}>
                   {getAttrLabel(currentHero?.primary_attr)}
                 </span>
-                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                <span className="text-[11px] font-medium px-2 sm:px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
                   {currentHero?.attack_type === 'Melee' ? '近战 (Melee)' : '远程 (Ranged)'}
                 </span>
                 {currentHero?.roles?.slice(0, 3).map((r, i) => (
@@ -400,8 +400,8 @@ export default function PlayerHeroDetailPage() {
               </div>
 
               {/* Player connection badge */}
-              <div className="flex items-center gap-2 text-xs text-slate-500 pt-1 flex-wrap">
-                <span>战友专属数据档案：</span>
+              <div className="flex items-center gap-2 text-xs text-slate-500 pt-0.5 sm:pt-1 flex-wrap">
+                <span className="text-[11px]">战友档案：</span>
                 <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
                   {friend?.name}
                 </span>
@@ -421,9 +421,10 @@ export default function PlayerHeroDetailPage() {
             </div>
           </div>
 
-          {/* Quick High-Level Highlight Pills */}
-          <div className="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto gap-3 pt-4 md:pt-0 border-t md:border-t-0 border-slate-100">
-            <div className="flex items-center gap-3 sm:gap-4">
+          {/* Quick High-Level Highlight Pills (Fully Mobile Responsive) */}
+          <div className="flex flex-col items-stretch md:items-end justify-between w-full md:w-auto gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
+            {/* Top row: Hero Mastery Badge + MMR Score (never squeezed) */}
+            <div className="flex items-center justify-between md:justify-end gap-3 sm:gap-4 bg-slate-50/70 md:bg-transparent p-3 md:p-0 rounded-xl md:rounded-none border border-slate-200/60 md:border-0">
               {/* 英雄修行等级勋章（大号展示于天梯分 6568 左侧） */}
               <HeroMasteryBadge 
                 games={heroStats.totalGames} 
@@ -434,14 +435,14 @@ export default function PlayerHeroDetailPage() {
               />
 
               {heroStats.heroScore && (
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">英雄天梯评分 (MMR)</span>
-                  <div className="flex items-baseline md:justify-end gap-1.5 mt-0.5">
+                  <div className="flex items-baseline justify-end gap-1.5 mt-0.5">
                     <span className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight">{heroStats.heroScore}</span>
                     <span className="text-xs font-bold text-slate-500">MMR</span>
                   </div>
                   {heroStats.heroPercentRank && (
-                    <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <span className="inline-block text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 whitespace-nowrap mt-0.5">
                       超越全服 {heroStats.heroPercentRank}% 玩家
                     </span>
                   )}
@@ -449,19 +450,20 @@ export default function PlayerHeroDetailPage() {
               )}
             </div>
             
-            <div className="flex items-center gap-2">
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            {/* Bottom row on mobile: 胜率 and 总场次 pills in balanced 2-column grid */}
+            <div className="grid grid-cols-2 md:flex items-center gap-2 w-full md:w-auto">
+              <div className="px-3 py-2 md:py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-center flex-1 md:flex-initial">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">胜率</span>
                 <span className={cn(
-                  "text-sm font-black",
+                  "text-sm font-black whitespace-nowrap",
                   parseFloat(heroStats.winRate) >= 55 ? "text-emerald-600" : parseFloat(heroStats.winRate) <= 45 ? "text-rose-600" : "text-slate-800"
                 )}>
                   {heroStats.winRate}%
                 </span>
               </div>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <div className="px-3 py-2 md:py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-center flex-1 md:flex-initial">
                 <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">总场次</span>
-                <span className="text-sm font-black text-slate-800">{heroStats.totalGames} 场</span>
+                <span className="text-sm font-black text-slate-800 whitespace-nowrap">{heroStats.totalGames} 场</span>
               </div>
             </div>
           </div>
