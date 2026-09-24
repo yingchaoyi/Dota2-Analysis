@@ -26,8 +26,10 @@ let fetchPromise: Promise<DotaConstantsBundle> | null = null;
 function createInitialBundle(): DotaConstantsBundle {
   const initialItemsById: Record<string | number, any> = {};
   Object.entries(DOTA_ITEMS_MAP).forEach(([id, meta]) => {
-    initialItemsById[id] = {
-      id: Number(id),
+    const numId = Number(id);
+    if (!numId || numId <= 0 || meta.code === 'ability_base') return;
+    initialItemsById[numId] = {
+      id: numId,
       name: meta.code,
       dname: meta.zhName || meta.name,
       img: meta.code,
@@ -84,16 +86,21 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
       const itemsById: Record<string | number, any> = { ...(cachedBundle?.itemsById || {}) };
       if (items && typeof items === 'object') {
         Object.values(items).forEach((item: any) => {
-          if (item && item.id) {
-            const existing = itemsById[item.id];
-            itemsById[item.id] = {
+          const numId = Number(item?.id);
+          if (item && numId && numId > 0 && item.name !== 'ability_base') {
+            const existing = itemsById[numId];
+            itemsById[numId] = {
               ...item,
+              id: numId,
               dname: existing?.dname || item.dname || item.name,
               img: existing?.img || item.img,
             };
           }
         });
       }
+      delete itemsById[0];
+      delete itemsById['0'];
+      delete itemsById['ability_base'];
 
       // 构建 abilitiesById 映射
       const abilitiesById: Record<string | number, any> = {};

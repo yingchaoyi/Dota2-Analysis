@@ -10,11 +10,6 @@ export interface DotaItemMeta {
 }
 
 export const DOTA_ITEMS_MAP: Record<number, DotaItemMeta> = {
-  "0": {
-    "code": "ability_base",
-    "name": "ability_base",
-    "zhName": "ability_base"
-  },
   "1": {
     "code": "blink",
     "name": "Blink Dagger",
@@ -2993,12 +2988,15 @@ export const DOTA_ITEMS_MAP: Record<number, DotaItemMeta> = {
 };
 
 export function getItemMeta(itemIdOrCode: number | string | undefined | null): DotaItemMeta | null {
-  if (!itemIdOrCode) return null;
+  if (!itemIdOrCode || itemIdOrCode === 0 || itemIdOrCode === '0' || itemIdOrCode === 'ability_base') return null;
   const num = Number(itemIdOrCode);
-  if (!isNaN(num) && DOTA_ITEMS_MAP[num]) {
+  if (!isNaN(num) && num > 0 && DOTA_ITEMS_MAP[num]) {
     return DOTA_ITEMS_MAP[num];
   }
-  const str = String(itemIdOrCode).toLowerCase();
+  const str = String(itemIdOrCode).toLowerCase().trim();
+  if (!str || str === '0' || str === 'ability_base' || str === 'empty' || str === 'null' || str === 'undefined') {
+    return null;
+  }
   for (const item of Object.values(DOTA_ITEMS_MAP)) {
     if (item.code.toLowerCase() === str) {
       return item;

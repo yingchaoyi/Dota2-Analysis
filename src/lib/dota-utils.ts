@@ -296,10 +296,11 @@ export function getItemImageUrl(itemImg: string | number | undefined) {
   if (!itemImg && itemImg !== 0) return '';
 
   let str = String(itemImg).trim();
-  if (!str || str === '0') return '';
+  if (!str || str === '0' || str === 'ability_base' || str === 'null' || str === 'undefined' || str === 'empty') return '';
 
   // 移除 query string 参数（如 ?t=...），防止浏览器缓存重载闪烁
   str = str.split('?')[0].trim();
+  if (!str || str === '0' || str === 'ability_base') return '';
 
   // 1. 如果包含 URL 协议头，标准化为 HTTPS
   if (str.startsWith('http://') || str.startsWith('https://')) {
@@ -313,12 +314,13 @@ export function getItemImageUrl(itemImg: string | number | undefined) {
 
   // 3. 检查是否为数字 ID 或已知物品代码
   const meta = getItemMeta(str);
-  if (meta && meta.code) {
+  if (meta && meta.code && meta.code !== 'ability_base') {
     return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${meta.code}.png`;
   }
 
   // 4. 清理可能的后缀后拼接
   const cleanCode = str.replace(/\.png$/i, '');
+  if (!cleanCode || cleanCode === 'ability_base' || cleanCode === '0') return '';
   return `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${cleanCode}.png`;
 }
 
@@ -326,12 +328,13 @@ export function getItemImageUrl(itemImg: string | number | undefined) {
  * 获取物品装备中文或官方名称
  */
 export function getItemName(itemIdOrCode: number | string | undefined | null): string {
-  if (!itemIdOrCode && itemIdOrCode !== 0) return '';
+  if (!itemIdOrCode || itemIdOrCode === 0 || itemIdOrCode === '0' || itemIdOrCode === 'ability_base') return '';
   const meta = getItemMeta(itemIdOrCode);
-  if (meta) {
+  if (meta && meta.code !== 'ability_base') {
     return meta.zhName || meta.name;
   }
-  return itemIdOrCode ? `物品 #${itemIdOrCode}` : '';
+  const num = Number(itemIdOrCode);
+  return (num && num > 0) ? `物品 #${num}` : '';
 }
 
 /**
@@ -655,6 +658,287 @@ export function getHeroMasteryInfo(games: number = 0, wins: number = 0, explicit
     badgeBorder,
     iconColor,
     dotColor,
+  };
+}
+
+// =========================================================================
+// 开黑组队识别系统 (Party Detection & Visual Highlighting)
+// =========================================================================
+
+export interface PartyMemberMeta {
+  account_id: number;
+  name: string;
+  hero_id: number;
+  heroNameZh: string;
+  isSquadFriend: boolean;
+  squadFriendName?: string;
+  playerKey: string | number;
+}
+
+export interface PlayerPartyInfo {
+  /** 唯一组别标识 (例如 radiant-party-1) */
+  partyKey: string;
+  /** 开黑组序号 (1, 2...) */
+  groupId: number;
+  /** 队伍总人数 (2, 3, 5...) */
+  size: number;
+  /** 是否由本战队/名册核心好友组成的开黑 */
+  isSquadParty: boolean;
+  /** 显示中文标签 (如 "战友开黑 · 双排", "双排开黑", "三排开黑", "五黑组队") */
+  label: string;
+  /** 紧凑短标签 (如 "战友开黑", "双排", "三排") */
+  shortLabel: string;
+  /** 悬浮详细提示 (如 "组队开黑（共 2 人）：与【比卡超】一起组队出战") */
+  tooltip: string;
+  /** 本组全部开黑成员 */
+  members: PartyMemberMeta[];
+  /** 本组除当前选手外的其他队友 */
+  teammates: PartyMemberMeta[];
+  /** 视觉色彩主题 */
+  colorTheme: {
+    badgeBg: string;
+    badgeText: string;
+    badgeBorder: string;
+    dotBg: string;
+    borderLeft: string;
+    activeRing: string;
+    activeBg: string;
+  };
+}
+
+export interface TeamPartyGroup {
+  partyKey: string;
+  groupId: number;
+  size: number;
+  label: string;
+  shortLabel: string;
+  isSquadParty: boolean;
+  members: PartyMemberMeta[];
+  colorTheme: PlayerPartyInfo['colorTheme'];
+}
+
+export interface TeamPartyComposition {
+  hasParty: boolean;
+  groups: TeamPartyGroup[];
+  summaryText: string;
+}
+
+const PARTY_COLOR_PALETTES = [
+  // Theme 1: 典雅靛蓝 / 战友紫 (Party 1)
+  {
+    badgeBg: 'bg-indigo-50',
+    badgeText: 'text-indigo-700',
+    badgeBorder: 'border-indigo-200/90',
+    dotBg: 'bg-indigo-500',
+    borderLeft: 'border-l-indigo-500',
+    activeRing: 'ring-2 ring-indigo-400',
+    activeBg: 'bg-indigo-50/80',
+  },
+  // Theme 2: 暖阳琥珀橙 (Party 2)
+  {
+    badgeBg: 'bg-amber-50',
+    badgeText: 'text-amber-800',
+    badgeBorder: 'border-amber-200/90',
+    dotBg: 'bg-amber-500',
+    borderLeft: 'border-l-amber-500',
+    activeRing: 'ring-2 ring-amber-400',
+    activeBg: 'bg-amber-50/80',
+  },
+  // Theme 3: 翡翠青绿 (Party 3)
+  {
+    badgeBg: 'bg-emerald-50',
+    badgeText: 'text-emerald-700',
+    badgeBorder: 'border-emerald-200/90',
+    dotBg: 'bg-emerald-500',
+    borderLeft: 'border-l-emerald-500',
+    activeRing: 'ring-2 ring-emerald-400',
+    activeBg: 'bg-emerald-50/80',
+  },
+  // Theme 4: 玫瑰绯红 (Party 4)
+  {
+    badgeBg: 'bg-rose-50',
+    badgeText: 'text-rose-700',
+    badgeBorder: 'border-rose-200/90',
+    dotBg: 'bg-rose-500',
+    borderLeft: 'border-l-rose-500',
+    activeRing: 'ring-2 ring-rose-400',
+    activeBg: 'bg-rose-50/80',
+  },
+];
+
+/**
+ * 获取选手的唯一识别标识符
+ */
+export function getPlayerKey(player: { account_id?: number | null; hero_id?: number; player_slot?: number }, fallbackIdx: number = 0): string | number {
+  if (player.account_id && player.account_id > 0) return player.account_id;
+  if (player.player_slot !== undefined && player.player_slot !== null) return `slot-${player.player_slot}`;
+  if (player.hero_id) return `hero-${player.hero_id}-${fallbackIdx}`;
+  return fallbackIdx;
+}
+
+/**
+ * 识别单方阵营（天辉或夜魇）内的组队开黑分布与队友映射
+ * 兼容 OpenDota party_id 字段与战队常驻好友名单 (DEFAULT_FRIENDS) 双重逻辑
+ */
+export function detectTeamParties(
+  teamPlayers: any[],
+  isRadiant: boolean,
+  customFriends?: Array<{ id: string | number; name: string }>
+): {
+  playerPartyMap: Map<string | number, PlayerPartyInfo>;
+  composition: TeamPartyComposition;
+} {
+  const playerPartyMap = new Map<string | number, PlayerPartyInfo>();
+  if (!teamPlayers || teamPlayers.length === 0) {
+    return {
+      playerPartyMap,
+      composition: { hasParty: false, groups: [], summaryText: '无开黑组队' }
+    };
+  }
+
+  // 构建战友名单映射字典
+  const friendNameMap = new Map<string, string>();
+  if (Array.isArray(customFriends) && customFriends.length > 0) {
+    customFriends.forEach(f => {
+      if (f && f.id) friendNameMap.set(String(f.id), f.name);
+    });
+  }
+
+  // 1. 提取所有选手的元数据信息
+  const playerMetas: Array<{ raw: any; meta: PartyMemberMeta; pKey: string | number }> = teamPlayers.map((p, idx) => {
+    const pKey = getPlayerKey(p, idx);
+    const accStr = p.account_id ? String(p.account_id) : '';
+    const squadFriendName = accStr ? friendNameMap.get(accStr) : undefined;
+    const heroNameZh = getHeroChineseName(p.hero_id) || `英雄 #${p.hero_id}`;
+    const name = squadFriendName || p.name || p.personaname || heroNameZh || 'Anonymous';
+
+    return {
+      raw: p,
+      pKey,
+      meta: {
+        account_id: p.account_id || 0,
+        name,
+        hero_id: p.hero_id,
+        heroNameZh,
+        isSquadFriend: Boolean(squadFriendName),
+        squadFriendName,
+        playerKey: pKey,
+      }
+    };
+  });
+
+  // 2. 聚类算法：优先根据 OpenDota 的 party_id 聚类
+  const rawPartyClusters = new Map<number | string, typeof playerMetas>();
+  const unassigned: typeof playerMetas = [];
+
+  playerMetas.forEach(item => {
+    const pId = item.raw.party_id;
+    if (pId !== undefined && pId !== null) {
+      const list = rawPartyClusters.get(pId) || [];
+      list.push(item);
+      rawPartyClusters.set(pId, list);
+    } else {
+      unassigned.push(item);
+    }
+  });
+
+  // 提取确定聚类 (人数 >= 2)
+  const establishedGroups: Array<{ members: typeof playerMetas }> = [];
+  rawPartyClusters.forEach((list) => {
+    if (list.length >= 2) {
+      establishedGroups.push({ members: list });
+    } else {
+      // 只有 1 人的 party_id 属于孤立项
+      list.forEach(i => unassigned.push(i));
+    }
+  });
+
+  // 3. 战友兜底聚类：若没有由 party_id 聚出的同开黑组，但同一阵营内有 >= 2 名战友，则自动认定为开黑
+  const squadInUnassigned = unassigned.filter(i => i.meta.isSquadFriend);
+  if (squadInUnassigned.length >= 2) {
+    establishedGroups.push({ members: squadInUnassigned });
+  }
+
+  // 4. 为每个有效开黑组配置标签、文案与色彩主题
+  const sidePrefix = isRadiant ? 'radiant' : 'dire';
+  const teamPartyGroups: TeamPartyGroup[] = establishedGroups.map((grp, groupIndex) => {
+    const groupId = groupIndex + 1;
+    const partyKey = `${sidePrefix}-party-${groupId}`;
+    const colorTheme = PARTY_COLOR_PALETTES[groupIndex % PARTY_COLOR_PALETTES.length];
+    const members = grp.members.map(m => m.meta);
+    const size = members.length;
+    const hasSquad = members.some(m => m.isSquadFriend);
+
+    // 格式化标签
+    let label = '双排开黑';
+    let shortLabel = '双排';
+    if (size === 2) {
+      label = hasSquad ? '战友开黑 · 双排' : '双排开黑';
+      shortLabel = hasSquad ? '战友双排' : '双排开黑';
+    } else if (size === 3) {
+      label = hasSquad ? '战友开黑 · 三排' : '三排开黑';
+      shortLabel = hasSquad ? '战友三排' : '三排开黑';
+    } else if (size === 4) {
+      label = hasSquad ? '战友开黑 · 四黑' : '四黑组队';
+      shortLabel = hasSquad ? '战友四黑' : '四黑';
+    } else if (size >= 5) {
+      label = hasSquad ? '战队五黑' : '五黑组队';
+      shortLabel = '五黑';
+    }
+
+    return {
+      partyKey,
+      groupId,
+      size,
+      label,
+      shortLabel,
+      isSquadParty: hasSquad,
+      members,
+      colorTheme,
+    };
+  });
+
+  // 5. 绑定每位选手的 PlayerPartyInfo
+  establishedGroups.forEach((grp, groupIndex) => {
+    const groupMeta = teamPartyGroups[groupIndex];
+    const allMembersInGroup = groupMeta.members;
+
+    grp.members.forEach(item => {
+      const teammates = allMembersInGroup.filter(m => m.playerKey !== item.pKey);
+      const teammatesNames = teammates.map(t => t.name).join('、');
+      const tooltip = `组队开黑（共 ${groupMeta.size} 人）：与【${teammatesNames}】组队出战`;
+
+      playerPartyMap.set(item.pKey, {
+        partyKey: groupMeta.partyKey,
+        groupId: groupMeta.groupId,
+        size: groupMeta.size,
+        isSquadParty: groupMeta.isSquadParty,
+        label: groupMeta.label,
+        shortLabel: groupMeta.shortLabel,
+        tooltip,
+        members: allMembersInGroup,
+        teammates,
+        colorTheme: groupMeta.colorTheme,
+      });
+    });
+  });
+
+  // 6. 整理阵营组队概要信息
+  let summaryText = '全员单排';
+  if (teamPartyGroups.length > 0) {
+    summaryText = teamPartyGroups.map(g => {
+      const names = g.members.map(m => m.name).join(' & ');
+      return `${g.label} (${names})`;
+    }).join('；');
+  }
+
+  return {
+    playerPartyMap,
+    composition: {
+      hasParty: teamPartyGroups.length > 0,
+      groups: teamPartyGroups,
+      summaryText,
+    }
   };
 }
 

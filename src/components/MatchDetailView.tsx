@@ -4,7 +4,7 @@
  * 仪表盘与系列赛通用的标准 10 人比赛战报视图：包含对阵比分横幅、天辉/夜魇全员数据表、伤害进度条、装备/A杖/魔晶与展开明细
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { MatchDetail, PlayerDetail } from '../types';
 import { 
   cn, 
@@ -14,8 +14,12 @@ import {
   hasAghanimsScepter, 
   hasAghanimsShard,
   getHeroChineseName,
-  formatDotaPatch
+  formatDotaPatch,
+  detectTeamParties,
+  getPlayerKey,
+  PlayerPartyInfo
 } from '../lib/dota-utils';
+import { DEFAULT_FRIENDS } from '../data/friends';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Swords, 
@@ -28,7 +32,8 @@ import {
   Sparkles,
   Layers,
   Info,
-  AlertCircle
+  AlertCircle,
+  Users
 } from 'lucide-react';
 import MatchPlayerDetailCard from './MatchPlayerDetailCard';
 import { DOTA_HEROES_DICT } from '../lib/dota-heroes-zh';
@@ -45,6 +50,8 @@ export interface MatchDetailViewProps {
   itemsById?: any;
   /** 技能元数据字典 (可选) */
   abilitiesById?: Record<string | number, any>;
+  /** 好友列表名单 (可选，默认使用核心名册) */
+  friends?: Array<{ id: string | number; name: string }>;
   /** 是否展示录像深度解析提示/按钮 (针对 OpenDota 战友局) */
   showParseAction?: boolean;
   /** 录像解析触发回调 */
@@ -57,11 +64,359 @@ export interface MatchDetailViewProps {
   gameTitle?: string;
 }
 
+interface PlayerRowProps {
+  player: PlayerDetail;
+  pKey: string | number;
+  partyInfo?: PlayerPartyInfo;
+  isPartyHovered: boolean;
+  isExpanded: boolean;
+  onToggleExpand: (pKey: string | number) => void;
+  onHoverParty: (partyKey: string | null) => void;
+  heroes: Record<string | number, any>;
+  itemsById: Record<string | number, any>;
+  abilitiesById: Record<string | number, any>;
+  match: MatchDetail;
+  teamTotalDamage: number;
+  teamTotalKills: number;
+}
+
+const PlayerRow = React.memo(function PlayerRow({
+  player,
+  pKey,
+  partyInfo,
+  isPartyHovered,
+  isExpanded,
+  onToggleExpand,
+  onHoverParty,
+  heroes,
+  itemsById,
+  abilitiesById,
+  match,
+  teamTotalDamage,
+  teamTotalKills,
+}: PlayerRowProps) {
+  const heroMeta = heroes[player.hero_id] || DOTA_HEROES_DICT[player.hero_id];
+  const heroNameZh = getHeroChineseName(player.hero_id) || heroMeta?.localized_name || heroMeta?.zhName || `英雄 #${player.hero_id}`;
+  
+  const displayName = partyInfo?.isSquadParty 
+    ? (partyInfo.members.find(m => m.playerKey === pKey)?.squadFriendName || player.name || player.personaname || 'Anonymous')
+    : (player.name || player.personaname || 'Anonymous');
+
+  const resolveItem = (itemId: any) => {
+    if (!itemId || itemId === 0 || itemId === '0') return null;
+    const num = Number(itemId);
+    if (isNaN(num) || num <= 0) return null;
+    const item = itemsById[num] || itemsById[itemId];
+    if (!item || item.id === 0 || item.name === 'ability_base' || item.code === 'ability_base') return null;
+    return item;
+  };
+
+  const playerItems = [player.item_0, player.item_1, player.item_2, player.item_3, player.item_4, player.item_5].map(resolveItem);
+  const backpackItems = [player.backpack_0, player.backpack_1, player.backpack_2].map(resolveItem);
+  const neutralItem = resolveItem(player.item_neutral);
+
+  const damagePercent = teamTotalDamage > 0 ? ((player.hero_damage || 0) / teamTotalDamage * 100).toFixed(1) : '0.0';
+
+  const scepterPurchased = hasAghanimsScepter(player);
+  const shardPurchased = hasAghanimsShard(player);
+
+  return (
+    <React.Fragment>
+      <tr 
+        onClick={() => onToggleExpand(pKey)}
+        onMouseEnter={() => {
+          if (partyInfo) onHoverParty(partyInfo.partyKey);
+        }}
+        onMouseLeave={() => {
+          if (partyInfo) onHoverParty(null);
+        }}
+        className={cn(
+          "border-b border-slate-100 transition-colors cursor-pointer select-none group relative",
+          isExpanded ? "bg-slate-50/90 shadow-2xs" : "hover:bg-slate-50/60",
+          isPartyHovered && partyInfo && `${partyInfo.colorTheme.activeBg}`
+        )}
+      >
+        {/* 英雄与选手 */}
+        <td className={cn(
+          "px-4 py-3 relative transition-all",
+          partyInfo && `border-l-4 ${partyInfo.colorTheme.borderLeft}`
+        )}>
+          <div className="flex items-center gap-3">
+            <button 
+              type="button"
+              className={cn(
+                "p-1 rounded-md transition-colors text-slate-400 group-hover:text-slate-700 shrink-0",
+                isExpanded && "bg-slate-200/80 text-slate-800"
+              )}
+              title={isExpanded ? "收起详情" : "展开深度数据"}
+            >
+              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+
+            <div className="w-11 h-6 bg-slate-100 rounded overflow-hidden border border-slate-200 flex-shrink-0 shadow-inner">
+              <img 
+                src={getHeroImageUrl(heroMeta?.img || heroMeta?.name || player.hero_id)} 
+                alt={heroNameZh}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <p className="font-bold text-slate-800 text-xs truncate max-w-[110px] sm:max-w-[150px]" title={player.name || player.personaname}>
+                  {displayName}
+                </p>
+
+                {/* 开黑识别徽章 */}
+                {partyInfo && (
+                  <span 
+                    onClick={(e) => e.stopPropagation()}
+                    className={cn(
+                      "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border shrink-0 shadow-2xs select-none",
+                      partyInfo.colorTheme.badgeBg,
+                      partyInfo.colorTheme.badgeText,
+                      partyInfo.colorTheme.badgeBorder
+                    )}
+                    title={partyInfo.tooltip}
+                  >
+                    <Users size={10} className="shrink-0" />
+                    <span className="hidden sm:inline">{partyInfo.label}</span>
+                    <span className="sm:hidden">{partyInfo.shortLabel}</span>
+                  </span>
+                )}
+
+                {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
+                  <span 
+                    className="text-[10px] text-slate-400 font-mono font-normal truncate max-w-[85px] hidden sm:inline"
+                    title={`Steam 账号昵称: ${player.steam_persona}`}
+                  >
+                    ({player.steam_persona})
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400 truncate">
+                {heroNameZh}
+              </p>
+            </div>
+          </div>
+        </td>
+
+        {/* 等级 */}
+        <td className="px-4 py-3 text-center">
+          <span className="font-mono text-xs font-bold text-slate-600 px-2 py-0.5 rounded bg-slate-100/80 border border-slate-200">
+            LV {player.level || '-'}
+          </span>
+        </td>
+
+        {/* K / D / A */}
+        <td className="px-4 py-3">
+          <div className="font-mono text-xs font-black tracking-tight text-slate-800">
+            <span className="text-slate-900">{player.kills ?? 0}</span>
+            <span className="text-slate-300 font-normal mx-1.5">/</span>
+            <span className="text-rose-600">{player.deaths ?? 0}</span>
+            <span className="text-slate-300 font-normal mx-1.5">/</span>
+            <span className="text-slate-500 font-semibold">{player.assists ?? 0}</span>
+          </div>
+        </td>
+
+        {/* 伤害 / 治疗 */}
+        <td className="px-4 py-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 font-mono text-xs">
+              <Swords size={12} className="text-rose-500 shrink-0" />
+              <span className="font-black text-slate-800">{player.hero_damage ? player.hero_damage.toLocaleString() : '-'}</span>
+              <span className="text-[10px] text-slate-400 font-bold bg-slate-100 px-1 py-0.2 rounded border border-slate-200">
+                {damagePercent}%
+              </span>
+            </div>
+            {player.hero_healing && player.hero_healing > 0 ? (
+              <p className="text-[10px] font-mono text-emerald-600 flex items-center gap-1 font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                {player.hero_healing.toLocaleString()}
+              </p>
+            ) : null}
+            <div className="w-20 h-1 bg-slate-100 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-rose-500 rounded-full" 
+                style={{ width: `${Math.min(100, Number(damagePercent))}%` }}
+              />
+            </div>
+          </div>
+        </td>
+
+        {/* 经济 (GPM / XPM) */}
+        <td className="px-4 py-3 font-mono text-xs">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="text-[10px] text-slate-400 font-bold uppercase">GPM</span>
+              <span className="font-bold text-slate-800">{player.gold_per_min || '-'}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+              <span className="text-[10px] text-slate-400 font-bold uppercase">XPM</span>
+              <span className="font-bold text-slate-700">{player.xp_per_min || '-'}</span>
+            </div>
+          </div>
+        </td>
+
+        {/* 装备 & A杖/魔晶 */}
+        <td className="px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            {/* 物品栏与背包 */}
+            <div className="flex flex-col gap-1">
+              <div className="flex gap-0.5">
+                {playerItems.map((item, idx) => {
+                  const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                  return (
+                    <div 
+                      key={idx} 
+                      className="w-7 h-5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                      title={item ? (item.dname || item.name || '') : undefined}
+                    >
+                      {item && imgUrl ? (
+                        <img 
+                          src={imgUrl} 
+                          alt={item.dname || item.name || ''}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex gap-0.5 opacity-60">
+                {backpackItems.map((item, idx) => {
+                  const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                  return (
+                    <div 
+                      key={idx} 
+                      className="w-6 h-4 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                      title={item ? (item.dname || item.name || '') : undefined}
+                    >
+                      {item && imgUrl ? (
+                        <img 
+                          src={imgUrl} 
+                          alt={item.dname || item.name || ''}
+                          className="w-full h-full object-cover grayscale"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 中立物品 */}
+            {(() => {
+              const neutralImgUrl = neutralItem ? getItemImageUrl(neutralItem.img || neutralItem.id) : '';
+              return neutralItem && neutralImgUrl ? (
+                <div className="w-6 h-6 rounded-full border border-slate-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
+                  <img 
+                    src={neutralImgUrl} 
+                    alt={neutralItem.dname || neutralItem.name || ''}
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="w-6 h-6 rounded-full border border-slate-200 border-dashed bg-slate-50 flex-shrink-0" title="未装备中立物品" />
+              );
+            })()}
+
+            {/* A杖 & 魔晶 */}
+            <div className="flex flex-col gap-1 pl-1 border-l border-slate-200">
+              <div 
+                className={cn(
+                  "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
+                  scepterPurchased 
+                    ? "border-sky-400 bg-sky-50 shadow-xs ring-1 ring-sky-300" 
+                    : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                )}
+                title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
+              >
+                <img 
+                  src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png" 
+                  alt="A杖"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div 
+                className={cn(
+                  "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
+                  shardPurchased 
+                    ? "border-purple-400 bg-purple-50 shadow-xs ring-1 ring-purple-300" 
+                    : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                )}
+                title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
+              >
+                <img 
+                  src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png" 
+                  alt="魔晶"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+
+      {/* 展开的深度战绩卡片 */}
+      {isExpanded && (
+        <tr 
+          className="bg-slate-50/50"
+          onMouseEnter={() => {
+            if (partyInfo) onHoverParty(partyInfo.partyKey);
+          }}
+          onMouseLeave={() => {
+            if (partyInfo) onHoverParty(null);
+          }}
+        >
+          <td colSpan={6} className="p-0 border-b border-slate-200">
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <MatchPlayerDetailCard 
+                player={player}
+                partyInfo={partyInfo}
+                match={match}
+                allPlayers={match.players}
+                heroes={heroes}
+                itemsById={itemsById}
+                abilitiesById={abilitiesById}
+                teamTotalDamage={teamTotalDamage}
+                teamTotalKills={teamTotalKills}
+              />
+            </motion.div>
+          </td>
+        </tr>
+      )}
+    </React.Fragment>
+  );
+});
+
 export default function MatchDetailView({
   match,
   heroes = {},
   itemsById: propItemsById,
   abilitiesById = {},
+  friends = DEFAULT_FRIENDS,
   showParseAction = false,
   onParseRequest,
   isParsing = false,
@@ -69,9 +424,11 @@ export default function MatchDetailView({
   gameTitle,
 }: MatchDetailViewProps) {
   // 展开的选手 Key 集合
-  const [expandedPlayers, setExpandedPlayers] = useState<Set<number>>(new Set());
+  const [expandedPlayers, setExpandedPlayers] = useState<Set<string | number>>(new Set());
+  // 鼠标悬停高亮的开黑组 Key
+  const [hoveredPartyKey, setHoveredPartyKey] = useState<string | null>(null);
 
-  const togglePlayerExpand = (playerKey: number) => {
+  const handleToggleExpand = useCallback((playerKey: string | number) => {
     setExpandedPlayers(prev => {
       const next = new Set(prev);
       if (next.has(playerKey)) {
@@ -81,10 +438,14 @@ export default function MatchDetailView({
       }
       return next;
     });
-  };
+  }, []);
+
+  const handleHoverParty = useCallback((partyKey: string | null) => {
+    setHoveredPartyKey(partyKey);
+  }, []);
 
   const expandAll = () => {
-    const allKeys = match.players.map((p, idx) => p.account_id || p.hero_id || idx);
+    const allKeys = match.players.map((p, idx) => getPlayerKey(p, idx));
     if (expandedPlayers.size === allKeys.length) {
       setExpandedPlayers(new Set());
     } else {
@@ -117,253 +478,19 @@ export default function MatchDetailView({
     };
   }, [match]);
 
+  // 计算双方阵营开黑组队识别
+  const radiantPartyAnalysis = useMemo(() => {
+    return detectTeamParties(radiantPlayers, true, friends);
+  }, [radiantPlayers, friends]);
+
+  const direPartyAnalysis = useMemo(() => {
+    return detectTeamParties(direPlayers, false, friends);
+  }, [direPlayers, friends]);
+
   const radiantTotalDamage = useMemo(() => radiantPlayers.reduce((sum, p) => sum + (p.hero_damage || 0), 0), [radiantPlayers]);
   const direTotalDamage = useMemo(() => direPlayers.reduce((sum, p) => sum + (p.hero_damage || 0), 0), [direPlayers]);
   const radiantTotalKills = useMemo(() => radiantPlayers.reduce((sum, p) => sum + (p.kills || 0), 0), [radiantPlayers]);
   const direTotalKills = useMemo(() => direPlayers.reduce((sum, p) => sum + (p.kills || 0), 0), [direPlayers]);
-
-  const PlayerRow: React.FC<{ player: PlayerDetail; pKey: number }> = ({ player, pKey }) => {
-    const heroMeta = heroes[player.hero_id] || DOTA_HEROES_DICT[player.hero_id];
-    const heroNameZh = getHeroChineseName(player.hero_id) || heroMeta?.localized_name || heroMeta?.zhName || `英雄 #${player.hero_id}`;
-    
-    const playerItems = [player.item_0, player.item_1, player.item_2, player.item_3, player.item_4, player.item_5].map(id => itemsById[id]);
-    const backpackItems = [player.backpack_0, player.backpack_1, player.backpack_2].map(id => itemsById[id]);
-    const neutralItem = itemsById[player.item_neutral];
-
-    const teamTotalDamage = player.isRadiant ? radiantTotalDamage : direTotalDamage;
-    const teamTotalKills = player.isRadiant ? radiantTotalKills : direTotalKills;
-    const damagePercent = teamTotalDamage > 0 ? ((player.hero_damage || 0) / teamTotalDamage * 100).toFixed(1) : '0.0';
-
-    const scepterPurchased = hasAghanimsScepter(player);
-    const shardPurchased = hasAghanimsShard(player);
-
-    const isExpanded = expandedPlayers.has(pKey);
-
-    return (
-      <React.Fragment>
-        <tr 
-          onClick={() => togglePlayerExpand(pKey)}
-          className={cn(
-            "border-b border-slate-100 transition-colors cursor-pointer select-none group",
-            isExpanded ? "bg-slate-50/90 shadow-2xs" : "hover:bg-slate-50/60"
-          )}
-        >
-          {/* 英雄与选手 */}
-          <td className="px-4 py-3">
-            <div className="flex items-center gap-3">
-              <button 
-                type="button"
-                className={cn(
-                  "p-1 rounded-md transition-colors text-slate-400 group-hover:text-slate-700 shrink-0",
-                  isExpanded && "bg-slate-200/80 text-slate-800"
-                )}
-                title={isExpanded ? "收起详情" : "展开深度数据"}
-              >
-                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </button>
-
-              <div className="w-11 h-6 bg-slate-100 rounded overflow-hidden border border-slate-200 flex-shrink-0 shadow-inner">
-                <img 
-                  src={getHeroImageUrl(heroMeta?.img || heroMeta?.name || player.hero_id)} 
-                  alt={heroNameZh}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <p className="font-bold text-slate-800 text-xs truncate max-w-[120px] sm:max-w-[160px]" title={player.name || player.personaname}>
-                    {player.name || player.personaname || 'Anonymous'}
-                  </p>
-                  {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
-                    <span 
-                      className="text-[10px] text-slate-400 font-mono font-normal truncate max-w-[85px] hidden sm:inline"
-                      title={`Steam 账号昵称: ${player.steam_persona}`}
-                    >
-                      ({player.steam_persona})
-                    </span>
-                  )}
-                </div>
-                <p className="text-[10px] text-slate-400 font-semibold truncate">
-                  {heroNameZh}
-                </p>
-              </div>
-            </div>
-          </td>
-
-          {/* 等级 */}
-          <td className="px-4 py-3 text-center">
-            <p className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded inline-block font-mono">
-              LV {player.level || 25}
-            </p>
-          </td>
-
-          {/* K / D / A */}
-          <td className="px-4 py-3 text-xs font-mono tracking-tight text-slate-600 whitespace-nowrap">
-            <span className="font-bold text-slate-900">{player.kills}</span> / <span className="font-bold text-rose-500">{player.deaths}</span> / <span className="font-bold text-slate-600">{player.assists}</span>
-          </td>
-
-          {/* 伤害 / 治疗 */}
-          <td className="px-4 py-3">
-            <div className="flex flex-col gap-1 min-w-[120px]">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1">
-                  <Swords size={11} className="text-rose-400" />
-                  <span className="text-xs font-mono font-bold text-slate-700">
-                    {player.hero_damage && player.hero_damage > 0 ? player.hero_damage.toLocaleString() : '-'}
-                  </span>
-                </div>
-                {teamTotalDamage > 0 && Number(damagePercent) > 0 && (
-                  <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-1 rounded">{damagePercent}%</span>
-                )}
-              </div>
-              {teamTotalDamage > 0 && Number(damagePercent) > 0 && (
-                <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
-                  <div 
-                    style={{ width: `${damagePercent}%` }}
-                    className="h-full bg-rose-400 rounded-full"
-                  />
-                </div>
-              )}
-              {player.hero_healing > 0 && (
-                <div className="flex items-center gap-1 mt-0.5">
-                  <Shield size={10} className="text-emerald-400" />
-                  <span className="text-[9px] font-mono text-slate-500">{(player.hero_healing || 0).toLocaleString()}</span>
-                </div>
-              )}
-            </div>
-          </td>
-
-          {/* 经济 (GPM / XPM) */}
-          <td className="px-4 py-3">
-            <div className="flex flex-col gap-0.5 text-[10px] font-mono text-slate-500 whitespace-nowrap">
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 bg-amber-400 rounded-full flex-shrink-0" />
-                <span>GPM <strong className="text-slate-700 font-bold">{player.gold_per_min}</strong></span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 bg-blue-400 rounded-full flex-shrink-0" />
-                <span>XPM <strong className="text-slate-700 font-bold">{player.xp_per_min}</strong></span>
-              </div>
-            </div>
-          </td>
-
-          {/* 装备 & A杖/魔晶 */}
-          <td className="px-4 py-3">
-            <div className="flex items-center gap-2.5">
-              {/* 物品栏与背包 */}
-              <div className="flex flex-col gap-1">
-                <div className="flex gap-0.5">
-                  {playerItems.map((item, idx) => (
-                    <div key={idx} className="w-7 h-5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden" title={item?.dname || ''}>
-                      {item && (
-                        <img 
-                          src={getItemImageUrl(item.img || item.id)} 
-                          alt={item.dname || ''}
-                          className="w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex gap-0.5 opacity-60">
-                  {backpackItems.map((item, idx) => (
-                    <div key={idx} className="w-6 h-4 bg-slate-100 rounded border border-slate-200 relative overflow-hidden" title={item?.dname || ''}>
-                      {item && (
-                        <img 
-                          src={getItemImageUrl(item.img || item.id)} 
-                          alt={item.dname || ''}
-                          className="w-full h-full object-cover grayscale"
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 中立物品 */}
-              {neutralItem ? (
-                <div className="w-6 h-6 rounded-full border border-slate-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
-                  <img 
-                    src={getItemImageUrl(neutralItem.img || neutralItem.id)} 
-                    alt={neutralItem.dname || ''}
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              ) : (
-                <div className="w-6 h-6 rounded-full border border-slate-200 border-dashed bg-slate-50 flex-shrink-0" title="未装备中立物品" />
-              )}
-
-              {/* A杖 & 魔晶 */}
-              <div className="flex flex-col gap-1 pl-1 border-l border-slate-200">
-                <div 
-                  className={cn(
-                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                    scepterPurchased 
-                      ? "border-sky-400 bg-sky-50 shadow-xs ring-1 ring-sky-300" 
-                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
-                  )}
-                  title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
-                >
-                  <img 
-                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png" 
-                    alt="A杖"
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-
-                <div 
-                  className={cn(
-                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                    shardPurchased 
-                      ? "border-purple-400 bg-purple-50 shadow-xs ring-1 ring-purple-300" 
-                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
-                  )}
-                  title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
-                >
-                  <img 
-                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png" 
-                    alt="魔晶"
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              </div>
-            </div>
-          </td>
-        </tr>
-
-        {/* 展开的深度战绩卡片 */}
-        {isExpanded && (
-          <tr className="bg-slate-50/50">
-            <td colSpan={6} className="p-0 border-b border-slate-200">
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <MatchPlayerDetailCard 
-                  player={player}
-                  match={match}
-                  allPlayers={match.players}
-                  heroes={heroes}
-                  itemsById={itemsById}
-                  abilitiesById={abilitiesById}
-                  teamTotalDamage={teamTotalDamage}
-                  teamTotalKills={teamTotalKills}
-                />
-              </motion.div>
-            </td>
-          </tr>
-        )}
-      </React.Fragment>
-    );
-  };
 
   return (
     <div className="space-y-6">
@@ -507,7 +634,7 @@ export default function MatchDetailView({
 
           {/* 天辉方 */}
           <div>
-            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 flex-wrap sm:flex-nowrap">
               <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
                 {match.radiant_team && (
                   <img
@@ -523,8 +650,17 @@ export default function MatchDetailView({
                 )}
                 <span className="truncate">天辉战队 · {match.radiant_team?.name || 'Team Radiant'}</span>
                 {match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
+                {radiantPartyAnalysis.composition.hasParty && (
+                  <span 
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs shrink-0"
+                    title={`天辉组队分布: ${radiantPartyAnalysis.composition.summaryText}`}
+                  >
+                    <Users size={10} className="text-indigo-600 shrink-0" />
+                    <span className="truncate max-w-[140px] sm:max-w-xs">{radiantPartyAnalysis.composition.summaryText}</span>
+                  </span>
+                )}
               </h3>
-              <div className="flex-1 h-px bg-slate-100" />
+              <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
               <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">
                 总伤害 {radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}
               </span>
@@ -542,13 +678,29 @@ export default function MatchDetailView({
                   </tr>
                 </thead>
                 <tbody>
-                  {radiantPlayers.map((p, idx) => (
-                    <PlayerRow 
-                      key={p.account_id || p.hero_id || `radiant-${idx}`} 
-                      pKey={p.account_id || p.hero_id || idx} 
-                      player={p} 
-                    />
-                  ))}
+                  {radiantPlayers.map((p, idx) => {
+                    const pKey = getPlayerKey(p, idx);
+                    const partyInfo = radiantPartyAnalysis.playerPartyMap.get(pKey);
+                    const isPartyHovered = Boolean(partyInfo && hoveredPartyKey === partyInfo.partyKey);
+                    return (
+                      <PlayerRow 
+                        key={pKey} 
+                        pKey={pKey} 
+                        player={p} 
+                        partyInfo={partyInfo}
+                        isPartyHovered={isPartyHovered}
+                        isExpanded={expandedPlayers.has(pKey)}
+                        onToggleExpand={handleToggleExpand}
+                        onHoverParty={handleHoverParty}
+                        heroes={heroes}
+                        itemsById={itemsById}
+                        abilitiesById={abilitiesById}
+                        match={match}
+                        teamTotalDamage={radiantTotalDamage}
+                        teamTotalKills={radiantTotalKills}
+                      />
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -556,7 +708,7 @@ export default function MatchDetailView({
 
           {/* 夜魇方 */}
           <div>
-            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+            <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 flex-wrap sm:flex-nowrap">
               <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
                 {match.dire_team && (
                   <img
@@ -572,8 +724,17 @@ export default function MatchDetailView({
                 )}
                 <span className="truncate">夜魇战队 · {match.dire_team?.name || 'Team Dire'}</span>
                 {!match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
+                {direPartyAnalysis.composition.hasParty && (
+                  <span 
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs shrink-0"
+                    title={`夜魇组队分布: ${direPartyAnalysis.composition.summaryText}`}
+                  >
+                    <Users size={10} className="text-indigo-600 shrink-0" />
+                    <span className="truncate max-w-[140px] sm:max-w-xs">{direPartyAnalysis.composition.summaryText}</span>
+                  </span>
+                )}
               </h3>
-              <div className="flex-1 h-px bg-slate-100" />
+              <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
               <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400 shrink-0">
                 总伤害 {direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}
               </span>
@@ -591,13 +752,29 @@ export default function MatchDetailView({
                   </tr>
                 </thead>
                 <tbody>
-                  {direPlayers.map((p, idx) => (
-                    <PlayerRow 
-                      key={p.account_id || p.hero_id || `dire-${idx}`} 
-                      pKey={p.account_id || p.hero_id || (idx + 10)} 
-                      player={p} 
-                    />
-                  ))}
+                  {direPlayers.map((p, idx) => {
+                    const pKey = getPlayerKey(p, idx + 10);
+                    const partyInfo = direPartyAnalysis.playerPartyMap.get(pKey);
+                    const isPartyHovered = Boolean(partyInfo && hoveredPartyKey === partyInfo.partyKey);
+                    return (
+                      <PlayerRow 
+                        key={pKey} 
+                        pKey={pKey} 
+                        player={p} 
+                        partyInfo={partyInfo}
+                        isPartyHovered={isPartyHovered}
+                        isExpanded={expandedPlayers.has(pKey)}
+                        onToggleExpand={handleToggleExpand}
+                        onHoverParty={handleHoverParty}
+                        heroes={heroes}
+                        itemsById={itemsById}
+                        abilitiesById={abilitiesById}
+                        match={match}
+                        teamTotalDamage={direTotalDamage}
+                        teamTotalKills={direTotalKills}
+                      />
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

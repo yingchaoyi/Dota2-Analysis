@@ -14,6 +14,7 @@ import MatchDetailView from '../components/MatchDetailView';
 import { isTI2026Match, buildFullTI2026MatchDetail, getTI2026Match } from '../lib/ti2026-detail-builder';
 import { isEWC2026Match, buildFullEWC2026MatchDetail, getEWC2026Match } from '../lib/ewc2026-detail-builder';
 import { getDotaConstants, loadDotaConstants, DotaConstantsBundle } from '../lib/dota-constants-cache';
+import { DEFAULT_FRIENDS } from '../data/friends';
 
 export default function MatchDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +24,8 @@ export default function MatchDetailPage() {
   const isEWC = id ? isEWC2026Match(id) : false;
   const isProS = isTI || isEWC;
   const proMatchMeta = isTI ? getTI2026Match(id!) : (isEWC ? getEWC2026Match(id!) : undefined);
+
+  const [friends, setFriends] = useState<any[]>(DEFAULT_FRIENDS);
 
   // 1. 如果是 S-Tier 职业比赛，直接同步就绪，杜绝全屏 Loading 旋转动画导致的整个页面突兀闪烁
   const [match, setMatch] = useState<MatchDetail | null>(() => {
@@ -63,11 +66,15 @@ export default function MatchDetailPage() {
 
       setLoading(true);
       try {
-        const [bundle, matchRes] = await Promise.all([
+        const [bundle, matchRes, friendsRes] = await Promise.all([
           loadDotaConstants(),
-          axios.get(`/api/matches/${id}`)
+          axios.get(`/api/matches/${id}`),
+          axios.get('/api/friends').catch(() => ({ data: DEFAULT_FRIENDS }))
         ]);
         setConstants(bundle);
+        if (friendsRes.data && friendsRes.data.length > 0) {
+          setFriends(friendsRes.data);
+        }
         if (matchRes.data && matchRes.data.match_id) {
           setMatch(matchRes.data);
         }
@@ -182,6 +189,7 @@ export default function MatchDetailPage() {
         heroes={constants.heroes}
         itemsById={constants.itemsById}
         abilitiesById={constants.abilitiesById}
+        friends={friends}
         showParseAction={!isProS}
         onParseRequest={handleRequestParse}
         isParsing={isParsing}

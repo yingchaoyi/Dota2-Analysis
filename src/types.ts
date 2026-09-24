@@ -246,6 +246,12 @@ export interface PlayerDetail {
   level: number;
   /** 终局净资产 (Net Worth) */
   net_worth?: number;
+  /** 选手槽位编号 (0-4 为天辉, 128-132 为夜魇) */
+  player_slot?: number;
+  /** 开黑组队队伍识别代号 (相同数字代表同一开黑队伍) */
+  party_id?: number | null;
+  /** 开黑队伍总人数 (1 为单排, 2 为双排, 5 为五黑) */
+  party_size?: number | null;
   /** 物品栏 0 号格装备 ID */
   item_0: number;
   /** 物品栏 1 号格装备 ID */

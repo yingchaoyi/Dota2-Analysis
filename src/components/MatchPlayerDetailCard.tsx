@@ -40,7 +40,9 @@ import {
   Award,
   Compass,
   Flame,
+  Users,
 } from 'lucide-react';
+import { PlayerPartyInfo } from '../lib/dota-utils';
 
 /**
  * 选手展开卡片入参接口
@@ -48,6 +50,8 @@ import {
 interface MatchPlayerDetailCardProps {
   /** 当前选手深度明细数据 */
   player: PlayerDetail;
+  /** 开黑组队识别信息 (可选) */
+  partyInfo?: PlayerPartyInfo;
   /** 比赛完整明细数据 */
   match: MatchDetail;
   /** 全场全部 10 名选手数据（用于横向比对） */
@@ -69,6 +73,7 @@ interface MatchPlayerDetailCardProps {
  */
 export default function MatchPlayerDetailCard({
   player,
+  partyInfo,
   match,
   allPlayers,
   heroes,
@@ -402,7 +407,11 @@ export default function MatchPlayerDetailCard({
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-black text-slate-800 text-sm">{player.name || player.personaname || 'Anonymous'}</span>
+              <span className="font-black text-slate-800 text-sm">
+                {partyInfo?.isSquadParty 
+                  ? (partyInfo.members.find(m => m.account_id === player.account_id)?.squadFriendName || player.name || player.personaname || 'Anonymous')
+                  : (player.name || player.personaname || 'Anonymous')}
+              </span>
               {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
                 <span className="text-xs text-slate-400 font-normal font-mono" title="Steam 账号昵称">
                   (Steam: {player.steam_persona})
@@ -414,10 +423,33 @@ export default function MatchPlayerDetailCard({
               <span className="text-[11px] font-bold text-slate-500">
                 {getHeroChineseName(hero?.name || player.hero_id, hero?.localized_name)}
               </span>
+
+              {/* 开黑识别标识徽章 */}
+              {partyInfo && (
+                <span 
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border shadow-2xs",
+                    partyInfo.colorTheme.badgeBg,
+                    partyInfo.colorTheme.badgeText,
+                    partyInfo.colorTheme.badgeBorder
+                  )}
+                  title={partyInfo.tooltip}
+                >
+                  <Users size={10} className="shrink-0" />
+                  <span>{partyInfo.label}</span>
+                </span>
+              )}
             </div>
-            <p className="text-[10px] text-slate-400 font-medium">
-              {player.lane ? `分路: ${DOTA_LANES[player.lane] || '未知分路'}` : '深度对局数据'} • 战斗与对线表现透析
-            </p>
+            <div className="flex items-center gap-2 flex-wrap mt-0.5">
+              <p className="text-[10px] text-slate-400 font-medium">
+                {player.lane ? `分路: ${DOTA_LANES[player.lane] || '未知分路'}` : '深度对局数据'} • 战斗与对线表现透析
+              </p>
+              {partyInfo && partyInfo.teammates.length > 0 && (
+                <p className="text-[10px] font-bold text-indigo-600 flex items-center gap-1">
+                  • 组队队友: {partyInfo.teammates.map(t => `${t.name} (${t.heroNameZh})`).join('、')}
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
