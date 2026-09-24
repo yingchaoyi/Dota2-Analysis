@@ -1519,8 +1519,8 @@ export default function ProPlayersPage() {
                       </div>
 
                       {/* 列 4: KDA 与经济数据 */}
-                      <div className="shrink-0 text-left lg:text-center text-xs min-w-[95px]">
-                        <div className="font-black text-slate-900 font-mono">
+                      <div className="shrink-0 text-left lg:text-center text-xs min-w-[95px] whitespace-nowrap">
+                        <div className="font-black text-slate-900 font-mono whitespace-nowrap">
                           {match.kills} / <span className="text-rose-600">{match.deaths}</span> / {match.assists}
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5">

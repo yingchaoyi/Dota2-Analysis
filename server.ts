@@ -10,6 +10,7 @@ import { buildFullTI2026MatchDetail, isTI2026Match } from './src/lib/ti2026-deta
 import { buildFullEWC2026MatchDetail, isEWC2026Match } from './src/lib/ewc2026-detail-builder';
 import { DEFAULT_FRIENDS } from './src/data/friends';
 import { DOTA_HEROES_DICT } from './src/lib/dota-heroes-zh';
+import { RAW_RANK_ROWS, TOTAL_RANKED_PLAYERS } from './src/data/dota-rank-distribution';
 
 dotenv.config();
 
@@ -177,6 +178,78 @@ async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) 
 // API Routes
 app.get('/api/friends', (req, res) => {
   res.json(FRIENDS);
+});
+
+let cachedDistributions: any = null;
+let lastDistributionsFetchTime = 0;
+
+app.get('/api/distributions', async (req, res) => {
+  const now = Date.now();
+  if (cachedDistributions && now - lastDistributionsFetchTime < 3600000) {
+    return res.json(cachedDistributions);
+  }
+
+  try {
+    const data = await fetchOpenDota(`${OPENDOTA_API}/distributions`, undefined, null);
+    if (data?.ranks?.rows && data.ranks.rows.length > 0) {
+      cachedDistributions = data;
+      lastDistributionsFetchTime = now;
+      return res.json(data);
+    }
+  } catch (err) {
+    console.warn('Failed to fetch distributions from OpenDota, using fallback:', err);
+  }
+
+  const fallback = {
+    ranks: {
+      rows: RAW_RANK_ROWS,
+      sum: { count: TOTAL_RANKED_PLAYERS }
+    }
+  };
+  res.json(fallback);
+});
+
+let cachedSquadRanks: any = null;
+let lastSquadRanksFetchTime = 0;
+
+app.get('/api/squad/ranks', async (req, res) => {
+  const now = Date.now();
+  if (cachedSquadRanks && now - lastSquadRanksFetchTime < 600000) {
+    return res.json(cachedSquadRanks);
+  }
+
+  try {
+    const squadProfiles = await Promise.all(
+      FRIENDS.map(async (friend) => {
+        try {
+          const profileData = await fetchOpenDota(`${OPENDOTA_API}/players/${friend.id}`, undefined, null);
+          return {
+            id: friend.id,
+            name: friend.name,
+            avatar: profileData?.profile?.avatarfull || friend.avatar || '',
+            rank_tier: profileData?.rank_tier || null,
+            leaderboard_rank: profileData?.leaderboard_rank || null,
+            steamPersona: profileData?.profile?.personaname || friend.name,
+          };
+        } catch {
+          return {
+            id: friend.id,
+            name: friend.name,
+            avatar: friend.avatar || '',
+            rank_tier: null,
+            leaderboard_rank: null,
+            steamPersona: friend.name,
+          };
+        }
+      })
+    );
+    cachedSquadRanks = squadProfiles;
+    lastSquadRanksFetchTime = now;
+    res.json(squadProfiles);
+  } catch (error) {
+    console.error('Error fetching squad ranks:', error);
+    res.json(FRIENDS);
+  }
 });
 
 async function getStratzPlayerProfile(playerId: string) {

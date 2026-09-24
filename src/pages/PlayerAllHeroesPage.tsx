@@ -344,12 +344,18 @@ export default function PlayerAllHeroesPage() {
                       ({playerInfo.profile.personaname})
                     </span>
                   )}
-                  <DotaRankBadge 
-                    rankTier={playerInfo?.rank_tier} 
-                    leaderboardRank={playerInfo?.leaderboard_rank}
-                    size="sm" 
-                    showText={true}
-                  />
+                  <button
+                    onClick={() => navigate(`/rank-distribution?playerId=${playerId}`)}
+                    className="inline-flex items-center gap-1 hover:opacity-85 transition-opacity cursor-pointer"
+                    title="点击查看官方天梯全服段位分布及战友分布图"
+                  >
+                    <DotaRankBadge 
+                      rankTier={playerInfo?.rank_tier} 
+                      leaderboardRank={playerInfo?.leaderboard_rank}
+                      size="sm" 
+                      showText={true}
+                    />
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-slate-500 font-mono">

@@ -772,15 +772,20 @@ export default function DashboardPage() {
                   </button>
                 </div>
                 <div className="flex items-center gap-2 sm:gap-4 mt-3 text-slate-400 text-sm flex-wrap">
-                  <div className="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200/80 pl-1.5 pr-2.5 py-0.5 rounded-xl shadow-2xs">
+                  <button
+                    onClick={() => navigate(`/rank-distribution?playerId=${selectedFriend.id}`)}
+                    className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/90 border border-slate-200/80 hover:border-slate-300 pl-1.5 pr-2.5 py-0.5 rounded-xl shadow-2xs transition-all cursor-pointer group"
+                    title="点击查看官方天梯全服段位分布及已登记战友天梯分布图"
+                  >
                     <DotaRankBadge 
                       rankTier={playerInfo?.rank_tier || (selectedFriend.isPro ? 80 : null)} 
                       leaderboardRank={playerInfo?.leaderboard_rank || (selectedFriend.isPro ? 3 : null)}
                       size="sm" 
                       showText={true}
-                      textClassName="text-xs sm:text-sm font-semibold"
+                      textClassName="text-xs sm:text-sm font-semibold group-hover:text-slate-900 transition-colors"
                     />
-                  </div>
+                    <ChevronRight size={13} className="text-slate-400 group-hover:text-slate-600 transition-transform group-hover:translate-x-0.5" />
+                  </button>
                   <span className="font-mono text-xs text-slate-400">ID: {selectedFriend.id}</span>
                   <motion.button 
                     whileHover={{ scale: 1.02, y: -1 }}
@@ -1211,15 +1216,15 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 )}
-                <table className="w-full text-left min-w-[580px] sm:min-w-full">
+                <table className="w-full text-left min-w-[620px] sm:min-w-full">
                   <thead>
                     <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                      <th className="px-3 sm:px-6 py-3">Hero / MVP</th>
-                      <th className="px-3 sm:px-6 py-3 text-center">Result</th>
-                      <th className="px-3 sm:px-6 py-3">K / D / A</th>
-                      <th className="px-3 sm:px-6 py-3">对局段位 (Rank)</th>
-                      <th className="px-3 sm:px-6 py-3">Duration</th>
-                      <th className="px-3 sm:px-6 py-3 text-right">Played At</th>
+                      <th className="px-3 sm:px-6 py-3 whitespace-nowrap min-w-[140px] sm:min-w-[180px]">Hero / MVP</th>
+                      <th className="px-2 sm:px-6 py-3 text-center whitespace-nowrap w-20 min-w-[65px]">Result</th>
+                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[90px] sm:min-w-[105px]">K / D / A</th>
+                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[80px] sm:min-w-[110px]">对局段位 (Rank)</th>
+                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[70px]">Duration</th>
+                      <th className="px-3 sm:px-6 py-3 text-right whitespace-nowrap min-w-[85px]">Played At</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
@@ -1235,7 +1240,7 @@ export default function DashboardPage() {
                           onClick={() => navigate(`/match/${match.match_id}`)}
                           className="hover:bg-slate-50 cursor-pointer transition-colors group"
                         >
-                          <td className="px-3 sm:px-6 py-3">
+                          <td className="px-3 sm:px-6 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-2.5 sm:gap-3">
                               <div className="w-9 sm:w-10 h-6 bg-slate-100 rounded overflow-hidden relative border border-slate-200 shrink-0">
                                 <img 
@@ -1245,41 +1250,45 @@ export default function DashboardPage() {
                                   className="w-full h-full object-cover"
                                 />
                               </div>
-                              <div className="flex flex-col">
-                                <span className="text-xs font-bold text-slate-700">{hero?.localized_name}</span>
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-xs font-bold text-slate-700 truncate max-w-[110px] sm:max-w-none">{hero?.localized_name}</span>
                                 {isMVP && (
-                                  <span className="text-[9px] text-amber-500 font-bold uppercase tracking-tighter">★ MVP Candidate</span>
+                                  <span className="text-[9px] text-amber-500 font-bold uppercase tracking-tighter whitespace-nowrap">★ MVP Candidate</span>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-center">
+                          <td className="px-2 sm:px-6 py-3 text-center whitespace-nowrap w-20 min-w-[65px]">
                             <span className={cn(
-                              "text-[10px] font-bold uppercase px-2 py-0.5 rounded",
+                              "text-[10px] font-bold uppercase px-2 py-0.5 rounded whitespace-nowrap inline-block",
                               isWinner ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
                             )}>
                               {isWinner ? 'Won' : 'Lost'}
                             </span>
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-xs font-mono text-slate-500 tracking-tighter">
-                            {match.kills || 0} / <span className="text-rose-500">{match.deaths || 0}</span> / {match.assists || 0}
+                          <td className="px-2.5 sm:px-6 py-3 text-xs font-mono text-slate-600 whitespace-nowrap min-w-[90px] sm:min-w-[105px]">
+                            <span className="font-semibold text-slate-900">{match.kills ?? 0}</span>
+                            <span className="text-slate-300 font-normal mx-1">/</span>
+                            <span className="font-semibold text-rose-600">{match.deaths ?? 0}</span>
+                            <span className="text-slate-300 font-normal mx-1">/</span>
+                            <span className="font-medium text-slate-600">{match.assists ?? 0}</span>
                           </td>
-                          <td className="px-3 sm:px-6 py-3 whitespace-nowrap">
-                            <div className="flex items-center gap-1.5">
+                          <td className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[80px] sm:min-w-[110px]">
+                            <div className="flex items-center gap-1.5 whitespace-nowrap">
                               <DotaRankBadge 
                                 rankTier={match.average_rank || match.skill || playerInfo?.rank_tier} 
                                 size="sm" 
                                 showText={false}
                               />
-                              <span className="text-[11px] font-medium text-slate-600 hidden sm:inline-block">
+                              <span className="text-[11px] font-medium text-slate-600 hidden sm:inline-block whitespace-nowrap">
                                 {getRankInfo(match.average_rank || match.skill || playerInfo?.rank_tier).shortName}
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap">
+                          <td className="px-2.5 sm:px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap min-w-[70px]">
                             {formatDuration(match.duration)}
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-[10px] text-slate-400 text-right whitespace-nowrap">
+                          <td className="px-3 sm:px-6 py-3 text-[10px] text-slate-400 text-right whitespace-nowrap min-w-[85px]">
                             {formatTimeAgo(match.start_time)}
                           </td>
                         </tr>

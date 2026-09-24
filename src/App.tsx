@@ -18,6 +18,7 @@ import SynergyLeaderboardPage from './pages/SynergyLeaderboardPage';
 import ProPlayersPage from './pages/ProPlayersPage';
 import { TI2026HeroStatsPage } from './pages/TI2026HeroStatsPage';
 import { SeriesDetailPage } from './pages/SeriesDetailPage';
+import RankDistributionPage from './pages/RankDistributionPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -32,9 +33,10 @@ function Navbar() {
   
   const navItems = [
     { name: '仪表盘', path: '/', icon: LayoutDashboard },
+    { name: '全服段位分布', path: '/rank-distribution', icon: Trophy },
     { name: '英雄数据', path: '/heroes', icon: BarChart2 },
     { name: '开黑红黑榜', path: '/synergy', icon: Flame },
-    { name: '职业选手比赛', path: '/pro-players', icon: Trophy },
+    { name: '职业选手比赛', path: '/pro-players', icon: Swords },
   ];
 
   return (
@@ -50,7 +52,7 @@ function Navbar() {
       <div className="flex items-center gap-1 sm:gap-3 md:gap-6 shrink-0 overflow-x-auto scrollbar-none py-1">
         {navItems.map((item) => {
           const isActive = item.path === '/' 
-            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis'))
+            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis') && !location.pathname.startsWith('/rank-distribution') && !location.pathname.startsWith('/ranks') && !location.pathname.startsWith('/player/'))
             : location.pathname.startsWith(item.path);
           return (
             <Link
@@ -67,7 +69,7 @@ function Navbar() {
               {/* 手机端采用紧凑精简文案防溢出，桌面端(sm及以上)完整展示原有名称 */}
               <span className="whitespace-nowrap hidden sm:inline">{item.name}</span>
               <span className="whitespace-nowrap sm:hidden inline">
-                {item.name === '职业选手比赛' ? '职业赛' : item.name === '开黑红黑榜' ? '红黑榜' : item.name === '英雄数据' ? '英雄' : item.name}
+                {item.name === '职业选手比赛' ? '职业赛' : item.name === '开黑红黑榜' ? '红黑榜' : item.name === '英雄数据' ? '英雄' : item.name === '全服段位分布' ? '段位' : item.name}
               </span>
             </Link>
           );
@@ -85,6 +87,8 @@ export default function App() {
         <Navbar />
         <main className="pt-16 flex-grow w-full max-w-full overflow-x-hidden">
           <Routes>
+            <Route path="/rank-distribution/:playerId?" element={<RankDistributionPage />} />
+            <Route path="/ranks/:playerId?" element={<RankDistributionPage />} />
             <Route path="/pro-players" element={<ProPlayersPage />} />
             <Route path="/ti2026-heroes" element={<TI2026HeroStatsPage />} />
             <Route path="/series/:seriesId" element={<SeriesDetailPage />} />

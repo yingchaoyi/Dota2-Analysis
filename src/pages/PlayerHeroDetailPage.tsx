@@ -406,7 +406,11 @@ export default function PlayerHeroDetailPage() {
                   {friend?.name}
                 </span>
                 {playerInfo?.rank_tier && (
-                  <div className="inline-flex items-center bg-slate-100 px-1.5 py-0.5 rounded-lg border border-slate-200/60">
+                  <button 
+                    onClick={() => navigate(`/rank-distribution?playerId=${playerId}`)}
+                    className="inline-flex items-center bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded-lg border border-slate-200/60 transition-colors cursor-pointer"
+                    title="点击查看官方天梯全服段位分布及战友分布图"
+                  >
                     <DotaRankBadge 
                       rankTier={playerInfo?.rank_tier} 
                       leaderboardRank={playerInfo?.leaderboard_rank}
@@ -414,7 +418,7 @@ export default function PlayerHeroDetailPage() {
                       showText={true}
                       textClassName="text-[10px]"
                     />
-                  </div>
+                  </button>
                 )}
                 <span className="text-slate-400 text-[10px] font-mono">(ID: {playerId})</span>
               </div>
