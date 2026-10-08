@@ -434,7 +434,7 @@ export default function DashboardPage() {
 
     return source
       .map(item => {
-        const mastery = getHeroMasteryInfo(item.games, item.win);
+        const mastery = getHeroMasteryInfo(item.games, item.win, undefined, item.hero_id, selectedFriend?.id);
         return {
           ...item,
           level: mastery.level,
@@ -450,7 +450,7 @@ export default function DashboardPage() {
         return b.win - a.win;
       })
       .slice(0, 6);
-  }, [playerHeroes, matches]);
+  }, [playerHeroes, matches, selectedFriend?.id]);
 
   const last25WL = useMemo(() => {
     const recent = matches.slice(0, 25);
@@ -1112,6 +1112,8 @@ export default function DashboardPage() {
                         <HeroMasteryBadge 
                           games={item.games} 
                           win={item.win} 
+                          heroId={item.hero_id}
+                          playerId={selectedFriend?.id}
                           size="sm" 
                           showTierName={true} 
                         />

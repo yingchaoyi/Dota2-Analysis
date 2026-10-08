@@ -6,8 +6,14 @@ export interface HeroMasteryBadgeProps {
   games?: number;
   /** 该玩家此英雄的总获胜场次 */
   win?: number;
-  /** 直接指定等级 (1-30)，缺省时根据 games 和 win 动态计算 */
+  /** 直接指定等级 (1-30)，缺省时根据 games、win 以及额外经验动态计算 */
   level?: number;
+  /** 额外获取的经验值 (任务/圣物) 覆盖 */
+  bonusXp?: number;
+  /** 英雄 ID，用于关联玩家实测额外任务/圣物经验 */
+  heroId?: number | string;
+  /** 玩家 ID，用于关联玩家实测额外任务/圣物经验 */
+  playerId?: number | string;
   /** 尺寸分级: xs (紧凑列表), sm (中小型), md (官方标准比例), lg (高亮大号), xl (巨幅徽章), 2xl (特大号展示) */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** 是否在勋章旁展示阶位中文名（如 "银牌"、"宗师"） */
@@ -478,19 +484,26 @@ export default function HeroMasteryBadge({
   games = 0,
   win = 0,
   level: explicitLevel,
+  bonusXp,
+  heroId,
+  playerId,
   size = 'md',
   showTierName = false,
   showPrefix = false,
   avgEndGameLevel,
   className = '',
 }: HeroMasteryBadgeProps) {
-  const info = getHeroMasteryInfo(games, win, explicitLevel);
+  const info = getHeroMasteryInfo(games, win, bonusXp, heroId, playerId, explicitLevel);
   const pillStyle = TIER_WHITE_STYLES[info.tier] || TIER_WHITE_STYLES.silver;
   const [imgError, setImgError] = React.useState(false);
 
   const winRate = games > 0 ? ((win / games) * 100).toFixed(1) : '0.0';
 
-  const tooltip = `刀塔 Plus 英雄修行：Lv.${info.level} (${info.tierName}之境) · 经验值：${info.xp.toLocaleString()} XP · 战绩：${win}胜 / ${games}场 (胜率 ${winRate}%)${
+  const xpProgressDesc = info.level >= 30
+    ? `满级泰斗 (总经验 ${info.xp.toLocaleString()} XP)`
+    : `本级经验 +${info.currentLevelXp.toLocaleString()} / ${info.levelXpNeeded.toLocaleString()} XP (总经验 ${info.xp.toLocaleString()} XP, 距下一级还需 ${(info.levelXpNeeded - info.currentLevelXp).toLocaleString()} XP)`;
+
+  const tooltip = `刀塔 Plus 英雄修行：Lv.${info.level} (${info.tierName}) · ${xpProgressDesc} · 战绩：${win}胜 / ${games}场 (胜率 ${winRate}%)${
     avgEndGameLevel ? ` · 场均终局等级：Lv.${avgEndGameLevel}` : ''
   }`;
 

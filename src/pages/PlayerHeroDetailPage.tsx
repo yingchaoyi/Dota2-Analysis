@@ -433,6 +433,8 @@ export default function PlayerHeroDetailPage() {
               <HeroMasteryBadge 
                 games={heroStats.totalGames} 
                 win={heroStats.wins} 
+                heroId={heroId}
+                playerId={playerId}
                 size="xl" 
                 showTierName={true}
                 avgEndGameLevel={avgEndGameLevel}

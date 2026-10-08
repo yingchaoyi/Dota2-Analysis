@@ -771,6 +771,8 @@ export default function PlayerAllHeroesPage() {
                                 <HeroMasteryBadge 
                                   games={item.games} 
                                   win={item.win} 
+                                  heroId={item.hero_id}
+                                  playerId={playerId}
                                   size="xs" 
                                   showTierName={false} 
                                 />
@@ -1007,6 +1009,8 @@ export default function PlayerAllHeroesPage() {
                       <HeroMasteryBadge 
                         games={item.games} 
                         win={item.win} 
+                        heroId={item.hero_id}
+                        playerId={playerId}
                         size="xs" 
                         showTierName={false} 
                       />
