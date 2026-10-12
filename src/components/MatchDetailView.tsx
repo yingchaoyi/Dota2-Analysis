@@ -33,7 +33,8 @@ import {
   Layers,
   Info,
   AlertCircle,
-  Users
+  Users,
+  Castle
 } from 'lucide-react';
 import MatchPlayerDetailCard from './MatchPlayerDetailCard';
 import { DOTA_HEROES_DICT } from '../lib/dota-heroes-zh';
@@ -77,6 +78,7 @@ interface PlayerRowProps {
   abilitiesById: Record<string | number, any>;
   match: MatchDetail;
   teamTotalDamage: number;
+  teamTotalTowerDamage: number;
   teamTotalKills: number;
 }
 
@@ -93,6 +95,7 @@ const PlayerRow = React.memo(function PlayerRow({
   abilitiesById,
   match,
   teamTotalDamage,
+  teamTotalTowerDamage,
   teamTotalKills,
 }: PlayerRowProps) {
   const heroMeta = heroes[player.hero_id] || DOTA_HEROES_DICT[player.hero_id];
@@ -116,6 +119,7 @@ const PlayerRow = React.memo(function PlayerRow({
   const neutralItem = resolveItem(player.item_neutral);
 
   const damagePercent = teamTotalDamage > 0 ? ((player.hero_damage || 0) / teamTotalDamage * 100).toFixed(1) : '0.0';
+  const towerDamagePercent = teamTotalTowerDamage > 0 ? ((player.tower_damage || 0) / teamTotalTowerDamage * 100).toFixed(1) : '0.0';
 
   const scepterPurchased = hasAghanimsScepter(player);
   const shardPurchased = hasAghanimsShard(player);
@@ -219,27 +223,58 @@ const PlayerRow = React.memo(function PlayerRow({
           </div>
         </td>
 
-        {/* 伤害 / 治疗 */}
-        <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[110px] sm:min-w-[125px]">
+        {/* 伤害 / 塔伤 / 治疗 */}
+        <td className="px-2.5 sm:px-4 py-2 sm:py-3 whitespace-nowrap min-w-[125px] sm:min-w-[145px]">
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 font-mono text-xs">
+            {/* 1. 英雄伤害主行与全队伤害占比 */}
+            <div className="flex items-center gap-1 sm:gap-1.5 font-mono text-xs">
               <Swords size={12} className="text-rose-500 shrink-0" />
-              <span className="font-black text-slate-800">{player.hero_damage ? player.hero_damage.toLocaleString() : '-'}</span>
-              <span className="text-[10px] text-slate-400 font-bold bg-slate-100 px-1 py-0.2 rounded border border-slate-200">
+              <span className="font-black text-slate-800" title={`英雄总伤害: ${player.hero_damage ? player.hero_damage.toLocaleString() : 0}`}>
+                {player.hero_damage ? player.hero_damage.toLocaleString() : '-'}
+              </span>
+              <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold bg-slate-100 px-1 py-0.2 rounded border border-slate-200" title="全队伤害占比">
                 {damagePercent}%
               </span>
             </div>
-            {player.hero_healing && player.hero_healing > 0 ? (
-              <p className="text-[10px] font-mono text-emerald-600 flex items-center gap-1 font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                {player.hero_healing.toLocaleString()}
-              </p>
-            ) : null}
-            <div className="w-20 h-1 bg-slate-100 rounded-full overflow-hidden">
+
+            {/* 伤害占比迷你进度条 */}
+            <div className="w-20 sm:w-24 h-1 bg-slate-100 rounded-full overflow-hidden">
               <div 
                 className="h-full bg-rose-500 rounded-full" 
                 style={{ width: `${Math.min(100, Number(damagePercent))}%` }}
               />
+            </div>
+
+            {/* 2. 塔伤 (建筑伤害) 与 治疗量 (英雄治疗) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 font-mono text-[10px] leading-tight pt-0.5">
+              {/* 塔伤 */}
+              <div 
+                className="flex items-center gap-0.5 text-slate-600 font-semibold"
+                title={`建筑/防御塔伤害: ${player.tower_damage ? player.tower_damage.toLocaleString() : 0}${Number(towerDamagePercent) > 0 ? ` (全队塔伤占比 ${towerDamagePercent}%)` : ''}`}
+              >
+                <Castle size={11} className="text-amber-500 shrink-0" />
+                <span className="text-slate-700">
+                  {player.tower_damage !== undefined && player.tower_damage !== null 
+                    ? player.tower_damage.toLocaleString() 
+                    : '0'}
+                </span>
+                {Number(towerDamagePercent) > 0 && (
+                  <span className="text-[9px] text-amber-600 font-normal hidden sm:inline">
+                    ({Math.round(Number(towerDamagePercent))}%)
+                  </span>
+                )}
+              </div>
+
+              {/* 治疗量 (若大于0展示) */}
+              {player.hero_healing && player.hero_healing > 0 ? (
+                <div 
+                  className="flex items-center gap-0.5 text-emerald-600 font-bold"
+                  title={`英雄治疗量: ${player.hero_healing.toLocaleString()}`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span>{player.hero_healing.toLocaleString()}</span>
+                </div>
+              ) : null}
             </div>
           </div>
         </td>
@@ -489,6 +524,8 @@ export default function MatchDetailView({
 
   const radiantTotalDamage = useMemo(() => radiantPlayers.reduce((sum, p) => sum + (p.hero_damage || 0), 0), [radiantPlayers]);
   const direTotalDamage = useMemo(() => direPlayers.reduce((sum, p) => sum + (p.hero_damage || 0), 0), [direPlayers]);
+  const radiantTotalTowerDamage = useMemo(() => radiantPlayers.reduce((sum, p) => sum + (p.tower_damage || 0), 0), [radiantPlayers]);
+  const direTotalTowerDamage = useMemo(() => direPlayers.reduce((sum, p) => sum + (p.tower_damage || 0), 0), [direPlayers]);
   const radiantTotalKills = useMemo(() => radiantPlayers.reduce((sum, p) => sum + (p.kills || 0), 0), [radiantPlayers]);
   const direTotalKills = useMemo(() => direPlayers.reduce((sum, p) => sum + (p.kills || 0), 0), [direPlayers]);
 
@@ -661,23 +698,25 @@ export default function MatchDetailView({
                 )}
               </h3>
               <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
-              <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto sm:ml-0 flex-wrap justify-end">
                 <span className="text-[10px] text-slate-400 font-medium sm:hidden">
                   (左右滑动查看)
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400">
-                  总伤害 {radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}
-                </span>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500">
+                  <span title="团队英雄总伤害">总伤 {radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}</span>
+                  <span className="text-slate-200">/</span>
+                  <span className="text-amber-700" title="团队建筑防御塔总伤害">塔伤 {radiantTotalTowerDamage > 0 ? radiantTotalTowerDamage.toLocaleString() : '-'}</span>
+                </div>
               </div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
-              <table className="w-full text-left min-w-[720px] lg:min-w-full">
+              <table className="w-full text-left min-w-[750px] sm:min-w-[780px] lg:min-w-full">
                 <thead>
                   <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[170px] sm:min-w-[210px]">英雄 / 选手</th>
                     <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-center whitespace-nowrap w-[72px] min-w-[72px]">等级</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[85px] sm:min-w-[100px]">K / D / A</th>
-                    <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[110px] sm:min-w-[125px]">伤害 / 治疗</th>
+                    <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[125px] sm:min-w-[145px]">伤害 / 塔伤 / 治疗</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[95px] sm:min-w-[110px]">经济 (G/XPM)</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[215px] sm:min-w-[230px]">装备 & A杖/魔晶</th>
                   </tr>
@@ -702,6 +741,7 @@ export default function MatchDetailView({
                         abilitiesById={abilitiesById}
                         match={match}
                         teamTotalDamage={radiantTotalDamage}
+                        teamTotalTowerDamage={radiantTotalTowerDamage}
                         teamTotalKills={radiantTotalKills}
                       />
                     );
@@ -740,23 +780,25 @@ export default function MatchDetailView({
                 )}
               </h3>
               <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
-              <div className="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto sm:ml-0 flex-wrap justify-end">
                 <span className="text-[10px] text-slate-400 font-medium sm:hidden">
                   (左右滑动查看)
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-400">
-                  总伤害 {direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}
-                </span>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500">
+                  <span title="团队英雄总伤害">总伤 {direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}</span>
+                  <span className="text-slate-200">/</span>
+                  <span className="text-amber-700" title="团队建筑防御塔总伤害">塔伤 {direTotalTowerDamage > 0 ? direTotalTowerDamage.toLocaleString() : '-'}</span>
+                </div>
               </div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
-              <table className="w-full text-left min-w-[720px] lg:min-w-full">
+              <table className="w-full text-left min-w-[750px] sm:min-w-[780px] lg:min-w-full">
                 <thead>
                   <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[170px] sm:min-w-[210px]">英雄 / 选手</th>
                     <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-center whitespace-nowrap w-[72px] min-w-[72px]">等级</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[85px] sm:min-w-[100px]">K / D / A</th>
-                    <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[110px] sm:min-w-[125px]">伤害 / 治疗</th>
+                    <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[125px] sm:min-w-[145px]">伤害 / 塔伤 / 治疗</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[95px] sm:min-w-[110px]">经济 (G/XPM)</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[215px] sm:min-w-[230px]">装备 & A杖/魔晶</th>
                   </tr>
@@ -781,6 +823,7 @@ export default function MatchDetailView({
                         abilitiesById={abilitiesById}
                         match={match}
                         teamTotalDamage={direTotalDamage}
+                        teamTotalTowerDamage={direTotalTowerDamage}
                         teamTotalKills={direTotalKills}
                       />
                     );

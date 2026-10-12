@@ -41,6 +41,7 @@ import {
   Compass,
   Flame,
   Users,
+  Castle,
 } from 'lucide-react';
 import { PlayerPartyInfo } from '../lib/dota-utils';
 
@@ -578,11 +579,31 @@ export default function MatchPlayerDetailCard({
               )}
             </p>
           </div>
-          <div className="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center text-[10px]">
-            <span className="text-slate-400 font-medium">全队伤害占比</span>
-            <span className="font-bold text-slate-700 font-mono">
-              {teamTotalDamage > 0 && player.hero_damage ? `${teamDmgPercent}%` : '-'}
-            </span>
+          <div className="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[10px]">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400 font-medium">全队伤害占比</span>
+              <span className="font-bold text-slate-700 font-mono">
+                {teamTotalDamage > 0 && player.hero_damage ? `${teamDmgPercent}%` : '-'}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-400 font-medium flex items-center gap-1">
+                <Castle size={11} className="text-amber-500" /> 建筑/防御塔伤害
+              </span>
+              <span className="font-bold text-slate-700 font-mono">
+                {player.tower_damage ? player.tower_damage.toLocaleString() : '0'}
+              </span>
+            </div>
+            {player.hero_healing && player.hero_healing > 0 ? (
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400 font-medium flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> 英雄治疗量
+                </span>
+                <span className="font-bold text-emerald-600 font-mono">
+                  {player.hero_healing.toLocaleString()}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
 
