@@ -19,6 +19,7 @@ import ProPlayersPage from './pages/ProPlayersPage';
 import { TI2026HeroStatsPage } from './pages/TI2026HeroStatsPage';
 import { SeriesDetailPage } from './pages/SeriesDetailPage';
 import RankDistributionPage from './pages/RankDistributionPage';
+import { SyncDataButton } from './components/SyncDataButton';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -74,6 +75,9 @@ function Navbar() {
             </Link>
           );
         })}
+      </div>
+      <div className="flex items-center shrink-0 ml-1 sm:ml-2">
+        <SyncDataButton />
       </div>
     </nav>
   );

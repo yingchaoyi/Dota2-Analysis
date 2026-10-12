@@ -11,6 +11,7 @@ import { buildFullEWC2026MatchDetail, isEWC2026Match } from './src/lib/ewc2026-d
 import { DEFAULT_FRIENDS } from './src/data/friends';
 import { DOTA_HEROES_DICT } from './src/lib/dota-heroes-zh';
 import { RAW_RANK_ROWS, TOTAL_RANKED_PLAYERS } from './src/data/dota-rank-distribution';
+import { dbManager } from './src/lib/db-manager';
 
 dotenv.config();
 
@@ -32,19 +33,13 @@ const OPENDOTA_API_KEY = process.env.OPENDOTA_API_KEY;
 const STEAM_WEB_API_KEY = process.env.STEAM_WEB_API_KEY;
 const STRATZ_API_KEY = process.env.STRATZ_API_KEY;
 
-// Memory cache for constants and stats
-const memoryCache = new Map<string, { data: any; expiresAt: number }>();
-
+// Database backed cache for constants, matches, player profiles and stats
 function getCache<T>(key: string): T | null {
-  const cached = memoryCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data as T;
-  }
-  return null;
+  return dbManager.get<T>(key);
 }
 
-function setCache(key: string, data: any, ttlMs: number = 60 * 60 * 1000) {
-  memoryCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+function setCache(key: string, data: any, ttlMs: number = 24 * 60 * 60 * 1000) {
+  dbManager.set(key, data, ttlMs);
 }
 
 function serializeParams(params?: any): string {
@@ -178,6 +173,147 @@ async function fetchOpenDota(url: string, params?: any, defaultValue: any = []) 
 // API Routes
 app.get('/api/friends', (req, res) => {
   res.json(FRIENDS);
+});
+
+// Database Synchronization & Management Endpoints
+app.get('/api/database/status', (req, res) => {
+  res.json(dbManager.getSyncStatus());
+});
+
+/**
+ * 核心批量同步逻辑：遍历 FRIENDS 战友及基础数据，拉取最新战绩并更新至本地数据库
+ */
+async function syncDatabaseData(): Promise<{ success: boolean; updatedPlayers: number; message: string }> {
+  if (dbManager.getIsSyncing()) {
+    return { success: false, updatedPlayers: 0, message: '同步任务正在进行中，请稍候...' };
+  }
+
+  dbManager.setSyncState(true, '正在准备同步数据...');
+  let count = 0;
+
+  try {
+    // 1. 同步全服段位分布
+    try {
+      dbManager.setSyncState(true, '正在同步官方天梯段位分布数据...');
+      const distData = await api.get(`${OPENDOTA_API}/distributions`).then(r => r.data).catch(() => null);
+      if (distData?.ranks?.rows && distData.ranks.rows.length > 0) {
+        cachedDistributions = distData;
+        lastDistributionsFetchTime = Date.now();
+        setCache(`od_${OPENDOTA_API}/distributions_{}`, distData, 24 * 60 * 60 * 1000);
+      }
+    } catch (e) {
+      // Non-fatal
+    }
+
+    // 2. 依次同步战友的核心数据 (Profile, Matches, WL, Heroes, Totals)
+    for (let i = 0; i < FRIENDS.length; i++) {
+      const friend = FRIENDS[i];
+      const progressText = `正在同步玩家 [${friend.name}] (${i + 1}/${FRIENDS.length})...`;
+      dbManager.setSyncState(true, progressText);
+
+      try {
+        // 请求个人资料与段位
+        const profileData = await api.get(`${OPENDOTA_API}/players/${friend.id}`).then(r => r.data).catch(() => null);
+        if (profileData && profileData.profile) {
+          setCache(`od_${OPENDOTA_API}/players/${friend.id}_{}`, profileData, 24 * 60 * 60 * 1000);
+          setCache(`player_info_${friend.id}`, profileData, 24 * 60 * 60 * 1000);
+        }
+
+        // 请求最新 100 场比赛
+        const odParams = {
+          limit: 100,
+          project: [
+            'match_id', 'player_slot', 'radiant_win', 'duration', 'game_mode', 
+            'lobby_type', 'hero_id', 'start_time', 'version', 'kills', 
+            'deaths', 'assists', 'skill', 'average_rank', 'leaver_status', 
+            'party_size', 'lane', 'lane_role', 'hero_variant',
+            'gold_per_min', 'xp_per_min', 'last_hits', 'denies', 
+            'hero_damage', 'tower_damage', 'hero_healing'
+          ]
+        };
+        const matchesData = await api.get(`${OPENDOTA_API}/players/${friend.id}/matches`, { params: odParams }).then(r => r.data).catch(() => null);
+        if (Array.isArray(matchesData) && matchesData.length > 0) {
+          const cacheKeyMatches = `od_${OPENDOTA_API}/players/${friend.id}/matches_${JSON.stringify(odParams)}`;
+          setCache(cacheKeyMatches, matchesData, 24 * 60 * 60 * 1000);
+        }
+
+        // 请求胜负数据
+        const wlData = await api.get(`${OPENDOTA_API}/players/${friend.id}/wl`).then(r => r.data).catch(() => null);
+        if (wlData && (wlData.win > 0 || wlData.lose > 0)) {
+          setCache(`od_${OPENDOTA_API}/players/${friend.id}/wl_{}`, wlData, 24 * 60 * 60 * 1000);
+          setCache(`wl_${friend.id}_all`, wlData, 24 * 60 * 60 * 1000);
+        }
+
+        // 请求英雄战绩统计
+        const heroesData = await api.get(`${OPENDOTA_API}/players/${friend.id}/heroes`).then(r => r.data).catch(() => null);
+        if (Array.isArray(heroesData) && heroesData.length > 0) {
+          setCache(`od_${OPENDOTA_API}/players/${friend.id}/heroes_{}`, heroesData, 24 * 60 * 60 * 1000);
+        }
+
+        // 请求总计统计
+        const totalsData = await api.get(`${OPENDOTA_API}/players/${friend.id}/totals`).then(r => r.data).catch(() => null);
+        if (Array.isArray(totalsData) && totalsData.length > 0) {
+          setCache(`od_${OPENDOTA_API}/players/${friend.id}/totals_{}`, totalsData, 24 * 60 * 60 * 1000);
+          setCache(`totals_${friend.id}_all`, totalsData, 24 * 60 * 60 * 1000);
+        }
+
+        count++;
+        // 适当限流，避免连续请求过快触发 OpenDota 429
+        await new Promise(r => setTimeout(r, 600));
+      } catch (err: any) {
+        console.warn(`Sync failed for friend ${friend.name} (${friend.id}):`, err?.message);
+      }
+    }
+
+    // 3. 刷新全队段位缓存
+    try {
+      const squadProfiles = FRIENDS.map(friend => {
+        const profileData = getCache<any>(`od_${OPENDOTA_API}/players/${friend.id}_{}`);
+        return {
+          id: friend.id,
+          name: friend.name,
+          avatar: profileData?.profile?.avatarfull || friend.avatar || '',
+          rank_tier: profileData?.rank_tier || null,
+          leaderboard_rank: profileData?.leaderboard_rank || null,
+          steamPersona: profileData?.profile?.personaname || friend.name,
+        };
+      });
+      cachedSquadRanks = squadProfiles;
+      lastSquadRanksFetchTime = Date.now();
+      setCache('squad_ranks_all', squadProfiles, 24 * 60 * 60 * 1000);
+    } catch (e) {
+      // Non-fatal
+    }
+
+    dbManager.persistToDisk();
+    dbManager.setSyncState(false);
+    return { success: true, updatedPlayers: count, message: `成功同步 ${count} 位战友的最新数据并已持久化入库！` };
+  } catch (error: any) {
+    dbManager.setSyncState(false);
+    return { success: false, updatedPlayers: count, message: `同步过程出现异常: ${error?.message}` };
+  }
+}
+
+// 手动触发同步路由
+app.post('/api/database/sync', async (req, res) => {
+  if (dbManager.getIsSyncing()) {
+    return res.json({ 
+      success: false, 
+      isSyncing: true, 
+      message: '数据同步正在进行中，请稍候刷新查看结果。' 
+    });
+  }
+
+  // 异步在后台执行，立即响应前端开始状态
+  syncDatabaseData().catch(err => {
+    console.error('Manual sync execution error:', err);
+  });
+
+  res.json({ 
+    success: true, 
+    isSyncing: true, 
+    message: '已触发数据同步！正在后台从官方接口拉取最新战绩并写入数据库...' 
+  });
 });
 
 let cachedDistributions: any = null;
@@ -1671,6 +1807,10 @@ async function startServer() {
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on http://localhost:${PORT}`);
+      // 启动定时后台数据同步机制
+      dbManager.startAutoSync(async () => {
+        await syncDatabaseData();
+      });
     });
   } catch (err) {
     console.error('Failed to start server:', err);

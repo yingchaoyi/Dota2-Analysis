@@ -19,11 +19,12 @@ import {
   Trophy, User, History, PieChart as PieChartIcon, 
   ChevronRight, Filter, TrendingUp, TrendingDown, BarChart2, X, Eye,
   Lock, ShieldAlert, RefreshCw, ExternalLink, HelpCircle, ArrowRight,
-  Users, ChevronDown, Check, Search
+  Users, ChevronDown, Check, Search, Database
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import Footer from '../components/Footer';
+import { SyncDataButton } from '../components/SyncDataButton';
 import { TI2026_PLAYERS } from '../data/pro-ti2026-data';
 import { DEFAULT_FRIENDS } from '../data/friends';
 import { getDotaConstants, loadDotaConstants } from '../lib/dota-constants-cache';
@@ -805,6 +806,7 @@ export default function DashboardPage() {
                     <BarChart2 size={13} className="text-emerald-600" />
                     <span>全英雄战绩</span>
                   </motion.button>
+                  <SyncDataButton />
                   {selectedFriend.isPro && (
                     <motion.button 
                       whileHover={{ scale: 1.02, y: -1 }}
