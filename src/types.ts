@@ -298,6 +298,21 @@ export interface PlayerDetail {
   moonshard?: number;
   /** 永久增益效果记录 (如吃A杖、肉山掉落等) */
   permanent_buffs?: Array<{ permanent_buff: number; stack_count: number; grant_time: number }>;
+  /** 附加召唤物/副单位装备 (如德鲁伊小熊 spirit_bear) */
+  additional_units?: Array<{
+    unitname: string;
+    item_0?: number;
+    item_1?: number;
+    item_2?: number;
+    item_3?: number;
+    item_4?: number;
+    item_5?: number;
+    backpack_0?: number;
+    backpack_1?: number;
+    backpack_2?: number;
+    item_neutral?: number;
+    item_neutral2?: number;
+  }>;
   
   // ----- 辅助物资与视野投入 (Support & Wards) -----
   /** 购买假眼 (侦查守卫) 数量 */

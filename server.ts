@@ -257,6 +257,14 @@ async function syncDatabaseData(): Promise<{ success: boolean; updatedPlayers: n
           setCache(`totals_${friend.id}_all`, totalsData, 24 * 60 * 60 * 1000);
         }
 
+        // 同步队友开黑关联记录 (peers)
+        const peersData = await api.get(`${OPENDOTA_API}/players/${friend.id}/peers`).then(r => r.data).catch(() => null);
+        if (Array.isArray(peersData) && peersData.length > 0) {
+          setCache(`od_${OPENDOTA_API}/players/${friend.id}/peers_{}`, peersData, 24 * 60 * 60 * 1000);
+          // 清除可能存在的旧空壳缓存，下次请求将自动基于真实数据生成完整榜单
+          dbManager.delete(`player_peers_${friend.id}`);
+        }
+
         count++;
         // 适当限流，避免连续请求过快触发 OpenDota 429
         await new Promise(r => setTimeout(r, 600));
@@ -1233,10 +1241,15 @@ app.get('/api/players/:id/totals', async (req, res) => {
 // Get Peers (Teammate Synergy) for a player, correlated with registered squad friends
 app.get('/api/players/:id/peers', async (req, res) => {
   const { id } = req.params;
+  const force = req.query.force === 'true' || req.query.refresh === 'true';
   const cacheKey = `player_peers_${id}`;
-  const cached = getCache(cacheKey);
-  if (cached) {
-    return res.json(cached);
+  
+  if (!force) {
+    const cached = getCache<any>(cacheKey);
+    // 只有当缓存存在且其中战友具有真实同局开黑场次（至少 1 个人 with_games > 0）时才返回，杜绝缓存全 0 的坏数据
+    if (cached && Array.isArray(cached.squadSynergy) && cached.squadSynergy.some((s: any) => s.with_games > 0)) {
+      return res.json(cached);
+    }
   }
 
   try {
@@ -1352,7 +1365,10 @@ app.get('/api/players/:id/peers', async (req, res) => {
       externalPeers,
     };
 
-    setCache(cacheKey, result, 5 * 60 * 1000); // 5 minutes cache
+    // 仅当包含有效开黑场次记录时才写入本地持久化缓存，避免上游偶发异常时将空记录缓存
+    if (squadSynergy.some(s => s.with_games > 0)) {
+      setCache(cacheKey, result, 60 * 60 * 1000); // 有效数据缓存 1 小时
+    }
     res.json(result);
   } catch (error) {
     console.error('Error fetching peers:', error);

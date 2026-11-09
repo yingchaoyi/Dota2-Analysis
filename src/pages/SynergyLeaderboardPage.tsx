@@ -117,27 +117,24 @@ export default function SynergyLeaderboardPage() {
   }, []);
 
   // 2. 当选中的主选手变化时，拉取其 peers 开黑与对决战绩
-  useEffect(() => {
+  const fetchPeers = async (force: boolean = false) => {
     if (!selectedPlayerId) return;
-
-    let isMounted = true;
-    async function fetchPeers() {
-      setLoadingPeers(true);
-      try {
-        const res = await axios.get(`/api/players/${selectedPlayerId}/peers`);
-        if (isMounted && res.data) {
-          setSquadPeers(res.data.squadSynergy || []);
-          setExternalPeers(res.data.externalPeers || []);
-        }
-      } catch (err) {
-        console.error('Error fetching peers for player:', err);
-      } finally {
-        if (isMounted) setLoadingPeers(false);
+    setLoadingPeers(true);
+    try {
+      const res = await axios.get(`/api/players/${selectedPlayerId}/peers${force ? '?force=true' : ''}`);
+      if (res.data) {
+        setSquadPeers(res.data.squadSynergy || []);
+        setExternalPeers(res.data.externalPeers || []);
       }
+    } catch (err) {
+      console.error('Error fetching peers for player:', err);
+    } finally {
+      setLoadingPeers(false);
     }
+  };
 
-    fetchPeers();
-    return () => { isMounted = false; };
+  useEffect(() => {
+    fetchPeers(false);
   }, [selectedPlayerId]);
 
   // 3. 当 duoPlayer1 或 duoPlayer2 发生变化时，拉取双人开黑专属战报
@@ -507,7 +504,7 @@ export default function SynergyLeaderboardPage() {
                 </button>
               </div>
 
-              {/* Sort Dropdown */}
+              {/* Sort Dropdown & Refresh Button */}
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-slate-400">排序:</span>
                 <select
@@ -520,6 +517,19 @@ export default function SynergyLeaderboardPage() {
                   <option value="with_win">总胜场数 (多到少)</option>
                   <option value="recent">最近开黑时间 (最新)</option>
                 </select>
+
+                <button
+                  onClick={() => fetchPeers(true)}
+                  disabled={loadingPeers}
+                  title="强制向官方接口重新同步最新同队数据"
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer",
+                    loadingPeers && "opacity-60 cursor-not-allowed"
+                  )}
+                >
+                  <RefreshCw size={13} className={cn("text-slate-500", loadingPeers && "animate-spin text-amber-500")} />
+                  <span className="hidden sm:inline">{loadingPeers ? '同步中' : '刷新数据'}</span>
+                </button>
               </div>
             </div>
           </div>

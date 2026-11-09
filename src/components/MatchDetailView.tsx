@@ -118,6 +118,17 @@ const PlayerRow = React.memo(function PlayerRow({
   const backpackItems = [player.backpack_0, player.backpack_1, player.backpack_2].map(resolveItem);
   const neutralItem = resolveItem(player.item_neutral);
 
+  // 德鲁伊熊灵 (Spirit Bear) 装备解析
+  const spiritBearUnit = player.additional_units?.find(u => u.unitname === 'spirit_bear' || u.unitname?.includes('bear')) || 
+    (player.hero_id === 80 && player.additional_units?.[0] ? player.additional_units[0] : null);
+  const bearItems = spiritBearUnit 
+    ? [spiritBearUnit.item_0, spiritBearUnit.item_1, spiritBearUnit.item_2, spiritBearUnit.item_3, spiritBearUnit.item_4, spiritBearUnit.item_5].map(resolveItem)
+    : null;
+  const bearBackpackItems = spiritBearUnit 
+    ? [spiritBearUnit.backpack_0, spiritBearUnit.backpack_1, spiritBearUnit.backpack_2].map(resolveItem)
+    : null;
+  const bearNeutralItem = spiritBearUnit ? resolveItem(spiritBearUnit.item_neutral || (spiritBearUnit as any).item_neutral2) : null;
+
   const damagePercent = teamTotalDamage > 0 ? ((player.hero_damage || 0) / teamTotalDamage * 100).toFixed(1) : '0.0';
   const towerDamagePercent = teamTotalTowerDamage > 0 ? ((player.tower_damage || 0) / teamTotalTowerDamage * 100).toFixed(1) : '0.0';
 
@@ -295,116 +306,201 @@ const PlayerRow = React.memo(function PlayerRow({
           </div>
         </td>
 
-        {/* 装备 & A杖/魔晶 */}
-        <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[215px] sm:min-w-[230px]">
-          <div className="flex items-center gap-2.5">
-            {/* 物品栏与背包 */}
-            <div className="flex flex-col gap-1">
-              <div className="flex gap-0.5">
-                {playerItems.map((item, idx) => {
-                  const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                  return (
-                    <div 
-                      key={idx} 
-                      className="w-7 h-5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
-                      title={item ? (item.dname || item.name || '') : undefined}
-                    >
-                      {item && imgUrl ? (
-                        <img 
-                          src={imgUrl} 
-                          alt={item.dname || item.name || ''}
-                          className="w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                          }}
-                        />
-                      ) : null}
-                    </div>
-                  );
-                })}
+        {/* 装备 & A杖/魔晶 (支持德鲁伊小熊灵熊双物品栏) */}
+        <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[215px] sm:min-w-[245px]">
+          <div className="flex flex-col gap-2">
+            {/* 1. 英雄本体物品栏 */}
+            <div className="flex items-center gap-2.5">
+              {/* 物品栏与背包 */}
+              <div className="flex flex-col gap-1">
+                <div className="flex gap-0.5">
+                  {playerItems.map((item, idx) => {
+                    const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                    return (
+                      <div 
+                        key={idx} 
+                        className="w-7 h-5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                        title={item ? (item.dname || item.name || '') : undefined}
+                      >
+                        {item && imgUrl ? (
+                          <img 
+                            src={imgUrl} 
+                            alt={item.dname || item.name || ''}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-0.5 opacity-60">
+                  {backpackItems.map((item, idx) => {
+                    const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                    return (
+                      <div 
+                        key={idx} 
+                        className="w-6 h-4 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                        title={item ? (item.dname || item.name || '') : undefined}
+                      >
+                        {item && imgUrl ? (
+                          <img 
+                            src={imgUrl} 
+                            alt={item.dname || item.name || ''}
+                            className="w-full h-full object-cover grayscale"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex gap-0.5 opacity-60">
-                {backpackItems.map((item, idx) => {
-                  const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                  return (
-                    <div 
-                      key={idx} 
-                      className="w-6 h-4 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
-                      title={item ? (item.dname || item.name || '') : undefined}
-                    >
-                      {item && imgUrl ? (
-                        <img 
-                          src={imgUrl} 
-                          alt={item.dname || item.name || ''}
-                          className="w-full h-full object-cover grayscale"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = 'none';
-                          }}
-                        />
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* 中立物品 */}
-            {(() => {
-              const neutralImgUrl = neutralItem ? getItemImageUrl(neutralItem.img || neutralItem.id) : '';
-              return neutralItem && neutralImgUrl ? (
-                <div className="w-6 h-6 rounded-full border border-slate-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
+              {/* 中立物品 */}
+              {(() => {
+                const neutralImgUrl = neutralItem ? getItemImageUrl(neutralItem.img || neutralItem.id) : '';
+                return neutralItem && neutralImgUrl ? (
+                  <div className="w-6 h-6 rounded-full border border-slate-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
+                    <img 
+                      src={neutralImgUrl} 
+                      alt={neutralItem.dname || neutralItem.name || ''}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-full border border-slate-200 border-dashed bg-slate-50 flex-shrink-0" title="未装备中立物品" />
+                );
+              })()}
+
+              {/* A杖 & 魔晶 */}
+              <div className="flex flex-col gap-1 pl-1 border-l border-slate-200">
+                <div 
+                  className={cn(
+                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
+                    scepterPurchased 
+                      ? "border-sky-400 bg-sky-50 shadow-xs ring-1 ring-sky-300" 
+                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                  )}
+                  title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
+                >
                   <img 
-                    src={neutralImgUrl} 
-                    alt={neutralItem.dname || neutralItem.name || ''}
+                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png" 
+                    alt="A杖"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
-                    }}
                   />
                 </div>
-              ) : (
-                <div className="w-6 h-6 rounded-full border border-slate-200 border-dashed bg-slate-50 flex-shrink-0" title="未装备中立物品" />
-              );
-            })()}
-
-            {/* A杖 & 魔晶 */}
-            <div className="flex flex-col gap-1 pl-1 border-l border-slate-200">
-              <div 
-                className={cn(
-                  "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                  scepterPurchased 
-                    ? "border-sky-400 bg-sky-50 shadow-xs ring-1 ring-sky-300" 
-                    : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
-                )}
-                title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
-              >
-                <img 
-                  src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png" 
-                  alt="A杖"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-              <div 
-                className={cn(
-                  "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                  shardPurchased 
-                    ? "border-purple-400 bg-purple-50 shadow-xs ring-1 ring-purple-300" 
-                    : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
-                )}
-                title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
-              >
-                <img 
-                  src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png" 
-                  alt="魔晶"
-                  className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
-                />
+                <div 
+                  className={cn(
+                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
+                    shardPurchased 
+                      ? "border-purple-400 bg-purple-50 shadow-xs ring-1 ring-purple-300" 
+                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                  )}
+                  title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
+                >
+                  <img 
+                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png" 
+                    alt="魔晶"
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
               </div>
             </div>
+
+            {/* 2. 德鲁伊专属：小熊 (Spirit Bear) 装备栏 */}
+            {bearItems && (
+              <div className="pt-1.5 border-t border-slate-200/60 flex items-center gap-2">
+                <div className="flex items-center gap-1 shrink-0 bg-amber-50 text-amber-800 border border-amber-200/80 rounded px-1.5 py-0.5" title="德鲁伊召唤物：灵熊 (Spirit Bear) 装备栏">
+                  <span className="text-[10px] font-black tracking-tight flex items-center gap-0.5">
+                    🐻 <span className="font-sans">小熊</span>
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-0.5">
+                  <div className="flex gap-0.5">
+                    {bearItems.map((item, idx) => {
+                      const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                      return (
+                        <div 
+                          key={idx} 
+                          className="w-6 h-4.5 bg-slate-100 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0" 
+                          title={item ? `小熊装备: ${item.dname || item.name || ''}` : '小熊空装备栏'}
+                        >
+                          {item && imgUrl ? (
+                            <img 
+                              src={imgUrl} 
+                              alt={item.dname || item.name || ''}
+                              className="w-full h-full object-cover"
+                              referrerPolicy="no-referrer"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
+                            />
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {bearBackpackItems && bearBackpackItems.some(Boolean) && (
+                    <div className="flex gap-0.5 opacity-60">
+                      {bearBackpackItems.map((item, idx) => {
+                        const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                        return (
+                          <div 
+                            key={idx} 
+                            className="w-5 h-3.5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                            title={item ? `小熊背包: ${item.dname || item.name || ''}` : undefined}
+                          >
+                            {item && imgUrl ? (
+                              <img 
+                                src={imgUrl} 
+                                alt={item.dname || item.name || ''}
+                                className="w-full h-full object-cover grayscale"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = 'none';
+                                }}
+                              />
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* 小熊中立装备 */}
+                {(() => {
+                  const neutralImgUrl = bearNeutralItem ? getItemImageUrl(bearNeutralItem.img || bearNeutralItem.id) : '';
+                  return bearNeutralItem && neutralImgUrl ? (
+                    <div className="w-5 h-5 rounded-full border border-amber-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`小熊中立装备: ${bearNeutralItem.dname || bearNeutralItem.name}`}>
+                      <img 
+                        src={neutralImgUrl} 
+                        alt={bearNeutralItem.dname || bearNeutralItem.name || ''}
+                        className="w-full h-full object-cover"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  ) : null;
+                })()}
+              </div>
+            )}
           </div>
         </td>
       </tr>

@@ -513,6 +513,71 @@ export default function MatchPlayerDetailCard({
               <span className="text-[11px]">银月已吞噬</span>
             </div>
           )}
+
+          {/* 德鲁伊专属：小熊 (Spirit Bear) 装备徽章 */}
+          {(() => {
+            const spiritBearUnit = player.additional_units?.find(u => u.unitname === 'spirit_bear' || u.unitname?.includes('bear')) || 
+              (player.hero_id === 80 && player.additional_units?.[0] ? player.additional_units[0] : null);
+            if (!spiritBearUnit) return null;
+
+            const resolveItemMeta = (id: any) => {
+              if (!id || id === 0 || id === '0') return null;
+              const num = Number(id);
+              if (isNaN(num) || num <= 0) return null;
+              return itemsById[num] || itemsById[id];
+            };
+
+            const bearItems = [spiritBearUnit.item_0, spiritBearUnit.item_1, spiritBearUnit.item_2, spiritBearUnit.item_3, spiritBearUnit.item_4, spiritBearUnit.item_5].map(resolveItemMeta);
+            const bearNeutral = resolveItemMeta(spiritBearUnit.item_neutral || (spiritBearUnit as any).item_neutral2);
+
+            return (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+                <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded flex items-center gap-1">
+                  🐻 灵熊神兵:
+                </span>
+                <div className="flex gap-0.5">
+                  {bearItems.map((item, idx) => {
+                    const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                    return (
+                      <div 
+                        key={idx} 
+                        className="w-6 h-4.5 bg-slate-100 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
+                        title={item ? `小熊装备: ${item.dname || item.name || ''}` : '小熊空装备栏'}
+                      >
+                        {item && imgUrl ? (
+                          <img 
+                            src={imgUrl} 
+                            alt={item.dname || item.name || ''} 
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                {bearNeutral && (
+                  <div 
+                    className="w-5 h-5 rounded-full border border-amber-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs"
+                    title={`小熊中立装备: ${bearNeutral.dname || bearNeutral.name}`}
+                  >
+                    <img 
+                      src={getItemImageUrl(bearNeutral.img || bearNeutral.id)} 
+                      alt={bearNeutral.dname || bearNeutral.name || ''}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = 'none';
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
