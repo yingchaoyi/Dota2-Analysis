@@ -1697,6 +1697,232 @@ app.get('/api/constants/:type', async (req, res) => {
   res.json({});
 });
 
+// Valve Official Dota 2 Simplified Chinese (schinese) Item Localization Cache & Parser
+interface ZhItemAbility {
+  type: string;
+  title: string;
+  description: string;
+}
+
+interface ZhItemLocalization {
+  id: number;
+  name: string;
+  name_loc: string;
+  abilities: ZhItemAbility[];
+  hints: string[];
+  notes: string[];
+  lore: string;
+  shard: string;
+  scepter: string;
+  specialValueLabels: Record<string, string>;
+}
+
+async function getSchineseItemIdBySlug(slugOrId: string): Promise<number | null> {
+  const clean = String(slugOrId || '').trim().replace(/^item_/, '').toLowerCase();
+  if (!clean) return null;
+  if (/^\d+$/.test(clean)) {
+    return Number(clean);
+  }
+
+  const cacheKey = 'constants_itemlist_schinese_map';
+  let slugMap = getCache<Record<string, number>>(cacheKey);
+  if (!slugMap) {
+    try {
+      const resp = await axios.get('https://www.dota2.com/datafeed/itemlist?language=schinese', { timeout: 6000 });
+      const list = resp.data?.result?.data?.itemabilities;
+      if (Array.isArray(list) && list.length > 0) {
+        slugMap = {};
+        for (const entry of list) {
+          if (entry?.id && entry?.name) {
+            const norm = String(entry.name).replace(/^item_/, '').toLowerCase();
+            slugMap[norm] = Number(entry.id);
+          }
+        }
+        setCache(cacheKey, slugMap, 24 * 60 * 60 * 1000);
+      }
+    } catch (e) {
+      console.warn('Failed to fetch Dota 2 schinese itemlist:', (e as any)?.message);
+    }
+  }
+
+  return slugMap?.[clean] ?? null;
+}
+
+function formatFloatValues(values?: number[]): string {
+  if (!Array.isArray(values) || values.length === 0) return '';
+  const cleaned = values
+    .filter((v) => v !== null && v !== undefined && !Number.isNaN(Number(v)))
+    .map((v) => {
+      const num = Number(v);
+      return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
+    });
+  if (cleaned.length === 0) return '';
+  if (cleaned.every((v) => v === cleaned[0])) return cleaned[0];
+  return cleaned.join(' / ');
+}
+
+function mapChineseAbilityPrefix(prefix: string): string {
+  const p = prefix.trim().toLowerCase();
+  if (p === '主动' || p === 'active') return 'active';
+  if (p === '被动' || p === 'passive' || p === '光环' || p === 'aura') return 'passive';
+  if (p === '使用' || p === 'use') return 'use';
+  if (p === '切换' || p === 'toggle') return 'toggle';
+  if (p === '升级' || p === 'upgrade') return 'upgrade';
+  return 'passive';
+}
+
+function parseValveItemZhData(raw: any): ZhItemLocalization {
+  const valMap: Record<string, string> = {};
+  const specialValueLabels: Record<string, string> = {};
+
+  if (Array.isArray(raw?.special_values)) {
+    for (const sv of raw.special_values) {
+      if (!sv?.name) continue;
+      const lowerKey = String(sv.name).toLowerCase();
+      const formatted = formatFloatValues(sv.values_float);
+      if (formatted) {
+        valMap[lowerKey] = formatted;
+      }
+      if (typeof sv.heading_loc === 'string' && sv.heading_loc.trim() && !sv.heading_loc.includes('$')) {
+        specialValueLabels[lowerKey] = sv.heading_loc.replace(/^\+/, '').trim();
+      }
+    }
+  }
+
+  const castRangeVal = formatFloatValues(Array.isArray(raw?.cast_ranges) ? raw.cast_ranges.filter((n: number) => n > 0) : []);
+  if (castRangeVal && !valMap['abilitycastrange']) valMap['abilitycastrange'] = castRangeVal;
+
+  const cdVal = formatFloatValues(Array.isArray(raw?.cooldowns) ? raw.cooldowns.filter((n: number) => n > 0) : []);
+  if (cdVal && !valMap['abilitycooldown']) valMap['abilitycooldown'] = cdVal;
+
+  const mcVal = formatFloatValues(Array.isArray(raw?.mana_costs) ? raw.mana_costs.filter((n: number) => n > 0) : []);
+  if (mcVal && !valMap['abilitymanacost']) valMap['abilitymanacost'] = mcVal;
+
+  const substituteText = (input: string): string => {
+    if (!input) return '';
+    let out = input
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/%([a-zA-Z0-9_]+)%%%/g, (match, key) => {
+        const val = valMap[String(key).toLowerCase()];
+        return val !== undefined ? `${val}%` : match;
+      })
+      .replace(/%([a-zA-Z0-9_]+)%/g, (match, key) => {
+        const val = valMap[String(key).toLowerCase()];
+        return val !== undefined ? val : match;
+      })
+      .replace(/%%/g, '%');
+    // Remove span/font tags while keeping <h1>...</h1> for structured section parsing
+    out = out.replace(/<(?!\/?h1\b)[^>]+>/gi, '');
+    return out;
+  };
+
+  const rawDesc = substituteText(String(raw?.desc_loc || ''));
+  const abilities: ZhItemAbility[] = [];
+  const hints: string[] = [];
+
+  const h1Regex = /<h1>([\s\S]*?)<\/h1>/gi;
+  const matches = [...rawDesc.matchAll(h1Regex)];
+
+  if (matches.length > 0) {
+    const leadingText = rawDesc.slice(0, matches[0].index).replace(/\n{3,}/g, '\n\n').trim();
+    if (leadingText) {
+      hints.push(...leadingText.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean));
+    }
+
+    for (let i = 0; i < matches.length; i++) {
+      const m = matches[i];
+      const headingRaw = (m[1] || '').replace(/<[^>]+>/g, '').trim();
+      const bodyStart = (m.index || 0) + m[0].length;
+      const bodyEnd = i + 1 < matches.length ? (matches[i + 1].index || rawDesc.length) : rawDesc.length;
+      const bodyText = rawDesc
+        .slice(bodyStart, bodyEnd)
+        .replace(/<\/?h1>/gi, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      let type = 'passive';
+      let title = headingRaw;
+      const colonMatch = headingRaw.match(/^([^:：]+)[:：]\s*(.+)$/);
+      if (colonMatch) {
+        type = mapChineseAbilityPrefix(colonMatch[1]);
+        title = colonMatch[2].trim();
+      }
+
+      if (title || bodyText) {
+        abilities.push({
+          type,
+          title,
+          description: bodyText,
+        });
+      }
+    }
+  } else {
+    const plain = rawDesc.replace(/<\/?h1>/gi, '').replace(/\n{3,}/g, '\n\n').trim();
+    if (plain) {
+      hints.push(...plain.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean));
+    }
+  }
+
+  const notes = Array.isArray(raw?.notes_loc)
+    ? raw.notes_loc
+        .map((n: any) => substituteText(String(n || '')).replace(/<\/?h1>/gi, '').trim())
+        .filter(Boolean)
+    : [];
+
+  return {
+    id: Number(raw?.id) || 0,
+    name: String(raw?.name || ''),
+    name_loc: String(raw?.name_loc || '').trim(),
+    abilities,
+    hints,
+    notes,
+    lore: substituteText(String(raw?.lore_loc || '')).replace(/<\/?h1>/gi, '').trim(),
+    shard: substituteText(String(raw?.shard_loc || '')).replace(/<\/?h1>/gi, '').trim(),
+    scepter: substituteText(String(raw?.scepter_loc || '')).replace(/<\/?h1>/gi, '').trim(),
+    specialValueLabels,
+  };
+}
+
+app.get('/api/constants/item_zh/:idOrSlug', async (req, res) => {
+  const { idOrSlug } = req.params;
+  const queryId = req.query.id ? String(req.query.id).trim() : '';
+
+  try {
+    let itemId: number | null = null;
+    if (queryId && /^\d+$/.test(queryId)) {
+      itemId = Number(queryId);
+    } else {
+      itemId = await getSchineseItemIdBySlug(idOrSlug);
+    }
+
+    if (!itemId || itemId <= 0) {
+      return res.json(null);
+    }
+
+    const cacheKey = `constants_item_zh_v1_${itemId}`;
+    const cached = getCache<ZhItemLocalization>(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const response = await axios.get(
+      `https://www.dota2.com/datafeed/itemdata?language=schinese&item_id=${itemId}`,
+      { timeout: 6000 }
+    );
+    const rawItem = response.data?.result?.data?.items?.[0];
+    if (!rawItem) {
+      return res.json(null);
+    }
+
+    const parsed = parseValveItemZhData(rawItem);
+    setCache(cacheKey, parsed, 24 * 60 * 60 * 1000);
+    return res.json(parsed);
+  } catch (err) {
+    console.warn(`Failed to fetch Chinese item data for ${idOrSlug}:`, (err as any)?.message);
+    return res.json(null);
+  }
+});
+
 // ==========================================
 // 职业选手与 S-Tier 级别赛事 (TI2026 专属模块) API 路由
 // ==========================================

@@ -587,43 +587,204 @@ const PARAM_KEY_ZH: Record<string, string> = {
   aura_radius: '光环范围',
   blink_range: '闪烁距离',
   blink_damage_cooldown: '受击禁用时间',
-  proc_chance: '触发几率',
+  proc_chance: '触发几率 (%)',
+  proc_dmg_pct: '额外弹道普攻伤害 (%)',
+  proc_dmg_pct_primary_tooltip: '主目标普攻伤害 (%)',
+  base_proc_dmg: '额外基础伤害',
+  base_attack_range: '基础攻击距离加成',
   damage: '伤害',
   damage_base: '基础伤害',
+  damage_bonus: '额外伤害（近战）',
+  damage_bonus_ranged: '额外伤害（远程）',
+  bonus_damage: '攻击力加成',
+  bonus_strength: '力量加成',
+  bonus_agility: '敏捷加成',
+  bonus_intellect: '智力加成',
+  bonus_intelligence: '智力加成',
+  bonus_all_stats: '全属性加成',
+  bonus_stat: '切换属性加成',
+  bonus_armor: '护甲加成',
+  bonus_health: '生命值加成',
+  bonus_mana: '魔法值加成',
+  bonus_health_regen: '生命恢复加成',
+  bonus_mana_regen: '魔法恢复加成',
+  bonus_movement_speed: '移动速度加成',
+  bonus_movement_speed_melee: '移动速度加成（近战）',
+  bonus_movement_speed_ranged: '移动速度加成（远程）',
   bonus_primary_stat: '主属性加成',
   bonus_secondary_stat: '次属性加成',
   bonus_spell_amp: '技能增强 (%)',
   bonus_magic_resistance: '魔法抗性 (%)',
   bonus_attack_speed: '攻击速度',
+  bonus_evasion: '闪避几率 (%)',
+  evasion: '闪避几率 (%)',
   movement_slow: '移动速度减缓 (%)',
+  slow: '移动速度减缓 (%)',
+  slow_duration: '减速持续 (秒)',
   attack_slow: '攻击速度减缓',
   lifetime: '持续时间 (秒)',
   vision_range_tooltip: '视野范围',
   health: '生命值',
+  health_regen: '每秒生命恢复',
+  health_restore: '生命恢复总量',
+  mana_restore: '魔法恢复总量',
+  restore_time: '恢复时间 (秒)',
   replenish_amount: '恢复量',
   replenish_radius: '恢复范围',
   aura_mana_regen: '光环回蓝',
+  aura_health_regen: '光环回血',
+  aura_armor: '光环护甲',
+  aura_attack_speed: '光环攻速',
+  aura_damage: '每秒灼烧伤害',
+  aura_damage_illusions: '幻象每秒灼烧伤害',
   poison_duration: '中毒持续 (秒)',
   poison_damage_per_second: '每秒最大生命值伤害 (%)',
   count: '额外目标数',
   secondary_target_range_bonus: '额外搜索距离',
   secondary_target_angle: '扇形角度',
   spell_reduce: '魔抗提升 (%)',
+  active_mres_reduction: '降低魔抗 (%)',
+  int_damage_multiplier: '智力伤害倍率',
   illusion_duration: '幻象持续 (秒)',
   images_count: '幻象数量',
   invuln_duration: '无敌时间 (秒)',
   damage_block_melee: '近战格挡',
   damage_block_ranged: '远程格挡',
   block_chance: '格挡几率 (%)',
+  block_cooldown: '抵挡冷却 (秒)',
   crit_chance: '暴击几率 (%)',
   crit_multiplier: '暴击倍率 (%)',
+  crit_mult: '暴击倍率 (%)',
+  cleave_damage_percent: '分裂伤害 (%)',
+  cleave_ending_width: '分裂末端宽度',
+  cleave_distance: '分裂距离',
+  bash_chance_melee: '重击几率（近战 %）',
+  bash_chance_ranged: '重击几率（远程 %）',
+  bash_duration: '眩晕时间 (秒)',
+  bash_cooldown: '重击内置冷却 (秒)',
+  lifesteal_percent: '攻击吸血 (%)',
+  spell_lifesteal: '技能吸血 (%)',
+  creep_lifesteal_reduction_pct: '非英雄吸血衰减 (%)',
   heal_amount: '治疗量',
   mana_amount: '回蓝量',
   max_charges: '最大充能',
   initial_charges: '初始充能',
+  tooltip_charges: '可用次数',
   buff_duration: '增益持续 (秒)',
   debuff_duration: '减益持续 (秒)',
+  windwalk_duration: '隐身持续 (秒)',
+  windwalk_movement_speed: '隐身移速加成 (%)',
+  windwalk_bonus_damage: '破隐一击伤害',
+  backstab_duration: '破坏被动持续 (秒)',
+  max_movement_speed: '目标移速上限',
+  enemy_length: '敌我推开距离',
+  push_length: '推进距离',
+  max_attacks: '无视距离攻击次数',
+  range_duration: '攻击加成持续 (秒)',
+  cast_range_enemy: '对敌施法距离',
+  cast_range_bonus: '施法距离加成',
+  mana_cost_tooltip: '魔法消耗',
+  rune_expire_time: '神符自动激活 (秒)',
+  passive_cooldown: '被动触发间隔 (秒)',
+  status_resistance: '状态抗性 (%)',
+  hp_regen_amp: '生命恢复增强 (%)',
+  heal_amp: '治疗增强 (%)',
+  mp_regen_amp: '魔法恢复增强 (%)',
+  cooldown_reduction: '冷却缩减 (%)',
+  mana_cost_reduction: '魔耗降低 (%)',
+  silence_duration: '沉默持续 (秒)',
+  silence_damage_percent: '结算额外伤害 (%)',
+  sheep_duration: '妖术持续 (秒)',
+  break_duration: '破坏持续 (秒)',
+  chain_damage: '连环闪电伤害',
+  chain_strikes: '跳跃次数',
+  chain_radius: '跳跃范围',
+  static_damage: '静电反击伤害',
+  static_strikes: '静电目标数',
+  barrier_amount: '护盾吸收量',
+  barrier_duration: '护盾持续 (秒)',
+  spell_barrier_amount: '魔法护盾吸收量',
 };
+
+const TOKEN_ZH_DICT: Record<string, string> = {
+  bonus: '加成',
+  base: '基础',
+  proc: '触发',
+  dmg: '伤害',
+  damage: '伤害',
+  pct: '(%)',
+  percent: '(%)',
+  primary: '主目标',
+  secondary: '次要目标',
+  tooltip: '',
+  duration: '持续时间',
+  radius: '范围',
+  range: '距离',
+  cooldown: '冷却',
+  chance: '几率',
+  speed: '速度',
+  movement: '移动',
+  attack: '攻击',
+  armor: '护甲',
+  magic: '魔法',
+  resistance: '抗性',
+  health: '生命',
+  mana: '魔法',
+  regen: '恢复',
+  heal: '治疗',
+  slow: '减速',
+  stun: '眩晕',
+  silence: '沉默',
+  max: '最大',
+  min: '最小',
+  melee: '近战',
+  ranged: '远程',
+  illusion: '幻象',
+  illusions: '幻象',
+  aura: '光环',
+  stack: '叠加',
+  stacks: '层数',
+  charge: '充能',
+  charges: '充能',
+  reduction: '降低',
+  amp: '增强',
+  lifesteal: '吸血',
+  spell: '技能',
+  crit: '暴击',
+  barrier: '护盾',
+  block: '格挡',
+  cast: '施法',
+  extra: '额外',
+  target: '目标',
+  targets: '目标',
+  enemy: '敌人',
+  ally: '友军',
+  creep: '小兵',
+  hero: '英雄',
+  tick: '间隔',
+  interval: '间隔',
+  threshold: '阈值',
+  multiplier: '倍率',
+  scale: '缩放',
+  vision: '视野',
+  angle: '角度',
+  count: '数量',
+  amount: '数值',
+};
+
+function translateParamKeyFallback(rawKey: string): string {
+  const lower = rawKey.toLowerCase();
+  if (PARAM_KEY_ZH[lower]) return PARAM_KEY_ZH[lower];
+
+  const parts = lower
+    .split('_')
+    .filter((p) => p && p !== 'tooltip');
+  const translated = parts.map((p) => TOKEN_ZH_DICT[p]).filter(Boolean);
+  if (translated.length >= Math.max(1, Math.ceil(parts.length * 0.6))) {
+    return translated.join(' ');
+  }
+  return rawKey.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
+}
 
 export interface FormattedAttribRow {
   key: string;
@@ -633,7 +794,11 @@ export interface FormattedAttribRow {
   value: string;
 }
 
-export function formatItemAttributes(attrib: any[] | undefined, language: Language = 'zh'): {
+export function formatItemAttributes(
+  attrib: any[] | undefined,
+  language: Language = 'zh',
+  specialValueLabels?: Record<string, string>
+): {
   primaryStats: FormattedAttribRow[];
   mechanicParams: FormattedAttribRow[];
 } {
@@ -641,7 +806,16 @@ export function formatItemAttributes(attrib: any[] | undefined, language: Langua
     return { primaryStats: [], mechanicParams: [] };
   }
 
-  const IGNORED_KEYS = new Set(['max_level', 'model_scale', 'tooltip_damage_outgoing_melee', 'tooltip_damage_outgoing_ranged', 'tooltip_damage_incoming_total_pct', 'images_do_damage_percent_melee', 'images_do_damage_percent_ranged', 'images_take_damage_percent']);
+  const IGNORED_KEYS = new Set([
+    'max_level',
+    'model_scale',
+    'tooltip_damage_outgoing_melee',
+    'tooltip_damage_outgoing_ranged',
+    'tooltip_damage_incoming_total_pct',
+    'images_do_damage_percent_melee',
+    'images_do_damage_percent_ranged',
+    'images_take_damage_percent',
+  ]);
 
   const primaryStats: FormattedAttribRow[] = [];
   const mechanicParams: FormattedAttribRow[] = [];
@@ -650,6 +824,8 @@ export function formatItemAttributes(attrib: any[] | undefined, language: Langua
     if (!entry || !entry.key || IGNORED_KEYS.has(entry.key)) return;
     const valStr = String(entry.value ?? '').trim();
     if (!valStr) return;
+
+    const lowerKey = String(entry.key).toLowerCase();
 
     if (entry.display && typeof entry.display === 'string') {
       let formatted = entry.display.replace(/\{value\}/g, valStr).replace(/%%/g, '%').trim();
@@ -665,8 +841,8 @@ export function formatItemAttributes(attrib: any[] | undefined, language: Langua
         label: formatted,
         value: valStr,
       });
-    } else if (entry.key.startsWith('bonus_') && PARAM_KEY_ZH[entry.key]) {
-      const label = language === 'zh' ? PARAM_KEY_ZH[entry.key] : entry.key.replace(/^bonus_/, '').replace(/_/g, ' ');
+    } else if (entry.key.startsWith('bonus_') && PARAM_KEY_ZH[lowerKey]) {
+      const label = language === 'zh' ? PARAM_KEY_ZH[lowerKey] : entry.key.replace(/^bonus_/, '').replace(/_/g, ' ');
       primaryStats.push({
         key: entry.key,
         text: `+ ${valStr} ${label}`,
@@ -676,7 +852,11 @@ export function formatItemAttributes(attrib: any[] | undefined, language: Langua
       });
     } else {
       const readableEn = entry.key.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
-      const label = language === 'zh' ? (PARAM_KEY_ZH[entry.key] || readableEn) : readableEn;
+      const valveLabel = specialValueLabels?.[lowerKey];
+      const label =
+        language === 'zh'
+          ? (PARAM_KEY_ZH[lowerKey] || valveLabel || translateParamKeyFallback(entry.key))
+          : readableEn;
       mechanicParams.push({
         key: entry.key,
         text: `${label}: ${valStr}`,

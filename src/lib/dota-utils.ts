@@ -216,9 +216,13 @@ export function getRankInfo(rankOrSkill: number | null | undefined, leaderboardR
 /**
  * 快速获取格式化段位显示名称
  */
-export function getRankName(rankOrSkill: number | null | undefined, leaderboardRank?: number | null): string {
+export function getRankName(
+  rankOrSkill: number | null | undefined,
+  leaderboardRank?: number | null,
+  language: 'zh' | 'en' = 'zh'
+): string {
   const info = getRankInfo(rankOrSkill, leaderboardRank);
-  return info.name;
+  return language === 'en' ? info.enName : info.name;
 }
 
 /**

@@ -6,6 +6,7 @@
 
 import React from 'react';
 import { getRankInfo, cn } from '../lib/dota-utils';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 /**
  * 段位徽章组件属性接口
@@ -33,6 +34,8 @@ export interface DotaRankBadgeProps {
   showStarsBadge?: boolean;
   /** 是否具备交互悬浮效果 */
   interactive?: boolean;
+  /** 可选语言覆盖 */
+  language?: 'zh' | 'en';
 }
 
 /**
@@ -61,17 +64,29 @@ export const DotaRankBadge: React.FC<DotaRankBadgeProps> = ({
   textClassName,
   showStarsBadge = true,
   interactive = false,
+  language: languageProp,
 }) => {
+  const { language: ctxLanguage } = useAppSettings();
+  const effectiveLang = languageProp ?? ctxLanguage;
+
   const rankInfo = getRankInfo(rankTier, leaderboardRank);
   const sizeConfig = SIZE_MAP[size] || SIZE_MAP.sm;
   const iconPx = sizeConfig.icon;
 
-  let displayText = rankInfo.name;
-  if (textFormat === 'short') displayText = rankInfo.shortName;
-  if (textFormat === 'en') displayText = rankInfo.enName;
-  if (textFormat === 'tierOnly') displayText = rankInfo.tierName;
+  let displayText: string;
+  if (textFormat === 'en' || effectiveLang === 'en') {
+    displayText = textFormat === 'tierOnly' ? rankInfo.tierEnName : rankInfo.enName;
+  } else if (textFormat === 'short') {
+    displayText = rankInfo.shortName;
+  } else if (textFormat === 'tierOnly') {
+    displayText = rankInfo.tierName;
+  } else {
+    displayText = rankInfo.name;
+  }
 
-  const tooltipTitle = `${rankInfo.name} (${rankInfo.enName})`;
+  const tooltipTitle = effectiveLang === 'en'
+    ? `${rankInfo.enName} (${rankInfo.name})`
+    : `${rankInfo.name} (${rankInfo.enName})`;
 
   return (
     <div
@@ -93,7 +108,7 @@ export const DotaRankBadge: React.FC<DotaRankBadgeProps> = ({
         {/* Base Rank Icon */}
         <img
           src={rankInfo.badgeUrl}
-          alt={rankInfo.name}
+          alt={effectiveLang === 'en' ? rankInfo.enName : rankInfo.name}
           className="w-full h-full object-contain filter drop-shadow-xs"
           referrerPolicy="no-referrer"
           loading="lazy"

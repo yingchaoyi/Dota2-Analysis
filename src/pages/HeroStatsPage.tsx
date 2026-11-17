@@ -151,7 +151,7 @@ export default function HeroStatsPage() {
                     showText={false}
                   />
                 )}
-                <span>{tier.name}</span>
+                <span>{language === 'en' ? tier.enName : tier.name}</span>
               </button>
             );
           })}

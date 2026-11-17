@@ -25,6 +25,9 @@ import {
   loadDotaConstants,
   resolveItemByKeyOrId,
   DotaConstantsBundle,
+  loadItemZhLocalization,
+  getCachedItemZhLocalization,
+  ZhItemLocalization,
 } from '../lib/dota-constants-cache';
 import {
   getLocalizedItemName,
@@ -106,6 +109,7 @@ export default function ItemDetailPage() {
   const [mobileShopTab, setMobileShopTab] = useState<MobileShopTab>('basics');
   const [hoveredShopItem, setHoveredShopItem] = useState<any | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [zhLocState, setZhLocState] = useState<{ itemKey: string; data: ZhItemLocalization | null } | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // 1. Hydrate Dota Constants on mount
@@ -147,6 +151,31 @@ export default function ItemDetailPage() {
     if (!itemKey) return null;
     return resolveItemByKeyOrId(bundle, itemKey);
   }, [bundle, itemKey]);
+
+  // 2b. Fetch official Dota 2 Simplified Chinese item localization when needed
+  useEffect(() => {
+    if (!currentItem || language !== 'zh') return;
+    const targetKey = String(currentItem.key || currentItem.name || currentItem.id || '');
+    if (!targetKey) return;
+
+    const cached =
+      getCachedItemZhLocalization(currentItem.id) ??
+      getCachedItemZhLocalization(targetKey);
+    if (cached !== undefined) {
+      setZhLocState({ itemKey: targetKey, data: cached });
+      return;
+    }
+
+    let active = true;
+    loadItemZhLocalization(targetKey, Number(currentItem.id) || undefined).then((data) => {
+      if (active) {
+        setZhLocState({ itemKey: targetKey, data });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentItem, language]);
 
   // 3. Build deduplicated flat list for instant search dropdown
   const allCatalogItems = useMemo(() => {
@@ -236,11 +265,23 @@ export default function ItemDetailPage() {
   const itemDetails = useMemo(() => {
     if (!currentItem) return null;
 
+    const currentLookupKey = String(currentItem.key || currentItem.name || currentItem.id || '');
+    const activeZh =
+      language === 'zh'
+        ? (zhLocState && zhLocState.itemKey === currentLookupKey
+            ? zhLocState.data
+            : (getCachedItemZhLocalization(currentItem.id) ?? getCachedItemZhLocalization(currentLookupKey) ?? null))
+        : null;
+
     const primaryName = getLocalizedItemName(currentItem, language);
     const subtitle = getItemSubtitle(currentItem, language);
     const qualityMeta = translateQuality(currentItem.qual, currentItem.tier, language);
     const behaviors = formatBehaviors(currentItem.behavior, language);
-    const { primaryStats, mechanicParams } = formatItemAttributes(currentItem.attrib, language);
+    const { primaryStats, mechanicParams } = formatItemAttributes(
+      currentItem.attrib,
+      language,
+      activeZh?.specialValueLabels
+    );
 
     const cdText = formatResourceValue(currentItem.cd);
     const mcText = formatResourceValue(currentItem.mc);
@@ -269,18 +310,33 @@ export default function ItemDetailPage() {
           .sort((a: any, b: any) => (Number(a.cost) || 0) - (Number(b.cost) || 0))
       : [];
 
-    const abilities = Array.isArray(currentItem.abilities) ? currentItem.abilities : [];
-    const hints = Array.isArray(currentItem.hint)
+    const fallbackAbilities = Array.isArray(currentItem.abilities) ? currentItem.abilities : [];
+    const fallbackHints = Array.isArray(currentItem.hint)
       ? currentItem.hint.filter((h: any) => typeof h === 'string' && h.trim().length > 0)
       : [];
-    const notesList =
+    const fallbackNotes =
       typeof currentItem.notes === 'string' && currentItem.notes.trim()
         ? currentItem.notes
             .split('\n')
             .map((s: string) => s.trim())
             .filter(Boolean)
         : [];
-    const loreText = typeof currentItem.lore === 'string' ? currentItem.lore.trim() : '';
+    const fallbackLore = typeof currentItem.lore === 'string' ? currentItem.lore.trim() : '';
+
+    const abilities =
+      activeZh && activeZh.abilities.length > 0 ? activeZh.abilities : fallbackAbilities;
+    const hints =
+      activeZh
+        ? activeZh.hints.length > 0
+          ? activeZh.hints
+          : activeZh.abilities.length > 0
+            ? []
+            : fallbackHints
+        : fallbackHints;
+    const notesList =
+      activeZh && activeZh.notes.length > 0 ? activeZh.notes : fallbackNotes;
+    const loreText =
+      activeZh && activeZh.lore ? activeZh.lore : fallbackLore;
 
     return {
       primaryName,
@@ -300,7 +356,7 @@ export default function ItemDetailPage() {
       notesList,
       loreText,
     };
-  }, [currentItem, bundle.items, language]);
+  }, [currentItem, bundle.items, language, zhLocState]);
 
   const handleSelectItem = (targetItem: any) => {
     const targetSlug = targetItem.key || targetItem.name || targetItem.id;

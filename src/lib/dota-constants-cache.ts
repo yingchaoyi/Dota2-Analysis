@@ -254,3 +254,69 @@ export function resolveItemByKeyOrId(bundle: DotaConstantsBundle, keyOrId: strin
 
   return null;
 }
+
+export interface ZhItemLocalization {
+  id: number;
+  name: string;
+  name_loc: string;
+  abilities: Array<{ type: string; title: string; description: string }>;
+  hints: string[];
+  notes: string[];
+  lore: string;
+  shard: string;
+  scepter: string;
+  specialValueLabels: Record<string, string>;
+}
+
+const zhItemCache = new Map<string, ZhItemLocalization | null>();
+const zhItemPromiseCache = new Map<string, Promise<ZhItemLocalization | null>>();
+
+export function getCachedItemZhLocalization(idOrSlug?: string | number): ZhItemLocalization | null | undefined {
+  if (!idOrSlug && idOrSlug !== 0) return undefined;
+  return zhItemCache.get(String(idOrSlug).trim().toLowerCase());
+}
+
+/**
+ * 异步拉取单个物品的 Dota 2 官方简体中文技能/机制/背景详情 (内存 + SQLite 双重缓存)
+ */
+export async function loadItemZhLocalization(
+  slugOrId: string | number,
+  numericIdHint?: number
+): Promise<ZhItemLocalization | null> {
+  const key = String(slugOrId || '').trim().toLowerCase();
+  if (!key) return null;
+
+  if (zhItemCache.has(key)) {
+    return zhItemCache.get(key) ?? null;
+  }
+
+  const hintKey = numericIdHint ? String(numericIdHint) : '';
+  if (hintKey && zhItemCache.has(hintKey)) {
+    return zhItemCache.get(hintKey) ?? null;
+  }
+
+  if (zhItemPromiseCache.has(key)) {
+    return zhItemPromiseCache.get(key)!;
+  }
+
+  const reqPromise = (async () => {
+    try {
+      const target = encodeURIComponent(String(slugOrId));
+      const query = numericIdHint && numericIdHint > 0 ? `?id=${numericIdHint}` : '';
+      const res = await axios.get(`/api/constants/item_zh/${target}${query}`, { timeout: 6000 });
+      const data: ZhItemLocalization | null = res.data || null;
+      zhItemCache.set(key, data);
+      if (hintKey) zhItemCache.set(hintKey, data);
+      if (data?.id) zhItemCache.set(String(data.id), data);
+      return data;
+    } catch {
+      zhItemCache.set(key, null);
+      return null;
+    } finally {
+      zhItemPromiseCache.delete(key);
+    }
+  })();
+
+  zhItemPromiseCache.set(key, reqPromise);
+  return reqPromise;
+}

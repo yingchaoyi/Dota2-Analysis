@@ -865,8 +865,11 @@ export default function PlayerHeroDetailPage() {
                           size="xs" 
                           showText={false}
                         />
-                        <span className="text-[10px] font-medium text-slate-700">
-                          {getRankInfo(match.average_rank || match.skill).shortName}
+                        <span className="text-[10px] font-medium text-slate-700 dark:text-slate-300">
+                          {(() => {
+                            const rank = getRankInfo(match.average_rank || match.skill);
+                            return language === 'en' ? rank.enName : rank.shortName;
+                          })()}
                         </span>
                       </div>
                     </td>

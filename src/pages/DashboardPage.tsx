@@ -1310,7 +1310,10 @@ export default function DashboardPage() {
                                 showText={false}
                               />
                               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 hidden sm:inline-block whitespace-nowrap">
-                                {getRankInfo(match.average_rank || match.skill || playerInfo?.rank_tier).shortName}
+                                {(() => {
+                                  const rank = getRankInfo(match.average_rank || match.skill || playerInfo?.rank_tier);
+                                  return language === 'en' ? rank.enName : rank.shortName;
+                                })()}
                               </span>
                             </div>
                           </td>
