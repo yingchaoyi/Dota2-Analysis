@@ -268,7 +268,39 @@ export function getHeroImageUrl(heroIdOrNameOrImg: string | number | undefined |
 export function getHeroChineseName(heroIdOrName: number | string | undefined | null, fallback?: string): string {
   const info = getHeroInfo(heroIdOrName);
   if (info) return info.zhName;
-  return fallback || (heroIdOrName ? `Hero ${heroIdOrName}` : '未知英雄');
+  if (fallback) {
+    const fbInfo = getHeroInfo(fallback);
+    if (fbInfo) return fbInfo.zhName;
+    return fallback;
+  }
+  return heroIdOrName ? `英雄 #${heroIdOrName}` : '未知英雄';
+}
+
+/**
+ * 获取根据系统当前语言环境自适应的英雄名称 (中文模式下显示官方中文译名，英文模式下显示官方英文原名)
+ */
+export function getLocalizedHeroName(
+  heroIdOrName: number | string | undefined | null,
+  fallbackOrHeroObj?: { localized_name?: string; name?: string } | string | null,
+  language: 'zh' | 'en' = 'zh'
+): string {
+  const fallbackStr = typeof fallbackOrHeroObj === 'string' ? fallbackOrHeroObj : fallbackOrHeroObj?.localized_name;
+  const rawObjName = typeof fallbackOrHeroObj === 'object' ? fallbackOrHeroObj?.name : undefined;
+
+  const info = getHeroInfo(heroIdOrName || rawObjName || fallbackStr);
+
+  if (language === 'en') {
+    return fallbackStr || info?.enName || (heroIdOrName ? `Hero ${heroIdOrName}` : 'Unknown Hero');
+  }
+
+  // 中文模式 (zh) - 优先官方中文译名
+  if (info?.zhName) return info.zhName;
+  if (fallbackStr) {
+    const fbInfo = getHeroInfo(fallbackStr);
+    if (fbInfo?.zhName) return fbInfo.zhName;
+    return fallbackStr;
+  }
+  return heroIdOrName ? `英雄 #${heroIdOrName}` : '未知英雄';
 }
 
 /**

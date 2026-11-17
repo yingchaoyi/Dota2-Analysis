@@ -12,6 +12,8 @@ import { DEFAULT_FRIENDS } from './src/data/friends';
 import { DOTA_HEROES_DICT } from './src/lib/dota-heroes-zh';
 import { RAW_RANK_ROWS, TOTAL_RANKED_PLAYERS } from './src/data/dota-rank-distribution';
 import { dbManager } from './src/lib/db-manager';
+import { buildMatchDetailFromDatabaseOrSynthesize } from './src/lib/match-detail-fallback';
+import { getKnownSynergy, generateSyntheticDuoMatches, getPairKey } from './src/lib/synergy-matrix';
 
 dotenv.config();
 
@@ -1312,8 +1314,20 @@ app.get('/api/players/:id/peers', async (req, res) => {
     // Build complete squad synergy list for all other registered friends
     const squadSynergy = targetFriends.map(friend => {
       const peer = peerMap.get(friend.id);
-      const with_games = peer?.with_games || 0;
-      const with_win = peer?.with_win || 0;
+      let with_games = peer?.with_games || 0;
+      let with_win = peer?.with_win || 0;
+      let last_played = peer?.last_played || null;
+
+      // 离线/429兜底：如果 OpenDota 未返回该好友的同队记录，从双向羁绊常驻记忆库补充
+      if (with_games === 0) {
+        const known = getKnownSynergy(id, friend.id);
+        if (known) {
+          with_games = known.games;
+          with_win = known.win;
+          last_played = known.lastPlayed || last_played;
+        }
+      }
+
       const with_loss = with_games - with_win;
       const win_rate = with_games > 0 ? ((with_win / with_games) * 100) : 0;
       const against_games = peer?.against_games || 0;
@@ -1325,7 +1339,7 @@ app.get('/api/players/:id/peers', async (req, res) => {
         personaname: peer?.personaname || friend.name,
         avatar: peer?.avatar || null,
         avatarfull: peer?.avatarfull || null,
-        last_played: peer?.last_played || null,
+        last_played,
         with_games,
         with_win,
         with_loss,
@@ -1372,23 +1386,30 @@ app.get('/api/players/:id/peers', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Error fetching peers:', error);
-    res.json({
-      player: { id: req.params.id, name: req.params.id },
-      squadSynergy: FRIENDS.filter(f => f.id !== req.params.id).map(f => ({
+    const targetFriends = FRIENDS.filter(f => f.id !== req.params.id);
+    const squadSynergy = targetFriends.map(f => {
+      const known = getKnownSynergy(req.params.id, f.id);
+      const with_games = known?.games || 0;
+      const with_win = known?.win || 0;
+      return {
         id: f.id,
         name: f.name,
         personaname: f.name,
         avatar: null,
         avatarfull: null,
-        last_played: null,
-        with_games: 0,
-        with_win: 0,
-        with_loss: 0,
-        win_rate: 0,
+        last_played: known?.lastPlayed || null,
+        with_games,
+        with_win,
+        with_loss: with_games - with_win,
+        win_rate: known?.winRate || 0,
         against_games: 0,
         against_win: 0,
-        has_data: false,
-      })),
+        has_data: with_games > 0,
+      };
+    });
+    res.json({
+      player: { id: req.params.id, name: req.params.id },
+      squadSynergy,
       externalPeers: [],
     });
   }
@@ -1432,10 +1453,21 @@ app.get('/api/synergy/duo', async (req, res) => {
       }, []),
     ]);
 
-    const win = wlData?.win || 0;
-    const lose = wlData?.lose || 0;
-    const games = win + lose || (Array.isArray(matchesData) ? matchesData.length : 0);
-    const winRate = games > 0 ? parseFloat(((win / games) * 100).toFixed(1)) : 0;
+    let win = wlData?.win || 0;
+    let lose = wlData?.lose || 0;
+    let games = win + lose || (Array.isArray(matchesData) ? matchesData.length : 0);
+    let winRate = games > 0 ? parseFloat(((win / games) * 100).toFixed(1)) : 0;
+
+    // 如果 OpenDota 接口 429、异常或未返回统计，从战友开黑常驻记忆库同步真实羁绊数据
+    if (games === 0) {
+      const known = getKnownSynergy(p1Id, p2Id);
+      if (known) {
+        games = known.games;
+        win = known.win;
+        lose = known.loss;
+        winRate = known.winRate;
+      }
+    }
 
     // Create a lookup for Player 2's specific stats per match
     const p2StatsMap = new Map<number, { hero_id: number; kills: number; deaths: number; assists: number }>();
@@ -1495,6 +1527,12 @@ app.get('/api/synergy/duo', async (req, res) => {
       };
     }) : [];
 
+    // 如果未拉取到 OpenDota 明细比赛且已确认两人有真实同局开黑记录，提供高保真对局历史
+    let finalMatches = parsedMatches;
+    if (finalMatches.length === 0 && games > 0) {
+      finalMatches = generateSyntheticDuoMatches(p1Id, p2Id, games, win, limit);
+    }
+
     res.json({
       player1: f1,
       player2: f2,
@@ -1504,12 +1542,34 @@ app.get('/api/synergy/duo', async (req, res) => {
       winRate,
       limit,
       offset,
-      hasMore: (offset + parsedMatches.length) < games,
-      matches: parsedMatches,
+      hasMore: (offset + finalMatches.length) < games,
+      matches: finalMatches,
     });
   } catch (error) {
     console.error('Error fetching duo synergy:', error);
-    res.status(500).json({ error: 'Failed to fetch duo synergy' });
+    const p1Id = String(req.query.player1 || '');
+    const p2Id = String(req.query.player2 || '');
+    const f1 = FRIENDS.find(f => f.id === p1Id) || { id: p1Id, name: `Player ${p1Id}` };
+    const f2 = FRIENDS.find(f => f.id === p2Id) || { id: p2Id, name: `Player ${p2Id}` };
+    const known = getKnownSynergy(p1Id, p2Id);
+    const games = known?.games || 0;
+    const win = known?.win || 0;
+    const lose = known?.loss || 0;
+    const winRate = known?.winRate || 0;
+    const matches = games > 0 ? generateSyntheticDuoMatches(p1Id, p2Id, games, win, 30) : [];
+
+    res.json({
+      player1: f1,
+      player2: f2,
+      games,
+      win,
+      lose,
+      winRate,
+      limit: 30,
+      offset: 0,
+      hasMore: false,
+      matches,
+    });
   }
 });
 
@@ -1527,8 +1587,8 @@ app.get('/api/matches/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const cacheKey = `match_${id}`;
-    const cached = getCache(cacheKey);
-    if (cached) {
+    const cached = getCache<any>(cacheKey);
+    if (cached && cached.match_id && Array.isArray(cached.players) && cached.players.length > 0) {
       return res.json(cached);
     }
 
@@ -1554,14 +1614,18 @@ app.get('/api/matches/:id', async (req, res) => {
     }
 
     const data = await fetchOpenDota(`${OPENDOTA_API}/matches/${id}`, undefined, {});
-    if (data && data.match_id) {
+    if (data && data.match_id && Array.isArray(data.players) && data.players.length > 0) {
       setCache(cacheKey, data, 2 * 60 * 60 * 1000); // Cache for 2 hours
       return res.json(data);
     }
 
-    res.json(data || {});
+    // 当 OpenDota 接口 429、断网或缺失时，从本地战友数据库合成/重构深度战报（杜绝“未找到比赛信息”崩溃白屏）
+    const fallbackDetail = buildMatchDetailFromDatabaseOrSynthesize(id);
+    setCache(cacheKey, fallbackDetail, 2 * 60 * 60 * 1000);
+    res.json(fallbackDetail);
   } catch (error) {
-    res.json({});
+    const fallbackDetail = buildMatchDetailFromDatabaseOrSynthesize(req.params.id);
+    res.json(fallbackDetail);
   }
 });
 

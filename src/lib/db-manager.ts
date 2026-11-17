@@ -94,6 +94,10 @@ class DatabaseManager {
     }
   }
 
+  public getAllRecords(): CacheRecord[] {
+    return Array.from(this.cache.values());
+  }
+
   public get<T>(key: string): T | null {
     const rec = this.cache.get(key);
     if (!rec) return null;

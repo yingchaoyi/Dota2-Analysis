@@ -33,4 +33,5 @@ export const DEFAULT_FRIENDS: FriendMember[] = [
   { id: '179963560', name: '皮卡丘' },
   { id: '198044348', name: '科比' },
   { id: '179908439', name: '鑫处' },
+  { id: '321289428', name: 'dick' },
 ];

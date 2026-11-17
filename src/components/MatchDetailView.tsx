@@ -178,7 +178,7 @@ const PlayerRow = React.memo(function PlayerRow({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 min-w-0">
-                <p className="font-bold text-slate-800 text-xs truncate max-w-[85px] sm:max-w-[140px]" title={player.name || player.personaname}>
+                <p className="font-bold text-slate-800 dark:text-white text-xs truncate max-w-[85px] sm:max-w-[140px]" title={player.name || player.personaname}>
                   {displayName}
                 </p>
 
@@ -202,14 +202,14 @@ const PlayerRow = React.memo(function PlayerRow({
 
                 {player.steam_persona && player.steam_persona !== (player.name || player.personaname) && (
                   <span 
-                    className="text-[10px] text-slate-400 font-mono font-normal truncate max-w-[85px] hidden sm:inline"
+                    className="text-[10px] text-slate-400 dark:text-slate-500 font-mono font-normal truncate max-w-[85px] hidden sm:inline"
                     title={`Steam 账号昵称: ${player.steam_persona}`}
                   >
                     ({player.steam_persona})
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-slate-400 dark:text-slate-400 truncate">
                 {heroNameZh}
               </p>
             </div>
@@ -218,19 +218,19 @@ const PlayerRow = React.memo(function PlayerRow({
 
         {/* 等级 - 严密防折行与自适应固定宽 */}
         <td className="px-2 sm:px-4 py-2.5 sm:py-3 text-center whitespace-nowrap w-[72px] min-w-[72px]">
-          <span className="inline-flex items-center justify-center font-mono text-xs font-bold text-slate-600 px-2 py-0.5 rounded bg-slate-100/80 border border-slate-200 whitespace-nowrap tabular-nums shadow-2xs">
+          <span className="inline-flex items-center justify-center font-mono text-xs font-bold text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 whitespace-nowrap tabular-nums shadow-2xs">
             LV&nbsp;{player.level || '-'}
           </span>
         </td>
 
         {/* K / D / A */}
         <td className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[85px] sm:min-w-[100px]">
-          <div className="font-mono text-xs font-black tracking-tight text-slate-800 whitespace-nowrap">
-            <span className="text-slate-900">{player.kills ?? 0}</span>
-            <span className="text-slate-300 font-normal mx-1 sm:mx-1.5">/</span>
-            <span className="text-rose-600">{player.deaths ?? 0}</span>
-            <span className="text-slate-300 font-normal mx-1 sm:mx-1.5">/</span>
-            <span className="text-slate-500 font-semibold">{player.assists ?? 0}</span>
+          <div className="font-mono text-xs font-black tracking-tight whitespace-nowrap">
+            <span className="text-slate-900 dark:text-white">{player.kills ?? 0}</span>
+            <span className="text-slate-300 dark:text-slate-600 font-normal mx-1 sm:mx-1.5">/</span>
+            <span className="text-rose-600 dark:text-rose-400 font-bold">{player.deaths ?? 0}</span>
+            <span className="text-slate-300 dark:text-slate-600 font-normal mx-1 sm:mx-1.5">/</span>
+            <span className="text-slate-500 dark:text-slate-400 font-semibold">{player.assists ?? 0}</span>
           </div>
         </td>
 
@@ -239,19 +239,19 @@ const PlayerRow = React.memo(function PlayerRow({
           <div className="space-y-1">
             {/* 1. 英雄伤害主行与全队伤害占比 */}
             <div className="flex items-center gap-1 sm:gap-1.5 font-mono text-xs">
-              <Swords size={12} className="text-rose-500 shrink-0" />
-              <span className="font-black text-slate-800" title={`英雄总伤害: ${player.hero_damage ? player.hero_damage.toLocaleString() : 0}`}>
+              <Swords size={12} className="text-rose-500/90 dark:text-rose-400 shrink-0" />
+              <span className="font-bold text-slate-800 dark:text-white" title={`英雄总伤害: ${player.hero_damage ? player.hero_damage.toLocaleString() : 0}`}>
                 {player.hero_damage ? player.hero_damage.toLocaleString() : '-'}
               </span>
-              <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold bg-slate-100 px-1 py-0.2 rounded border border-slate-200" title="全队伤害占比">
+              <span className="text-[9px] sm:text-[10px] text-slate-400 dark:text-slate-400 font-bold bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded border border-slate-200 dark:border-slate-700" title="全队伤害占比">
                 {damagePercent}%
               </span>
             </div>
 
             {/* 伤害占比迷你进度条 */}
-            <div className="w-20 sm:w-24 h-1 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-20 sm:w-24 h-1 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div 
-                className="h-full bg-rose-500 rounded-full" 
+                className="h-full bg-rose-500/90 dark:bg-rose-500/80 rounded-full" 
                 style={{ width: `${Math.min(100, Number(damagePercent))}%` }}
               />
             </div>
@@ -260,17 +260,17 @@ const PlayerRow = React.memo(function PlayerRow({
             <div className="flex items-center gap-1.5 sm:gap-2 font-mono text-[10px] leading-tight pt-0.5">
               {/* 塔伤 */}
               <div 
-                className="flex items-center gap-0.5 text-slate-600 font-semibold"
+                className="flex items-center gap-0.5 text-slate-600 dark:text-slate-300 font-semibold"
                 title={`建筑/防御塔伤害: ${player.tower_damage ? player.tower_damage.toLocaleString() : 0}${Number(towerDamagePercent) > 0 ? ` (全队塔伤占比 ${towerDamagePercent}%)` : ''}`}
               >
-                <Castle size={11} className="text-amber-500 shrink-0" />
-                <span className="text-slate-700">
+                <Castle size={11} className="text-amber-500 dark:text-amber-400 shrink-0" />
+                <span className="text-slate-700 dark:text-slate-200 font-medium">
                   {player.tower_damage !== undefined && player.tower_damage !== null 
                     ? player.tower_damage.toLocaleString() 
                     : '0'}
                 </span>
                 {Number(towerDamagePercent) > 0 && (
-                  <span className="text-[9px] text-amber-600 font-normal hidden sm:inline">
+                  <span className="text-[9px] text-amber-600 dark:text-amber-400 font-normal hidden sm:inline">
                     ({Math.round(Number(towerDamagePercent))}%)
                   </span>
                 )}
@@ -279,7 +279,7 @@ const PlayerRow = React.memo(function PlayerRow({
               {/* 治疗量 (若大于0展示) */}
               {player.hero_healing && player.hero_healing > 0 ? (
                 <div 
-                  className="flex items-center gap-0.5 text-emerald-600 font-bold"
+                  className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-bold"
                   title={`英雄治疗量: ${player.hero_healing.toLocaleString()}`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -294,14 +294,14 @@ const PlayerRow = React.memo(function PlayerRow({
         <td className="px-3 sm:px-4 py-2.5 sm:py-3 font-mono text-xs whitespace-nowrap min-w-[95px] sm:min-w-[110px]">
           <div className="space-y-0.5">
             <div className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-              <span className="text-[10px] text-slate-400 font-bold uppercase">GPM</span>
-              <span className="font-bold text-slate-800">{player.gold_per_min || '-'}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400/90 shrink-0" />
+              <span className="text-[10px] text-slate-400 dark:text-slate-400 font-bold uppercase">GPM</span>
+              <span className="font-bold text-slate-800 dark:text-white">{player.gold_per_min || '-'}</span>
             </div>
             <div className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
-              <span className="text-[10px] text-slate-400 font-bold uppercase">XPM</span>
-              <span className="font-bold text-slate-700">{player.xp_per_min || '-'}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400/90 shrink-0" />
+              <span className="text-[10px] text-slate-400 dark:text-slate-400 font-bold uppercase">XPM</span>
+              <span className="font-bold text-slate-700 dark:text-slate-200">{player.xp_per_min || '-'}</span>
             </div>
           </div>
         </td>
@@ -319,7 +319,7 @@ const PlayerRow = React.memo(function PlayerRow({
                     return (
                       <div 
                         key={idx} 
-                        className="w-7 h-5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                        className="w-7 h-5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
                         title={item ? (item.dname || item.name || '') : undefined}
                       >
                         {item && imgUrl ? (
@@ -343,7 +343,7 @@ const PlayerRow = React.memo(function PlayerRow({
                     return (
                       <div 
                         key={idx} 
-                        className="w-6 h-4 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
+                        className="w-6 h-4 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0" 
                         title={item ? (item.dname || item.name || '') : undefined}
                       >
                         {item && imgUrl ? (
@@ -367,7 +367,7 @@ const PlayerRow = React.memo(function PlayerRow({
               {(() => {
                 const neutralImgUrl = neutralItem ? getItemImageUrl(neutralItem.img || neutralItem.id) : '';
                 return neutralItem && neutralImgUrl ? (
-                  <div className="w-6 h-6 rounded-full border border-slate-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
+                  <div className="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
                     <img 
                       src={neutralImgUrl} 
                       alt={neutralItem.dname || neutralItem.name || ''}
@@ -379,18 +379,18 @@ const PlayerRow = React.memo(function PlayerRow({
                     />
                   </div>
                 ) : (
-                  <div className="w-6 h-6 rounded-full border border-slate-200 border-dashed bg-slate-50 flex-shrink-0" title="未装备中立物品" />
+                  <div className="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-700 border-dashed bg-slate-50 dark:bg-slate-800/50 flex-shrink-0" title="未装备中立物品" />
                 );
               })()}
 
               {/* A杖 & 魔晶 */}
-              <div className="flex flex-col gap-1 pl-1 border-l border-slate-200">
+              <div className="flex flex-col gap-1 pl-1 border-l border-slate-200 dark:border-slate-700">
                 <div 
                   className={cn(
                     "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
                     scepterPurchased 
-                      ? "border-sky-400 bg-sky-50 shadow-xs ring-1 ring-sky-300" 
-                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                      ? "border-sky-400 bg-sky-50 dark:bg-sky-950/40 dark:border-sky-500/60 shadow-xs ring-1 ring-sky-300 dark:ring-sky-500/40" 
+                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-25 grayscale border-dashed"
                   )}
                   title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
                 >
@@ -405,8 +405,8 @@ const PlayerRow = React.memo(function PlayerRow({
                   className={cn(
                     "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
                     shardPurchased 
-                      ? "border-purple-400 bg-purple-50 shadow-xs ring-1 ring-purple-300" 
-                      : "border-slate-200 bg-slate-100 opacity-25 grayscale border-dashed"
+                      ? "border-purple-400 bg-purple-50 dark:bg-purple-950/40 dark:border-purple-500/60 shadow-xs ring-1 ring-purple-300 dark:ring-purple-500/40" 
+                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-25 grayscale border-dashed"
                   )}
                   title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
                 >
@@ -422,8 +422,8 @@ const PlayerRow = React.memo(function PlayerRow({
 
             {/* 2. 德鲁伊专属：小熊 (Spirit Bear) 装备栏 */}
             {bearItems && (
-              <div className="pt-1.5 border-t border-slate-200/60 flex items-center gap-2">
-                <div className="flex items-center gap-1 shrink-0 bg-amber-50 text-amber-800 border border-amber-200/80 rounded px-1.5 py-0.5" title="德鲁伊召唤物：灵熊 (Spirit Bear) 装备栏">
+              <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center gap-2">
+                <div className="flex items-center gap-1 shrink-0 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 rounded px-1.5 py-0.5" title="德鲁伊召唤物：灵熊 (Spirit Bear) 装备栏">
                   <span className="text-[10px] font-black tracking-tight flex items-center gap-0.5">
                     🐻 <span className="font-sans">小熊</span>
                   </span>
@@ -436,7 +436,7 @@ const PlayerRow = React.memo(function PlayerRow({
                       return (
                         <div 
                           key={idx} 
-                          className="w-6 h-4.5 bg-slate-100 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0" 
+                          className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-amber-200/80 dark:border-amber-700/60 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
                           title={item ? `小熊装备: ${item.dname || item.name || ''}` : '小熊空装备栏'}
                         >
                           {item && imgUrl ? (
@@ -676,8 +676,8 @@ export default function MatchDetailView({
       )}
 
       {/* 比赛结果大横幅 (Match Result Banner) */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-slate-50 p-4 sm:p-6 md:p-8 border-b border-slate-100">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div className="bg-slate-50 dark:bg-slate-900/60 p-4 sm:p-6 md:p-8 border-b border-slate-100 dark:border-slate-800">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
             <div className="text-center md:text-left">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 font-mono">
@@ -698,20 +698,20 @@ export default function MatchDetailView({
                     />
                   )}
                   <div className="text-center md:text-left">
-                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 font-bold" : "text-slate-400")}>
+                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", match.radiant_win ? "text-emerald-600 dark:text-emerald-400 font-bold" : "text-slate-400")}>
                       {radiantTotalKills}
                     </p>
-                    <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
                       {match.radiant_team?.name || '天辉 (Radiant)'}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-lg sm:text-2xl font-light text-slate-300">VS</div>
+                <div className="text-lg sm:text-2xl font-light text-slate-300 dark:text-slate-600">VS</div>
 
                 <div className="flex items-center gap-3">
                   <div className="text-center md:text-right">
-                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 font-bold" : "text-slate-400")}>
+                    <p className={cn("text-3xl sm:text-5xl font-light tracking-tighter font-mono", !match.radiant_win ? "text-rose-600 dark:text-rose-400 font-bold" : "text-slate-400")}>
                       {direTotalKills}
                     </p>
                     <p className="text-[10px] text-slate-500 font-bold uppercase mt-1 max-w-[110px] sm:max-w-none truncate">
@@ -768,7 +768,7 @@ export default function MatchDetailView({
           {/* 天辉方 */}
           <div>
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 flex-wrap sm:flex-nowrap">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+              <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
                 {match.radiant_team && (
                   <img
                     src={getTeamLogoUrl(match.radiant_team.tag || match.radiant_team.name)}
@@ -785,30 +785,30 @@ export default function MatchDetailView({
                 {match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
                 {radiantPartyAnalysis.composition.hasParty && (
                   <span 
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60 shadow-2xs shrink-0"
                     title={`天辉组队分布: ${radiantPartyAnalysis.composition.summaryText}`}
                   >
-                    <Users size={10} className="text-indigo-600 shrink-0" />
+                    <Users size={10} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <span className="truncate max-w-[140px] sm:max-w-xs">{radiantPartyAnalysis.composition.summaryText}</span>
                   </span>
                 )}
               </h3>
-              <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
+              <div className="flex-1 h-px bg-slate-100 dark:bg-slate-800 hidden sm:block" />
               <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto sm:ml-0 flex-wrap justify-end">
                 <span className="text-[10px] text-slate-400 font-medium sm:hidden">
                   (左右滑动查看)
                 </span>
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500">
-                  <span title="团队英雄总伤害">总伤 {radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}</span>
-                  <span className="text-slate-200">/</span>
-                  <span className="text-amber-700" title="团队建筑防御塔总伤害">塔伤 {radiantTotalTowerDamage > 0 ? radiantTotalTowerDamage.toLocaleString() : '-'}</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                  <span title="团队英雄总伤害">总伤 <strong className="text-slate-800 dark:text-white font-bold">{radiantTotalDamage > 0 ? radiantTotalDamage.toLocaleString() : '-'}</strong></span>
+                  <span className="text-slate-200 dark:text-slate-700">/</span>
+                  <span className="text-amber-700 dark:text-amber-400" title="团队建筑防御塔总伤害">塔伤 <strong className="font-bold">{radiantTotalTowerDamage > 0 ? radiantTotalTowerDamage.toLocaleString() : '-'}</strong></span>
                 </div>
               </div>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 scrollbar-thin">
               <table className="w-full text-left min-w-[750px] sm:min-w-[780px] lg:min-w-full">
                 <thead>
-                  <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
+                  <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 dark:bg-slate-850 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[170px] sm:min-w-[210px]">英雄 / 选手</th>
                     <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-center whitespace-nowrap w-[72px] min-w-[72px]">等级</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[85px] sm:min-w-[100px]">K / D / A</th>
@@ -850,7 +850,7 @@ export default function MatchDetailView({
           {/* 夜魇方 */}
           <div>
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4 flex-wrap sm:flex-nowrap">
-              <h3 className="text-xs font-black text-slate-700 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
+              <h3 className="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider sm:tracking-widest flex items-center gap-1.5 sm:gap-2 truncate">
                 {match.dire_team && (
                   <img
                     src={getTeamLogoUrl(match.dire_team.tag || match.dire_team.name)}
@@ -867,30 +867,30 @@ export default function MatchDetailView({
                 {!match.radiant_win && <Shield size={14} className="text-amber-500 shrink-0" />}
                 {direPartyAnalysis.composition.hasParty && (
                   <span 
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs shrink-0"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-700/60 shadow-2xs shrink-0"
                     title={`夜魇组队分布: ${direPartyAnalysis.composition.summaryText}`}
                   >
-                    <Users size={10} className="text-indigo-600 shrink-0" />
+                    <Users size={10} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <span className="truncate max-w-[140px] sm:max-w-xs">{direPartyAnalysis.composition.summaryText}</span>
                   </span>
                 )}
               </h3>
-              <div className="flex-1 h-px bg-slate-100 hidden sm:block" />
+              <div className="flex-1 h-px bg-slate-100 dark:bg-slate-800 hidden sm:block" />
               <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto sm:ml-0 flex-wrap justify-end">
                 <span className="text-[10px] text-slate-400 font-medium sm:hidden">
                   (左右滑动查看)
                 </span>
-                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500">
-                  <span title="团队英雄总伤害">总伤 {direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}</span>
-                  <span className="text-slate-200">/</span>
-                  <span className="text-amber-700" title="团队建筑防御塔总伤害">塔伤 {direTotalTowerDamage > 0 ? direTotalTowerDamage.toLocaleString() : '-'}</span>
+                <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
+                  <span title="团队英雄总伤害">总伤 <strong className="text-slate-800 dark:text-white font-bold">{direTotalDamage > 0 ? direTotalDamage.toLocaleString() : '-'}</strong></span>
+                  <span className="text-slate-200 dark:text-slate-700">/</span>
+                  <span className="text-amber-700 dark:text-amber-400" title="团队建筑防御塔总伤害">塔伤 <strong className="font-bold">{direTotalTowerDamage > 0 ? direTotalTowerDamage.toLocaleString() : '-'}</strong></span>
                 </div>
               </div>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-slate-200 scrollbar-thin">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 scrollbar-thin">
               <table className="w-full text-left min-w-[750px] sm:min-w-[780px] lg:min-w-full">
                 <thead>
-                  <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 border-b border-slate-200">
+                  <tr className="text-[9px] font-black text-slate-400 uppercase tracking-widest bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[170px] sm:min-w-[210px]">英雄 / 选手</th>
                     <th className="px-2 sm:px-4 py-2.5 sm:py-3 text-center whitespace-nowrap w-[72px] min-w-[72px]">等级</th>
                     <th className="px-3 sm:px-4 py-2.5 sm:py-3 whitespace-nowrap min-w-[85px] sm:min-w-[100px]">K / D / A</th>

@@ -27,6 +27,7 @@ import {
 import { DEFAULT_FRIENDS } from '../data/friends';
 import DotaRankBadge from '../components/DotaRankBadge';
 import { cn } from '../lib/dota-utils';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 interface SquadMemberRank {
   id: string;
@@ -39,21 +40,23 @@ interface SquadMemberRank {
 }
 
 // 柔和简约的 8 大段位色阶（简约素雅，非高饱和刺眼霓虹色）
-const SOFT_TIER_COLORS: Record<number, { bar: string; barHover: string; badge: string; text: string }> = {
-  1: { bar: '#93c5fd', barHover: '#60a5fa', badge: '#eff6ff', text: '#1e40af' }, // 先锋: 柔蓝
-  2: { bar: '#fcd34d', barHover: '#fbbf24', badge: '#fefce8', text: '#854d0e' }, // 卫士: 柔琥珀
-  3: { bar: '#5eead4', barHover: '#2dd4bf', badge: '#f0fdfa', text: '#0f766e' }, // 中军: 柔青
-  4: { bar: '#67e8f9', barHover: '#22d3ee', badge: '#ecfeff', text: '#0e7490' }, // 统帅: 柔天蓝
-  5: { bar: '#fca5a5', barHover: '#f87171', badge: '#fef2f2', text: '#991b1b' }, // 传奇: 柔绯红
-  6: { bar: '#d8b4fe', barHover: '#c084fc', badge: '#faf5ff', text: '#6b21a8' }, // 万古: 柔紫
-  7: { bar: '#a5b4fc', barHover: '#818cf8', badge: '#eef2ff', text: '#3730a3' }, // 超凡: 柔靛蓝
-  8: { bar: '#fdba74', barHover: '#fb923c', badge: '#fff7ed', text: '#9a3412' }, // 冠绝: 柔暖橙
+const SOFT_TIER_COLORS: Record<number, { bar: string; barHover: string; barDark: string; badge: string; text: string }> = {
+  1: { bar: '#93c5fd', barHover: '#60a5fa', barDark: '#3b82f6', badge: '#eff6ff', text: '#1e40af' }, // 先锋: 柔蓝
+  2: { bar: '#fcd34d', barHover: '#fbbf24', barDark: '#f59e0b', badge: '#fefce8', text: '#854d0e' }, // 卫士: 柔琥珀
+  3: { bar: '#5eead4', barHover: '#2dd4bf', barDark: '#14b8a6', badge: '#f0fdfa', text: '#0f766e' }, // 中军: 柔青
+  4: { bar: '#67e8f9', barHover: '#22d3ee', barDark: '#06b6d4', badge: '#ecfeff', text: '#0e7490' }, // 统帅: 柔天蓝
+  5: { bar: '#fca5a5', barHover: '#f87171', barDark: '#ef4444', badge: '#fef2f2', text: '#991b1b' }, // 传奇: 柔绯红
+  6: { bar: '#d8b4fe', barHover: '#c084fc', barDark: '#a855f7', badge: '#faf5ff', text: '#6b21a8' }, // 万古: 柔紫
+  7: { bar: '#a5b4fc', barHover: '#818cf8', barDark: '#6366f1', badge: '#eef2ff', text: '#3730a3' }, // 超凡: 柔靛蓝
+  8: { bar: '#fdba74', barHover: '#fb923c', barDark: '#f97316', badge: '#fff7ed', text: '#9a3412' }, // 冠绝: 柔暖橙
 };
 
 export default function RankDistributionPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { playerId: routePlayerId } = useParams();
+  const { theme } = useAppSettings();
+  const isDark = theme === 'dark';
   const chartContainerRef = useRef<HTMLDivElement>(null);
 
   // 选中的选手 ID（默认比卡超 172306454）
@@ -344,17 +347,17 @@ export default function RankDistributionPage() {
                 全服段位分布
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                全服天梯有效排位样本: <span className="font-mono text-slate-900 font-bold">{totalPlayers.toLocaleString()}</span> 人 · 涵盖先锋1至冠绝一世36个星级分段人数分布
+                全服天梯有效排位样本: <span className="font-mono text-slate-900 dark:text-white font-bold">{totalPlayers.toLocaleString()}</span> 人 · 涵盖先锋1至冠绝一世36个星级分段人数分布
               </p>
             </div>
 
             <div className="flex items-center gap-2 text-xs">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-slate-600">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-900 inline-block" />
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">
+                <span className={cn("w-2.5 h-2.5 rounded-xs inline-block", isDark ? "bg-sky-400" : "bg-slate-900")} />
                 <span>当前聚焦分段</span>
               </div>
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-slate-600">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 inline-block" />
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300">
+                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 dark:bg-slate-600 inline-block" />
                 <span>其他天梯分段</span>
               </div>
             </div>
@@ -420,10 +423,13 @@ export default function RankDistributionPage() {
                             {/* 当前聚焦选手的柱顶指示器（增加顶部留白，彻底解决汽包遮挡与显示不全） */}
                             {isPlayerBar && (
                               <div className="absolute -top-7 z-20 flex flex-col items-center pointer-events-none">
-                                <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold text-[10px] whitespace-nowrap shadow-md">
+                                <span className={cn(
+                                  "px-2 py-0.5 rounded-md font-bold text-[10px] whitespace-nowrap shadow-md",
+                                  isDark ? "bg-sky-400 text-slate-950 font-black" : "bg-slate-900 text-white"
+                                )}>
                                   {selectedPlayer?.name || '您在此'}
                                 </span>
-                                <div className="w-1.5 h-1.5 bg-slate-900 rotate-45 -mt-0.5" />
+                                <div className={cn("w-1.5 h-1.5 rotate-45 -mt-0.5", isDark ? "bg-sky-400" : "bg-slate-900")} />
                               </div>
                             )}
 
@@ -431,7 +437,7 @@ export default function RankDistributionPage() {
                             {!isPlayerBar && friendsAtBin.length > 0 && (
                               <div className="absolute -top-6 z-10 flex items-center justify-center">
                                 <span 
-                                  className="w-4 h-4 rounded-full bg-slate-700 text-white font-bold text-[9px] flex items-center justify-center shadow-xs"
+                                  className="w-4 h-4 rounded-full bg-slate-700 dark:bg-slate-600 text-white font-bold text-[9px] flex items-center justify-center shadow-xs"
                                   title={`战友: ${friendsAtBin.map(f => f.name).join('、')}`}
                                 >
                                   {friendsAtBin.length}
@@ -444,15 +450,15 @@ export default function RankDistributionPage() {
                               style={{ 
                                 height: `${heightPercent}%`,
                                 backgroundColor: isPlayerBar 
-                                  ? '#0f172a' 
+                                  ? (isDark ? '#38bdf8' : '#0f172a') 
                                   : isHovered 
-                                    ? '#334155' 
-                                    : softColor.bar,
+                                    ? (isDark ? '#cbd5e1' : '#334155') 
+                                    : (isDark ? (softColor.barDark || softColor.bar) : softColor.bar),
                               }}
                               className={cn(
                                 "w-full rounded-t-xs transition-all duration-150 relative",
-                                isPlayerBar && "ring-2 ring-slate-900 shadow-sm",
-                                isHovered && !isPlayerBar && "ring-1 ring-slate-600"
+                                isPlayerBar && (isDark ? "ring-2 ring-sky-400 shadow-sm shadow-sky-500/30" : "ring-2 ring-slate-900 shadow-sm"),
+                                isHovered && !isPlayerBar && (isDark ? "ring-1 ring-slate-400" : "ring-1 ring-slate-600")
                               )}
                             />
                           </div>

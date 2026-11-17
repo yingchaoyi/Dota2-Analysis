@@ -354,48 +354,50 @@ export default function SynergyLeaderboardPage() {
         {/* Player Squad Stats Hero Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Main Player Card */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">当前主视角</span>
-              <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-mono">ID: {selectedPlayerId}</span>
+              <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded font-mono border border-slate-200/60 dark:border-slate-700/60">ID: {selectedPlayerId}</span>
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+              <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-lg shadow-sm border border-slate-800 dark:border-slate-700">
                 {currentPlayer?.name?.slice(0, 1) || 'D'}
               </div>
               <div>
-                <p className="text-base font-bold text-slate-900">{currentPlayer?.name || '未知战友'}</p>
-                <p className="text-xs text-slate-500">组排记录: 与 {playerSynergySummary.playedCount} 位战友合体</p>
+                <p className="text-base font-bold text-slate-900 dark:text-white">{currentPlayer?.name || '未知战友'}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">组排记录: 与 {playerSynergySummary.playedCount} 位战友合体</p>
               </div>
             </div>
           </div>
 
           {/* Card 2: Duo Total Stats */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">车队组排战绩</span>
             <div className="mt-2 flex items-baseline gap-3">
-              <span className="text-2xl font-black text-slate-900">{playerSynergySummary.totalDuoGames} <span className="text-xs font-normal text-slate-400">场</span></span>
+              <span className="text-2xl font-black text-slate-900 dark:text-white font-mono">{playerSynergySummary.totalDuoGames} <span className="text-xs font-normal text-slate-400">场</span></span>
               <span className={cn(
-                "text-xs font-bold px-2 py-0.5 rounded",
-                playerSynergySummary.avgWinRate >= 50 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                "text-xs font-bold px-2 py-0.5 rounded font-mono",
+                playerSynergySummary.avgWinRate >= 50 
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40" 
+                  : "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/40"
               )}>
                 {playerSynergySummary.avgWinRate}% 胜率
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
               累计胜场 {playerSynergySummary.totalDuoWins} / 负场 {playerSynergySummary.totalDuoGames - playerSynergySummary.totalDuoWins}
             </p>
           </div>
 
           {/* Card 3: Best Synergy Partner (Red Board MVP) */}
-          <div className="bg-gradient-to-br from-emerald-50/70 to-white border border-emerald-200/80 rounded-xl p-5 shadow-sm">
+          <div className="bg-gradient-to-br from-emerald-50/70 to-white dark:from-emerald-950/20 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/40 rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 红榜 MVP · 默契拍档
               </span>
               {playerSynergySummary.bestPartner && (
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
+                <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-transparent dark:border-emerald-700/50 font-bold px-1.5 py-0.5 rounded font-mono">
                   {playerSynergySummary.bestPartner.win_rate}% WR
                 </span>
               )}
@@ -403,14 +405,14 @@ export default function SynergyLeaderboardPage() {
             {playerSynergySummary.bestPartner ? (
               <div className="mt-3 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{playerSynergySummary.bestPartner.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{playerSynergySummary.bestPartner.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     {playerSynergySummary.bestPartner.with_win} 胜 {playerSynergySummary.bestPartner.with_loss} 负 (共 {playerSynergySummary.bestPartner.with_games} 场)
                   </p>
                 </div>
                 <button
                   onClick={() => handleInspectDuo(playerSynergySummary.bestPartner!.id)}
-                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-200 px-2.5 py-1 rounded-lg shadow-xs transition-colors"
+                  className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700/60 px-2.5 py-1 rounded-lg shadow-xs transition-colors cursor-pointer"
                 >
                   查看
                 </button>
@@ -421,14 +423,14 @@ export default function SynergyLeaderboardPage() {
           </div>
 
           {/* Card 4: Most Challenging Synergy (Black Board) */}
-          <div className="bg-gradient-to-br from-rose-50/70 to-white border border-rose-200/80 rounded-xl p-5 shadow-sm">
+          <div className="bg-gradient-to-br from-rose-50/70 to-white dark:from-rose-950/20 dark:to-slate-900 border border-rose-200/80 dark:border-rose-800/40 rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-rose-800 uppercase tracking-wider flex items-center gap-1.5">
-                <HeartCrack className="w-3.5 h-3.5 text-rose-600" />
+              <span className="text-[11px] font-bold text-rose-800 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                <HeartCrack className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                 黑榜之王 · 患难与共
               </span>
               {playerSynergySummary.hardestPartner && (
-                <span className="text-[10px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded">
+                <span className="text-[10px] bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-transparent dark:border-rose-700/50 font-bold px-1.5 py-0.5 rounded font-mono">
                   {playerSynergySummary.hardestPartner.win_rate}% WR
                 </span>
               )}
@@ -436,14 +438,14 @@ export default function SynergyLeaderboardPage() {
             {playerSynergySummary.hardestPartner ? (
               <div className="mt-3 flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{playerSynergySummary.hardestPartner.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{playerSynergySummary.hardestPartner.name}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     {playerSynergySummary.hardestPartner.with_win} 胜 {playerSynergySummary.hardestPartner.with_loss} 负 (共 {playerSynergySummary.hardestPartner.with_games} 场)
                   </p>
                 </div>
                 <button
                   onClick={() => handleInspectDuo(playerSynergySummary.hardestPartner!.id)}
-                  className="text-xs font-semibold text-rose-700 hover:text-rose-800 bg-white border border-rose-200 px-2.5 py-1 rounded-lg shadow-xs transition-colors"
+                  className="text-xs font-semibold text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-700/60 px-2.5 py-1 rounded-lg shadow-xs transition-colors cursor-pointer"
                 >
                   查看
                 </button>
@@ -455,16 +457,16 @@ export default function SynergyLeaderboardPage() {
         </div>
 
         {/* Section 1: Main Leaderboard Grid & Filters */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{currentPlayer?.name} 的战友开黑红黑榜</span>
-                <span className="text-xs font-normal text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200/50 dark:border-slate-700/50">
                   共 {processedPeers.length} 条记录
                 </span>
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 统计已登记战友的同队场次与胜率。胜率越高排名越靠前（红榜为神级拍档，黑榜为翻车患难兄弟）。
               </p>
             </div>
@@ -472,12 +474,14 @@ export default function SynergyLeaderboardPage() {
             {/* Filter Tabs & Sort Controls */}
             <div className="flex flex-wrap items-center gap-3">
               {/* Category Filter Tabs */}
-              <div className="inline-flex p-1 bg-slate-100 rounded-xl text-xs font-medium">
+              <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl text-xs font-medium border border-slate-200/60 dark:border-slate-700/60">
                 <button
                   onClick={() => setViewFilter('all')}
                   className={cn(
                     "px-3 py-1.5 rounded-lg transition-all",
-                    viewFilter === 'all' ? "bg-white text-slate-900 shadow-xs font-bold" : "text-slate-500 hover:text-slate-800"
+                    viewFilter === 'all' 
+                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-bold" 
+                      : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   )}
                 >
                   全部榜单
@@ -486,7 +490,9 @@ export default function SynergyLeaderboardPage() {
                   onClick={() => setViewFilter('red')}
                   className={cn(
                     "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5",
-                    viewFilter === 'red' ? "bg-emerald-600 text-white shadow-xs font-bold" : "text-emerald-700 hover:text-emerald-800"
+                    viewFilter === 'red' 
+                      ? "bg-emerald-600 dark:bg-emerald-500/25 text-white dark:text-emerald-300 dark:border dark:border-emerald-500/50 shadow-xs font-bold" 
+                      : "text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300"
                   )}
                 >
                   <TrendingUp size={13} />
@@ -496,7 +502,9 @@ export default function SynergyLeaderboardPage() {
                   onClick={() => setViewFilter('black')}
                   className={cn(
                     "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5",
-                    viewFilter === 'black' ? "bg-rose-600 text-white shadow-xs font-bold" : "text-rose-700 hover:text-rose-800"
+                    viewFilter === 'black' 
+                      ? "bg-rose-600 dark:bg-rose-500/25 text-white dark:text-rose-300 dark:border dark:border-rose-500/50 shadow-xs font-bold" 
+                      : "text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300"
                   )}
                 >
                   <TrendingDown size={13} />
@@ -510,7 +518,7 @@ export default function SynergyLeaderboardPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="bg-slate-50 border border-slate-200 text-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-slate-500"
                 >
                   <option value="win_rate">开黑胜率 (高到低)</option>
                   <option value="with_games">组排总场次 (多到少)</option>
@@ -523,11 +531,11 @@ export default function SynergyLeaderboardPage() {
                   disabled={loadingPeers}
                   title="强制向官方接口重新同步最新同队数据"
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs cursor-pointer",
+                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all shadow-2xs cursor-pointer",
                     loadingPeers && "opacity-60 cursor-not-allowed"
                   )}
                 >
-                  <RefreshCw size={13} className={cn("text-slate-500", loadingPeers && "animate-spin text-amber-500")} />
+                  <RefreshCw size={13} className={cn("text-slate-500 dark:text-slate-400", loadingPeers && "animate-spin text-amber-500")} />
                   <span className="hidden sm:inline">{loadingPeers ? '同步中' : '刷新数据'}</span>
                 </button>
               </div>
@@ -538,21 +546,21 @@ export default function SynergyLeaderboardPage() {
           {loadingPeers ? (
             <div className="py-20 text-center">
               <RefreshCw className="w-8 h-8 animate-spin text-slate-400 mx-auto mb-3" />
-              <p className="text-xs text-slate-500 font-medium">正在拉取战友开黑数据与全网对局记录...</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">正在拉取战友开黑数据与全网对局记录...</p>
             </div>
           ) : processedPeers.length === 0 ? (
             <div className="py-16 text-center">
-              <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
                 <Users size={20} />
               </div>
-              <p className="text-sm font-semibold text-slate-700">当前筛选条件下暂无开黑数据</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">当前筛选条件下暂无开黑数据</p>
               <p className="text-xs text-slate-400 mt-1">可以尝试切换“全部榜单”或选择其他主视角战友</p>
             </div>
           ) : (
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                     <th className="pb-3 pl-2">排名 / 战友</th>
                     <th className="pb-3 text-center">开黑总场次</th>
                     <th className="pb-3 text-center">胜负比 (W / L)</th>
@@ -562,7 +570,7 @@ export default function SynergyLeaderboardPage() {
                     <th className="pb-3 text-right pr-2">操作</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
                   {processedPeers.map((peer, idx) => {
                     const hasPlayed = peer.with_games > 0;
                     const isRed = hasPlayed && peer.win_rate >= 50;
@@ -570,25 +578,25 @@ export default function SynergyLeaderboardPage() {
 
                     // Rank badge color
                     let rankBadge = (
-                      <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 font-bold text-xs flex items-center justify-center">
+                      <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center border border-slate-200/50 dark:border-slate-700/50">
                         {idx + 1}
                       </span>
                     );
                     if (idx === 0 && hasPlayed && peer.win_rate >= 50) {
                       rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-amber-400 text-slate-900 font-black text-xs flex items-center justify-center shadow-xs">
+                        <span className="w-6 h-6 rounded-full bg-amber-400 dark:bg-amber-500 text-slate-900 font-black text-xs flex items-center justify-center shadow-xs">
                           1
                         </span>
                       );
                     } else if (idx === 1 && hasPlayed && peer.win_rate >= 50) {
                       rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-slate-300 text-slate-800 font-black text-xs flex items-center justify-center">
+                        <span className="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-black text-xs flex items-center justify-center">
                           2
                         </span>
                       );
                     } else if (idx === 2 && hasPlayed && peer.win_rate >= 50) {
                       rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-amber-700/70 text-white font-black text-xs flex items-center justify-center">
+                        <span className="w-6 h-6 rounded-full bg-amber-700/70 dark:bg-amber-800/60 text-white font-black text-xs flex items-center justify-center">
                           3
                         </span>
                       );
@@ -596,32 +604,32 @@ export default function SynergyLeaderboardPage() {
 
                     // Chemistry label
                     let synergyBadge = (
-                      <span className="px-2 py-0.5 bg-slate-100 text-slate-400 rounded text-[11px] font-medium">
+                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded text-[11px] font-medium border border-slate-200/40 dark:border-slate-700/40">
                         暂未同队
                       </span>
                     );
                     if (hasPlayed) {
                       if (peer.win_rate >= 60 && peer.with_games >= 10) {
                         synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                          <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
                             <Sparkles size={11} /> 绝世双雄
                           </span>
                         );
                       } else if (peer.win_rate >= 50) {
                         synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-semibold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                          <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 rounded font-semibold text-[11px] flex items-center gap-1 mx-auto w-fit">
                             <TrendingUp size={11} /> 稳健上分
                           </span>
                         );
                       } else if (peer.win_rate >= 40) {
                         synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded font-medium text-[11px] flex items-center gap-1 mx-auto w-fit">
+                          <span className="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40 rounded font-medium text-[11px] flex items-center gap-1 mx-auto w-fit">
                             <Swords size={11} /> 均势博弈
                           </span>
                         );
                       } else {
                         synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                          <span className="px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/40 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
                             <Skull size={11} /> 负重前行
                           </span>
                         );
@@ -632,9 +640,9 @@ export default function SynergyLeaderboardPage() {
                       <tr 
                         key={peer.id}
                         className={cn(
-                          "hover:bg-slate-50/80 transition-colors group",
-                          isRed && "hover:bg-emerald-50/30",
-                          isBlack && "hover:bg-rose-50/30"
+                          "hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group",
+                          isRed && "hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20",
+                          isBlack && "hover:bg-rose-50/30 dark:hover:bg-rose-950/20"
                         )}
                       >
                         {/* Player / Rank Column */}
@@ -647,51 +655,51 @@ export default function SynergyLeaderboardPage() {
                                   src={peer.avatar}
                                   alt={peer.name}
                                   referrerPolicy="no-referrer"
-                                  className="w-9 h-9 rounded-xl object-cover border border-slate-200 shadow-xs"
+                                  className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
                                 />
                               ) : (
-                                <div className="w-9 h-9 rounded-xl bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs">
+                                <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs">
                                   {peer.name.slice(0, 1)}
                                 </div>
                               )}
                               {isRed && (
-                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white" />
+                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
                               )}
                               {isBlack && (
-                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-white" />
+                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900" />
                               )}
                             </div>
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <span className="font-bold text-slate-900 text-sm group-hover:text-indigo-600 transition-colors">
+                                <span className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                                   {peer.name}
                                 </span>
                                 {peer.personaname && peer.personaname !== peer.name && (
-                                  <span className="text-[11px] text-slate-400 hidden sm:inline truncate max-w-[120px]">
+                                  <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline truncate max-w-[120px]">
                                     ({peer.personaname})
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10px] text-slate-400 font-mono">ID: {peer.id}</span>
+                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ID: {peer.id}</span>
                             </div>
                           </div>
                         </td>
 
                         {/* Total Games */}
-                        <td className="py-4 text-center font-mono font-bold text-slate-800">
+                        <td className="py-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
                           {hasPlayed ? `${peer.with_games} 场` : '--'}
                         </td>
 
                         {/* W / L */}
-                        <td className="py-4 text-center">
+                        <td className="py-4 text-center font-mono">
                           {hasPlayed ? (
                             <div className="flex items-center justify-center gap-1 text-xs">
-                              <span className="font-bold text-emerald-600">{peer.with_win}W</span>
-                              <span className="text-slate-300">/</span>
-                              <span className="font-bold text-rose-600">{peer.with_loss}L</span>
+                              <span className="font-bold text-emerald-600 dark:text-emerald-400">{peer.with_win}W</span>
+                              <span className="text-slate-300 dark:text-slate-600">/</span>
+                              <span className="font-bold text-rose-600 dark:text-rose-400">{peer.with_loss}L</span>
                             </div>
                           ) : (
-                            <span className="text-slate-300">--</span>
+                            <span className="text-slate-300 dark:text-slate-600">--</span>
                           )}
                         </td>
 
@@ -699,9 +707,9 @@ export default function SynergyLeaderboardPage() {
                         <td className="py-4 text-center">
                           {hasPlayed ? (
                             <div className="w-full max-w-[160px] mx-auto">
-                              <div className="flex items-center justify-between text-xs font-bold mb-1">
+                              <div className="flex items-center justify-between text-xs font-bold mb-1 font-mono">
                                 <span className={cn(
-                                  peer.win_rate >= 50 ? "text-emerald-600" : "text-rose-600"
+                                  peer.win_rate >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
                                 )}>
                                   {peer.win_rate}%
                                 </span>
@@ -709,18 +717,18 @@ export default function SynergyLeaderboardPage() {
                                   净胜 {peer.with_win - peer.with_loss > 0 ? `+${peer.with_win - peer.with_loss}` : peer.with_win - peer.with_loss}
                                 </span>
                               </div>
-                              <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                              <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                 <div
                                   className={cn(
                                     "h-full rounded-full transition-all",
-                                    peer.win_rate >= 50 ? "bg-emerald-500" : "bg-rose-500"
+                                    peer.win_rate >= 50 ? "bg-emerald-500 dark:bg-emerald-400" : "bg-rose-500 dark:bg-rose-400"
                                   )}
                                   style={{ width: `${Math.min(100, Math.max(0, peer.win_rate))}%` }}
                                 />
                               </div>
                             </div>
                           ) : (
-                            <span className="text-slate-300">0.0%</span>
+                            <span className="text-slate-300 dark:text-slate-600 font-mono">0.0%</span>
                           )}
                         </td>
 
@@ -730,7 +738,7 @@ export default function SynergyLeaderboardPage() {
                         </td>
 
                         {/* Last Played */}
-                        <td className="py-4 text-center text-slate-500 text-xs">
+                        <td className="py-4 text-center text-slate-500 dark:text-slate-400 text-xs font-mono">
                           {peer.last_played ? formatTimeAgo(peer.last_played) : '暂无'}
                         </td>
 
@@ -738,7 +746,7 @@ export default function SynergyLeaderboardPage() {
                         <td className="py-4 text-right pr-2">
                           <button
                             onClick={() => handleInspectDuo(peer.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition-all shadow-2xs"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-slate-700 hover:text-white dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200/60 dark:border-slate-700/60 transition-all shadow-2xs cursor-pointer"
                           >
                             <span>双人对局</span>
                             <ChevronRight size={12} />
@@ -754,28 +762,30 @@ export default function SynergyLeaderboardPage() {
         </div>
 
         {/* Section 2: Custom Duo Explorer (The two dropdown selector tool) */}
-        <div id="duo-explorer-section" className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-          <div className="pb-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div id="duo-explorer-section" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+          <div className="pb-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg">
+                <span className="p-1.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40 rounded-lg">
                   <Swords size={18} />
                 </span>
-                <h2 className="text-lg font-bold text-slate-900">任意双人开黑深度查询器</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">任意双人开黑深度查询器</h2>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 通过下方两个下拉选择框，任意指定两位战友，实时拉取并计算他们之间的合体胜率与历史同队战绩。
               </p>
             </div>
 
             {/* Quick Status Tag */}
             {duoData && (
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3.5 py-1.5 rounded-xl">
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 px-3.5 py-1.5 rounded-xl">
                 <span className="text-xs text-slate-400 font-medium">合体战绩:</span>
-                <span className="text-xs font-bold text-slate-800">{duoData.games} 场</span>
+                <span className="text-xs font-bold text-slate-800 dark:text-white font-mono">{duoData.games} 场</span>
                 <span className={cn(
-                  "text-xs font-bold px-2 py-0.5 rounded",
-                  duoData.winRate >= 50 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                  "text-xs font-bold px-2 py-0.5 rounded font-mono",
+                  duoData.winRate >= 50 
+                    ? "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40" 
+                    : "bg-rose-100 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-200/60 dark:border-rose-800/40"
                 )}>
                   {duoData.winRate}% 胜率
                 </span>
@@ -784,7 +794,7 @@ export default function SynergyLeaderboardPage() {
           </div>
 
           {/* The Two Dropdown Selector Controls */}
-          <div className="mt-6 p-6 bg-slate-50/80 rounded-xl border border-slate-200/80">
+          <div className="mt-6 p-6 bg-slate-50/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
             <div className="grid grid-cols-1 md:grid-cols-5 items-center gap-4">
               {/* Dropdown 1: Player 1 */}
               <div className="md:col-span-2 space-y-1.5">
@@ -795,7 +805,7 @@ export default function SynergyLeaderboardPage() {
                   <select
                     value={duoPlayer1}
                     onChange={(e) => setDuoPlayer1(e.target.value)}
-                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 text-sm font-bold shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-all appearance-none cursor-pointer"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm font-bold shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-slate-500 transition-all appearance-none cursor-pointer"
                   >
                     {friends.map((f) => (
                       <option key={f.id} value={f.id} disabled={f.id === duoPlayer2}>
@@ -814,7 +824,7 @@ export default function SynergyLeaderboardPage() {
                 <button
                   onClick={handleSwapDuo}
                   title="互换双方位置"
-                  className="p-3 bg-white hover:bg-slate-100 active:scale-95 text-slate-600 rounded-full border border-slate-200 shadow-sm transition-all"
+                  className="p-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:scale-95 text-slate-600 dark:text-slate-300 rounded-full border border-slate-200 dark:border-slate-700 shadow-sm transition-all cursor-pointer"
                 >
                   <ArrowUpDown size={18} className="md:rotate-90" />
                 </button>
@@ -829,7 +839,7 @@ export default function SynergyLeaderboardPage() {
                   <select
                     value={duoPlayer2}
                     onChange={(e) => setDuoPlayer2(e.target.value)}
-                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-xl px-4 py-3 text-sm font-bold shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900 transition-all appearance-none cursor-pointer"
+                    className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl px-4 py-3 text-sm font-bold shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-slate-500 transition-all appearance-none cursor-pointer"
                   >
                     {friends.map((f) => (
                       <option key={f.id} value={f.id} disabled={f.id === duoPlayer1}>
@@ -886,36 +896,36 @@ export default function SynergyLeaderboardPage() {
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">总胜负场</span>
                     <div className="mt-2 flex items-baseline gap-3">
-                      <span className="text-2xl font-bold text-emerald-600">{duoData.win} <span className="text-xs font-normal text-slate-400">胜</span></span>
-                      <span className="text-2xl font-bold text-rose-600">{duoData.lose} <span className="text-xs font-normal text-slate-400">负</span></span>
+                      <span className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">{duoData.win} <span className="text-xs font-normal text-slate-400">胜</span></span>
+                      <span className="text-2xl font-bold text-rose-600 dark:text-rose-400 font-mono">{duoData.lose} <span className="text-xs font-normal text-slate-400">负</span></span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-2">
-                      净胜场: <strong className={duoData.win - duoData.lose >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                    <p className="text-xs text-slate-400 mt-2 font-mono">
+                      净胜场: <strong className={duoData.win - duoData.lose >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>
                         {duoData.win - duoData.lose > 0 ? `+${duoData.win - duoData.lose}` : duoData.win - duoData.lose}
                       </strong>
                     </p>
                   </div>
 
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">组合评价</span>
                     <div className="mt-2">
                       {duoData.winRate >= 60 ? (
-                        <p className="text-base font-bold text-emerald-600 flex items-center gap-1.5">
+                        <p className="text-base font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                           <Sparkles size={16} /> 顶级通天代车队
                         </p>
                       ) : duoData.winRate >= 50 ? (
-                        <p className="text-base font-bold text-emerald-700 flex items-center gap-1.5">
+                        <p className="text-base font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                           <TrendingUp size={16} /> 稳健上分黄金档
                         </p>
                       ) : duoData.winRate >= 40 ? (
-                        <p className="text-base font-bold text-amber-600 flex items-center gap-1.5">
+                        <p className="text-base font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                           <Swords size={16} /> 势均力敌磨砺组
                         </p>
                       ) : (
-                        <p className="text-base font-bold text-rose-600 flex items-center gap-1.5">
+                        <p className="text-base font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                           <HeartCrack size={16} /> 欢声笑语送分队
                         </p>
                       )}
@@ -925,10 +935,10 @@ export default function SynergyLeaderboardPage() {
                     </p>
                   </div>
 
-                  <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">最近同队比赛</span>
                     <div className="mt-2">
-                      <p className="text-sm font-bold text-slate-800">
+                      <p className="text-sm font-bold text-slate-800 dark:text-white font-mono">
                         {duoData.matches[0]?.start_time ? formatTimeAgo(duoData.matches[0].start_time) : '无记录'}
                       </p>
                     </div>
@@ -939,9 +949,9 @@ export default function SynergyLeaderboardPage() {
                 </div>
 
                 {/* Duo Shared Matches Table */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       {duoData.player1.name} 与 {duoData.player2.name} 共同出战历史对局
                     </h3>
                     <span className="text-xs text-slate-400">已展示 {duoData.matches.length} 场（共 {duoData.games} 场）</span>
@@ -950,7 +960,7 @@ export default function SynergyLeaderboardPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                           <th className="pb-3 pl-2">对局结果</th>
                           <th className="pb-3">{duoData.player1.name} 英雄</th>
                           <th className="pb-3 text-center">{duoData.player1.name} KDA</th>
@@ -961,18 +971,20 @@ export default function SynergyLeaderboardPage() {
                           <th className="pb-3 text-right pr-2">详情</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                         {duoData.matches.map((m) => {
                           const p1Hero = heroes[m.p1_hero_id];
                           const p2Hero = m.p2_hero_id ? heroes[m.p2_hero_id] : null;
 
                           return (
-                            <tr key={m.match_id} className="hover:bg-slate-50/80 transition-colors">
+                            <tr key={m.match_id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                               {/* Result */}
                               <td className="py-3 pl-2">
                                 <span className={cn(
                                   "px-2 py-0.5 rounded font-bold text-[10px]",
-                                  m.is_win ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                                  m.is_win 
+                                    ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 dark:border dark:border-emerald-500/40" 
+                                    : "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300 dark:border dark:border-rose-500/40"
                                 )}>
                                   {m.is_win ? '胜利 WIN' : '失败 LOSS'}
                                 </span>
@@ -985,13 +997,13 @@ export default function SynergyLeaderboardPage() {
                                     src={getHeroImageUrl(p1Hero?.img || p1Hero?.name || m.p1_hero_id)}
                                     alt={getHeroDisplayName(m.p1_hero_id, p1Hero)}
                                     referrerPolicy="no-referrer"
-                                    className="w-8 h-5 rounded object-cover border border-slate-200 shadow-xs flex-shrink-0"
+                                    className="w-8 h-5 rounded object-cover border border-slate-200 dark:border-slate-700 shadow-xs flex-shrink-0"
                                     onError={(e) => {
                                       // Fallback on image load error
                                       (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png';
                                     }}
                                   />
-                                  <span className="font-semibold text-slate-800 truncate max-w-[130px]" title={getHeroDisplayName(m.p1_hero_id, p1Hero)}>
+                                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]" title={getHeroDisplayName(m.p1_hero_id, p1Hero)}>
                                     {getHeroDisplayName(m.p1_hero_id, p1Hero)}
                                   </span>
                                 </div>
@@ -999,11 +1011,11 @@ export default function SynergyLeaderboardPage() {
 
                               {/* P1 KDA */}
                               <td className="py-3 text-center font-mono">
-                                <span className="text-slate-900 font-bold">{m.p1_kills}</span>
-                                <span className="text-slate-300 mx-1">/</span>
-                                <span className="text-rose-600 font-bold">{m.p1_deaths}</span>
-                                <span className="text-slate-300 mx-1">/</span>
-                                <span className="text-slate-600 font-bold">{m.p1_assists}</span>
+                                <span className="text-slate-900 dark:text-slate-100 font-bold">{m.p1_kills}</span>
+                                <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                                <span className="text-rose-600 dark:text-rose-400 font-bold">{m.p1_deaths}</span>
+                                <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                                <span className="text-slate-600 dark:text-slate-400 font-bold">{m.p1_assists}</span>
                               </td>
 
                               {/* Player 2 Hero */}
@@ -1014,18 +1026,18 @@ export default function SynergyLeaderboardPage() {
                                       src={getHeroImageUrl(p2Hero?.img || p2Hero?.name || m.p2_hero_id)}
                                       alt={getHeroDisplayName(m.p2_hero_id, p2Hero)}
                                       referrerPolicy="no-referrer"
-                                      className="w-8 h-5 rounded object-cover border border-slate-200 shadow-xs flex-shrink-0"
+                                      className="w-8 h-5 rounded object-cover border border-slate-200 dark:border-slate-700 shadow-xs flex-shrink-0"
                                       onError={(e) => {
                                         // Fallback on image load error
                                         (e.target as HTMLImageElement).src = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png';
                                       }}
                                     />
-                                    <span className="font-semibold text-slate-800 truncate max-w-[130px]" title={getHeroDisplayName(m.p2_hero_id, p2Hero)}>
+                                    <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[130px]" title={getHeroDisplayName(m.p2_hero_id, p2Hero)}>
                                       {getHeroDisplayName(m.p2_hero_id, p2Hero)}
                                     </span>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-400 text-[11px] italic">数据同步中</span>
+                                  <span className="text-slate-400 dark:text-slate-500 text-[11px] italic">数据同步中</span>
                                 )}
                               </td>
 
@@ -1033,24 +1045,24 @@ export default function SynergyLeaderboardPage() {
                               <td className="py-3 text-center font-mono">
                                 {m.p2_kills !== null && m.p2_kills !== undefined && m.p2_deaths !== null && m.p2_deaths !== undefined && m.p2_assists !== null && m.p2_assists !== undefined ? (
                                   <>
-                                    <span className="text-slate-900 font-bold">{m.p2_kills}</span>
-                                    <span className="text-slate-300 mx-1">/</span>
-                                    <span className="text-rose-600 font-bold">{m.p2_deaths}</span>
-                                    <span className="text-slate-300 mx-1">/</span>
-                                    <span className="text-slate-600 font-bold">{m.p2_assists}</span>
+                                    <span className="text-slate-900 dark:text-slate-100 font-bold">{m.p2_kills}</span>
+                                    <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                                    <span className="text-rose-600 dark:text-rose-400 font-bold">{m.p2_deaths}</span>
+                                    <span className="text-slate-300 dark:text-slate-600 mx-1">/</span>
+                                    <span className="text-slate-600 dark:text-slate-400 font-bold">{m.p2_assists}</span>
                                   </>
                                 ) : (
-                                  <span className="text-slate-300">--</span>
+                                  <span className="text-slate-300 dark:text-slate-600">--</span>
                                 )}
                               </td>
 
                               {/* Duration */}
-                              <td className="py-3 text-center text-slate-500 font-mono">
+                              <td className="py-3 text-center text-slate-500 dark:text-slate-400 font-mono">
                                 {formatDuration(m.duration)}
                               </td>
 
                               {/* Time */}
-                              <td className="py-3 text-center text-slate-400">
+                              <td className="py-3 text-center text-slate-400 dark:text-slate-500">
                                 {formatTimeAgo(m.start_time)}
                               </td>
 
@@ -1058,7 +1070,7 @@ export default function SynergyLeaderboardPage() {
                               <td className="py-3 text-right pr-2">
                                 <Link
                                   to={`/match/${m.match_id}`}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-medium rounded transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-slate-700 hover:text-white dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-medium rounded border border-slate-200/60 dark:border-slate-700/60 transition-colors shadow-2xs"
                                 >
                                   <span>战报</span>
                                   <ExternalLink size={11} />

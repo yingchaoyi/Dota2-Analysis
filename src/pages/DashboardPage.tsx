@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { Friend, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl, getHeroMasteryInfo } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl, getHeroMasteryInfo, getLocalizedHeroName, getHeroChineseName } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
 import HeroMasteryBadge from '../components/HeroMasteryBadge';
 import { 
@@ -28,12 +28,15 @@ import { SyncDataButton } from '../components/SyncDataButton';
 import { TI2026_PLAYERS } from '../data/pro-ti2026-data';
 import { DEFAULT_FRIENDS } from '../data/friends';
 import { getDotaConstants, loadDotaConstants } from '../lib/dota-constants-cache';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 /**
  * 战队大盘总览主页面组件
  */
 export default function DashboardPage() {
   const { playerId } = useParams();
+  const { language, theme, t } = useAppSettings();
+  const isDark = theme === 'dark';
   
   // ----- 战队成员与当前选中选手状态 -----
   const [friends, setFriends] = useState<Friend[]>(DEFAULT_FRIENDS);
@@ -365,9 +368,10 @@ export default function DashboardPage() {
   const filteredMatches = useMemo(() => {
     return matches.filter(m => {
       const hero = heroes[m.hero_id];
-      const matchHeroName = (hero?.localized_name || '').toLowerCase();
-      const searchHeroName = (heroFilter || '').toLowerCase();
-      const heroMatch = !heroFilter || matchHeroName.includes(searchHeroName);
+      const matchHeroEn = (hero?.localized_name || '').toLowerCase();
+      const matchHeroZh = getHeroChineseName(m.hero_id, hero?.localized_name).toLowerCase();
+      const searchHeroName = (heroFilter || '').toLowerCase().trim();
+      const heroMatch = !heroFilter || matchHeroEn.includes(searchHeroName) || matchHeroZh.includes(searchHeroName);
       
       const pos = getMatchPosition(m, heroes);
       const posMatch = !posFilter || pos === posFilter;
@@ -534,9 +538,9 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="flex bg-slate-50 min-h-screen">
+    <div className="flex bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100 transition-colors">
       {/* Sidebar for Friends (Desktop) */}
-      <div className="w-64 border-r border-slate-200 bg-white hidden lg:block overflow-y-auto h-[calc(100vh-64px)] fixed z-40">
+      <div className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hidden lg:block overflow-y-auto h-[calc(100vh-64px)] fixed z-40 transition-colors">
         <div className="p-5">
           {/* 若当前选中的是职业选手（非战队好友），在侧边栏置顶展示选手卡片与快速切换 */}
           {selectedFriend && !friends.some(f => f.id === selectedFriend.id) && (
@@ -590,11 +594,11 @@ export default function DashboardPage() {
           )}
 
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+            <h2 className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
               <Users size={12} className="text-slate-400" />
               <span>我的战友</span>
             </h2>
-            <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
+            <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold">
               {friends.length}人
             </span>
           </div>
@@ -606,15 +610,15 @@ export default function DashboardPage() {
                   navigate(`/${friend.id}`);
                 }}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left",
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left cursor-pointer",
                   selectedFriend?.id === friend.id 
-                    ? "bg-slate-900 text-white shadow-xs" 
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                    ? "bg-slate-900 dark:bg-slate-800 text-white shadow-xs font-bold" 
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60"
                 )}
               >
                 <div className={cn(
                   "w-2 h-2 rounded-full shrink-0",
-                  selectedFriend?.id === friend.id ? "bg-emerald-400 animate-pulse" : "bg-slate-300"
+                  selectedFriend?.id === friend.id ? "bg-emerald-400 animate-pulse" : "bg-slate-300 dark:bg-slate-600"
                 )} />
                 <span className="truncate">{friend.name}</span>
               </button>
@@ -625,10 +629,10 @@ export default function DashboardPage() {
 
       <div className="flex-1 lg:ml-64 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden relative">
         {/* Mobile Squad Teammates Switcher Bar (Mobile & Tablet) */}
-        <div className="lg:hidden mb-4 bg-white border border-slate-200/90 rounded-2xl p-3 shadow-xs">
+        <div className="lg:hidden mb-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
           {/* 若处于职业选手查看状态，显示职业提示与切回战友快捷按钮 */}
           {selectedFriend && !friends.some(f => f.id === selectedFriend.id) && (
-            <div className="mb-2.5 p-2 bg-slate-900 text-white rounded-xl flex items-center justify-between text-xs">
+            <div className="mb-2.5 p-2 bg-slate-900 dark:bg-slate-800 text-white rounded-xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5 truncate">
                 <Trophy size={13} className="text-amber-400 shrink-0" />
                 <span className="font-bold truncate">当前职业选手: {selectedFriend.name}</span>
@@ -646,9 +650,9 @@ export default function DashboardPage() {
 
           <div className="flex items-center justify-between gap-2 mb-2 px-0.5">
             <div className="flex items-center gap-1.5">
-              <Users size={14} className="text-slate-700" />
-              <span className="text-xs font-bold text-slate-800 tracking-tight">我的战友</span>
-              <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full font-bold">
+              <Users size={14} className="text-slate-700 dark:text-slate-300" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-tight">我的战友</span>
+              <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded-full font-bold">
                 {friends.length}人
               </span>
             </div>
@@ -657,7 +661,7 @@ export default function DashboardPage() {
                 setMobileSearchQuery('');
                 setIsMobileSquadDrawerOpen(true);
               }}
-              className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-indigo-50 transition-colors"
+              className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-indigo-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               <span>全部列表</span>
               <ChevronDown size={14} />
@@ -792,7 +796,7 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/ward-analysis/${selectedFriend.id}`)}
-                    className="flex items-center bg-white border border-indigo-100 text-indigo-600 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 transition-all shadow-xs"
+                    className="flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-all shadow-2xs cursor-pointer"
                   >
                     眼位分析
                   </motion.button>
@@ -800,10 +804,10 @@ export default function DashboardPage() {
                     whileHover={{ scale: 1.02, y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => navigate(`/player/${selectedFriend.id}/heroes`)}
-                    className="flex items-center gap-1.5 bg-white border border-emerald-200 text-emerald-700 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-800 transition-all shadow-xs"
+                    className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-all shadow-2xs cursor-pointer"
                     title="查看该玩家所有英雄的详细出场、胜率与战绩数据"
                   >
-                    <BarChart2 size={13} className="text-emerald-600" />
+                    <BarChart2 size={13} className="text-slate-500 dark:text-slate-400" />
                     <span>全英雄战绩</span>
                   </motion.button>
                   <SyncDataButton />
@@ -812,10 +816,10 @@ export default function DashboardPage() {
                       whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => navigate(`/pro-players?tab=players&player=${selectedFriend.name}`)}
-                      className="flex items-center gap-1.5 bg-white border border-amber-300 text-amber-800 px-2.5 sm:px-4 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider sm:tracking-widest hover:border-amber-400 hover:bg-amber-50 transition-all shadow-xs"
+                      className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white transition-all shadow-2xs cursor-pointer"
                       title="返回查看该选手的 TI2026 赛事战报与绝活英雄"
                     >
-                      <Trophy size={13} className="text-amber-600" />
+                      <Trophy size={13} className="text-amber-500" />
                       <span>TI2026 赛事档案</span>
                     </motion.button>
                   )}
@@ -823,30 +827,30 @@ export default function DashboardPage() {
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-6 md:gap-8 pt-2 md:pt-0">
-                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                <div className="text-center bg-slate-50/70 dark:bg-slate-800/40 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 dark:border-slate-800 sm:border-0">
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">总场次</p>
-                  <p className="text-xl sm:text-2xl font-light text-slate-800 tracking-tighter">{(wl.win || 0) + (wl.lose || 0)}</p>
+                  <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">{(wl.win || 0) + (wl.lose || 0)}</p>
                 </div>
-                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                <div className="text-center bg-slate-50/70 dark:bg-slate-800/40 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 dark:border-slate-800 sm:border-0">
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">生涯胜率</p>
-                  <p className="text-xl sm:text-2xl font-semibold text-emerald-600 tracking-tighter">{lifetimeWinRate}%</p>
+                  <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 tracking-tight">{lifetimeWinRate}%</p>
                 </div>
-                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                <div className="text-center bg-slate-50/70 dark:bg-slate-800/40 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 dark:border-slate-800 sm:border-0">
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">最常用位置</p>
-                  <p className="text-xl sm:text-2xl font-semibold text-amber-500 tracking-tighter">
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                     {[...positionStats].sort((a, b) => (b.wins + b.losses) - (a.wins + a.losses))[0]?.name.split(' ')[0] || 'N/A'}
                   </p>
                 </div>
-                <div className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0">
+                <div className="text-center bg-slate-50/70 dark:bg-slate-800/40 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 dark:border-slate-800 sm:border-0">
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">线优率</p>
-                  <p className="text-xl sm:text-2xl font-semibold text-blue-500 tracking-tighter">{laneEfficiency !== null ? `${laneEfficiency}%` : '-'}</p>
+                  <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">{laneEfficiency !== null ? `${laneEfficiency}%` : '-'}</p>
                 </div>
                 <div 
-                  className="text-center bg-slate-50/70 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 sm:border-0 col-span-2 sm:col-span-1"
+                  className="text-center bg-slate-50/70 dark:bg-slate-800/40 sm:bg-transparent p-2 sm:p-0 rounded-xl border border-slate-100 dark:border-slate-800 sm:border-0 col-span-2 sm:col-span-1"
                   title="每分钟操作数(APM)：基于选手当前真实时间线最新 20 场对局动态实时采样计算"
                 >
                   <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-wider sm:tracking-widest">每分钟操作(APM)</p>
-                  <p className="text-xl sm:text-2xl font-semibold text-indigo-500 tracking-tighter">{apm ?? '-'}</p>
+                  <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">{apm ?? '-'}</p>
                 </div>
               </div>
             </div>
@@ -854,38 +858,38 @@ export default function DashboardPage() {
             {/* Charts Section */}
             {/* Recent Performance Stats Tiles */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4">
-              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-xs">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">总体</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">{lifetimeWinRate}%</span>
-                  <span className="text-[10px] text-slate-400">{(wl.win || 0) + (wl.lose || 0)}G</span>
+                  <span className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">{lifetimeWinRate}%</span>
+                  <span className="text-[10px] text-slate-400 font-mono">{(wl.win || 0) + (wl.lose || 0)}G</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-emerald-500">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-xs">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 25 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
                     {last25WL.win + last25WL.lose > 0 ? ((last25WL.win / (last25WL.win + last25WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
-                  <span className="text-[10px] text-slate-400">{last25WL.win}W - {last25WL.lose}L</span>
+                  <span className="text-[10px] text-slate-400 font-mono">{last25WL.win}W - {last25WL.lose}L</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-blue-500">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-xs">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 50 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
                     {last50WL.win + last50WL.lose > 0 ? ((last50WL.win / (last50WL.win + last50WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
-                  <span className="text-[10px] text-slate-400">{last50WL.win}W - {last50WL.lose}L</span>
+                  <span className="text-[10px] text-slate-400 font-mono">{last50WL.win}W - {last50WL.lose}L</span>
                 </div>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm border-l-4 border-l-indigo-500">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-xs">
                 <p className="text-[10px] text-slate-400 uppercase font-bold mb-1 tracking-widest">最近 100 场</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg sm:text-xl font-bold text-slate-800 tracking-tighter">
+                  <span className="text-lg sm:text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white tracking-tight">
                     {last100WL.win + last100WL.lose > 0 ? ((last100WL.win / (last100WL.win + last100WL.lose)) * 100).toFixed(1) : '0.0'}%
                   </span>
-                  <span className="text-[10px] text-slate-400">{last100WL.win}W - {last100WL.lose}L</span>
+                  <span className="text-[10px] text-slate-400 font-mono">{last100WL.win}W - {last100WL.lose}L</span>
                 </div>
               </div>
             </div>
@@ -915,19 +919,25 @@ export default function DashboardPage() {
                 <div className="h-[240px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={trendData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255, 255, 255, 0.08)" : "#f1f5f9"} vertical={false} />
                       <XAxis 
                         dataKey="name" 
-                        stroke="#94a3b8" 
+                        stroke={isDark ? "#64748b" : "#94a3b8"} 
                         fontSize={10} 
                         tickFormatter={(v) => v === 0 ? 'Latest' : v}
                         interval="preserveStartEnd"
                       />
-                      <YAxis domain={['auto', 'auto']} stroke="#94a3b8" fontSize={10} tickFormatter={(v) => `${v}%`} />
+                      <YAxis domain={['auto', 'auto']} stroke={isDark ? "#64748b" : "#94a3b8"} fontSize={10} tickFormatter={(v) => `${v}%`} />
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '10px' }}
-                        itemStyle={{ color: '#0f172a' }}
-                        formatter={(value) => [`${Number(value).toFixed(3)}%`, 'Win Rate']}
+                        contentStyle={{ 
+                          backgroundColor: isDark ? '#111827' : '#ffffff', 
+                          border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #e2e8f0', 
+                          borderRadius: '8px', 
+                          fontSize: '10px',
+                          color: isDark ? '#f8fafc' : '#0f172a'
+                        }}
+                        itemStyle={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                        formatter={(value) => [`${Number(value).toFixed(2)}%`, 'Win Rate']}
                       />
                       <Line type="monotone" dataKey="winRate" stroke="#10b981" strokeWidth={2} dot={false} animationDuration={1000} />
                     </LineChart>
@@ -935,20 +945,26 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-tight flex items-center gap-2 mb-8">
-                  <BarChart2 size={16} className="text-slate-600" />
+                  <BarChart2 size={16} className="text-slate-600 dark:text-slate-400" />
                   位置胜率分布
                 </h3>
                 <div className="h-[240px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={positionStats} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "rgba(255, 255, 255, 0.08)" : "#f1f5f9"} horizontal={false} />
                       <XAxis type="number" hide />
-                      <YAxis dataKey="name" type="category" stroke="#64748b" fontSize={10} width={80} />
+                      <YAxis dataKey="name" type="category" stroke={isDark ? "#94a3b8" : "#64748b"} fontSize={10} width={80} />
                       <Tooltip 
-                        cursor={{ fill: '#f8fafc' }}
-                        contentStyle={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '10px' }}
+                        cursor={{ fill: isDark ? 'rgba(255, 255, 255, 0.05)' : '#f8fafc' }}
+                        contentStyle={{ 
+                          backgroundColor: isDark ? '#111827' : '#ffffff', 
+                          border: isDark ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid #e2e8f0', 
+                          borderRadius: '8px', 
+                          fontSize: '10px',
+                          color: isDark ? '#f8fafc' : '#0f172a'
+                        }}
                         formatter={(value, name, props) => {
                           const total = Number(props.payload.wins) + Number(props.payload.losses);
                           const rate = total > 0 ? ((Number(value) / total) * 100).toFixed(1) : '0.0';
@@ -956,7 +972,7 @@ export default function DashboardPage() {
                         }}
                       />
                       <Bar dataKey="wins" stackId="a" fill="#10b981" barSize={20} name="胜场" />
-                      <Bar dataKey="losses" stackId="a" fill="#f43f5e" radius={[0, 2, 2, 0]} barSize={20} name="负场" />
+                      <Bar dataKey="losses" stackId="a" fill={isDark ? "#334155" : "#cbd5e1"} radius={[0, 2, 2, 0]} barSize={20} name="负场" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1002,8 +1018,8 @@ export default function DashboardPage() {
                           </span>
                         </div>
                       </div>
-                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
-                        {hero?.localized_name}
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white truncate transition-colors">
+                        {getLocalizedHeroName(h.id, hero, language)}
                       </p>
                       <div className="flex items-center justify-center gap-2 mt-1">
                         <span className="text-[10px] text-slate-400 font-medium">{h.count}G</span>
@@ -1043,10 +1059,10 @@ export default function DashboardPage() {
                       onClick={() => navigate(`/player/${selectedFriend.id}/hero/${r.hero_id}`)}
                       className="text-center group cursor-pointer relative"
                     >
-                      <div className="aspect-[16/9] bg-slate-100 rounded-lg overflow-hidden border border-slate-200 mb-3 group-hover:border-slate-400 group-hover:shadow-md transition-all shadow-inner relative">
+                      <div className="aspect-[16/9] bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 mb-3 group-hover:border-slate-400 dark:group-hover:border-slate-600 group-hover:shadow-md transition-all shadow-inner relative">
                         <img 
                           src={getHeroImageUrl(hero?.img || hero?.name)} 
-                          alt={hero?.localized_name}
+                          alt={getLocalizedHeroName(r.hero_id, hero, language)}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
@@ -1056,11 +1072,11 @@ export default function DashboardPage() {
                           </span>
                         </div>
                       </div>
-                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
-                        {hero?.localized_name}
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white truncate transition-colors">
+                        {getLocalizedHeroName(r.hero_id, hero, language)}
                       </p>
                       <div className="flex items-center justify-center gap-2 mt-1">
-                        <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">{Math.floor(r.score)} MMR</span>
+                        <span className="text-[10px] text-slate-700 dark:text-slate-300 font-bold font-mono uppercase tracking-wider">{Math.floor(r.score)} MMR</span>
                       </div>
                     </motion.div>
                   );
@@ -1107,8 +1123,8 @@ export default function DashboardPage() {
                           </span>
                         </div>
                       </div>
-                      <p className="text-xs font-bold text-slate-700 group-hover:text-slate-900 truncate transition-colors">
-                        {hero?.localized_name || `Hero ${item.hero_id}`}
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-slate-900 dark:group-hover:text-white truncate transition-colors">
+                        {getLocalizedHeroName(item.hero_id, hero, language)}
                       </p>
                       <div className="flex items-center justify-center mt-1.5">
                         <HeroMasteryBadge 
@@ -1134,17 +1150,17 @@ export default function DashboardPage() {
             </div>
 
             {/* Matches List */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-              <div className="p-3 sm:p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/50">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-3 sm:p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/50 dark:bg-slate-800/40">
                 <div className="flex items-center gap-2.5">
-                  <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                    <History size={14} className="text-slate-400" />
-                    <span>Recent Ranked Matches</span>
+                  <h3 className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                    <History size={14} className="text-slate-400 dark:text-slate-400" />
+                    <span>{language === 'en' ? 'Recent Ranked Matches' : '近期天梯排位对局'}</span>
                   </h3>
                   {matchesLoading && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 animate-pulse">
                       <RefreshCw size={10} className="animate-spin" />
-                      <span>载入比赛中...</span>
+                      <span>{language === 'en' ? 'Loading matches...' : '载入比赛中...'}</span>
                     </span>
                   )}
                 </div>
@@ -1159,42 +1175,42 @@ export default function DashboardPage() {
                        >
                          <input 
                            type="text" 
-                           placeholder="Filter Hero..."
-                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none w-24 sm:w-auto"
+                           placeholder={language === 'en' ? "Filter Hero..." : "搜索英雄..."}
+                           className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 px-2 py-1 text-[10px] rounded focus:outline-none w-24 sm:w-auto"
                            value={heroFilter}
                            onChange={(e) => setHeroFilter(e.target.value)}
                          />
                          <select 
-                           className="bg-white border border-slate-200 px-2 py-1 text-[10px] rounded focus:outline-none text-xs"
+                           className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 px-2 py-1 text-[10px] rounded focus:outline-none text-xs"
                            value={posFilter}
                            onChange={(e) => setPosFilter(e.target.value)}
                          >
-                           <option value="">All Positions</option>
-                           <option value="1">Carry (P1)</option>
-                           <option value="2">Mid (P2)</option>
-                           <option value="3">Offlane (P3)</option>
-                           <option value="4">Support (P4/P5)</option>
+                           <option value="">{language === 'en' ? 'All Positions' : '全部分路位置'}</option>
+                           <option value="1">{language === 'en' ? 'Carry (P1)' : '一号位 Carry (P1)'}</option>
+                           <option value="2">{language === 'en' ? 'Mid (P2)' : '二号位 中单 (P2)'}</option>
+                           <option value="3">{language === 'en' ? 'Offlane (P3)' : '三号位 劣后 (P3)'}</option>
+                           <option value="4">{language === 'en' ? 'Support (P4/P5)' : '辅助位 (P4/P5)'}</option>
                          </select>
                          
-                         <div className="flex items-center gap-1 bg-slate-100 px-1.5 sm:px-2 py-1 rounded">
-                           <span className="text-[9px] font-bold text-slate-400 uppercase">From</span>
+                         <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-1.5 sm:px-2 py-1 rounded">
+                           <span className="text-[9px] font-bold text-slate-400 uppercase">{language === 'en' ? 'From' : '从'}</span>
                            <input 
                              type="date" 
-                             className="bg-transparent text-[10px] focus:outline-none border-none p-0 cursor-pointer"
+                             className="bg-transparent text-[10px] focus:outline-none border-none p-0 cursor-pointer text-slate-700 dark:text-slate-200"
                              value={startDate}
                              onChange={(e) => setStartDate(e.target.value)}
                            />
-                           <span className="text-[9px] font-bold text-slate-400 uppercase ml-1">To</span>
+                           <span className="text-[9px] font-bold text-slate-400 uppercase ml-1">{language === 'en' ? 'To' : '至'}</span>
                            <input 
                              type="date" 
-                             className="bg-transparent text-[10px] focus:outline-none border-none p-0 cursor-pointer"
+                             className="bg-transparent text-[10px] focus:outline-none border-none p-0 cursor-pointer text-slate-700 dark:text-slate-200"
                              value={endDate}
                              onChange={(e) => setEndDate(e.target.value)}
                            />
                          </div>
 
-                         <button onClick={() => { setHeroFilter(''); setPosFilter(''); setStartDate(''); setEndDate(''); }} className="p-1 hover:bg-slate-200 rounded transition-colors" title="Clear Filters">
-                           <X size={12} className="text-slate-500" />
+                         <button onClick={() => { setHeroFilter(''); setPosFilter(''); setStartDate(''); setEndDate(''); }} className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors" title="Clear Filters">
+                           <X size={12} className="text-slate-500 dark:text-slate-400" />
                          </button>
                        </motion.div>
                      )}
@@ -1202,80 +1218,89 @@ export default function DashboardPage() {
                   <button 
                     onClick={() => setIsFilterOpen(!isFilterOpen)}
                     className={cn(
-                      "flex items-center gap-1.5 text-[10px] font-bold px-2.5 sm:px-3 py-1 rounded border shadow-sm transition-colors",
-                      isFilterOpen ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-500 border-slate-200 hover:text-slate-700"
+                      "flex items-center gap-1.5 text-[10px] font-bold px-2.5 sm:px-3 py-1 rounded border shadow-xs transition-colors cursor-pointer",
+                      isFilterOpen 
+                        ? "bg-slate-900 text-white border-slate-900 dark:bg-slate-700 dark:border-slate-600" 
+                        : "bg-white text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60"
                     )}
                   >
                     <Filter size={12} />
-                    {isFilterOpen ? 'CLOSE' : 'FILTER'}
+                    {isFilterOpen ? (language === 'en' ? 'CLOSE' : '收起筛选') : (language === 'en' ? 'FILTER' : '多维筛选')}
                   </button>
                 </div>
               </div>
               <div className="overflow-x-auto min-h-[300px] relative scrollbar-thin">
                 {matchesLoading && (
-                  <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3">
-                    <div className="w-8 h-8 border-3 border-slate-200 border-t-amber-600 rounded-full animate-spin" />
-                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                      正在载入全部对局记录...
+                  <div className="absolute inset-0 bg-white/75 dark:bg-slate-900/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3">
+                    <div className="w-8 h-8 border-3 border-slate-200 dark:border-slate-700 border-t-amber-600 rounded-full animate-spin" />
+                    <p className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                      {language === 'en' ? 'Loading all matches...' : '正在载入全部对局记录...'}
                     </p>
                   </div>
                 )}
                 <table className="w-full text-left min-w-[620px] sm:min-w-full">
                   <thead>
-                    <tr className="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100">
-                      <th className="px-3 sm:px-6 py-3 whitespace-nowrap min-w-[140px] sm:min-w-[180px]">Hero / MVP</th>
-                      <th className="px-2 sm:px-6 py-3 text-center whitespace-nowrap w-20 min-w-[65px]">Result</th>
+                    <tr className="text-[10px] font-bold text-slate-500 dark:text-slate-300 uppercase tracking-widest border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
+                      <th className="px-3 sm:px-6 py-3 whitespace-nowrap min-w-[140px] sm:min-w-[180px]">{language === 'en' ? 'Hero / MVP' : '英雄 / 选手'}</th>
+                      <th className="px-2 sm:px-6 py-3 text-center whitespace-nowrap w-20 min-w-[65px]">{language === 'en' ? 'Result' : '胜负'}</th>
                       <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[90px] sm:min-w-[105px]">K / D / A</th>
-                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[80px] sm:min-w-[110px]">对局段位 (Rank)</th>
-                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[70px]">Duration</th>
-                      <th className="px-3 sm:px-6 py-3 text-right whitespace-nowrap min-w-[85px]">Played At</th>
+                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[80px] sm:min-w-[110px]">{language === 'en' ? 'Rank Tier' : '对局段位 (Rank)'}</th>
+                      <th className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[70px]">{language === 'en' ? 'Duration' : '时长'}</th>
+                      <th className="px-3 sm:px-6 py-3 text-right whitespace-nowrap min-w-[85px]">{language === 'en' ? 'Played At' : '比赛时间'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     {paginatedMatches.map((match) => {
                       const isRadiant = match.player_slot < 128;
                       const isWinner = match.radiant_win === isRadiant;
                       const hero = heroes[match.hero_id];
                       const isMVP = (match.kills + match.assists) > 25;
+                      const heroDisplayName = getLocalizedHeroName(match.hero_id, hero, language);
 
                       return (
                         <tr 
                           key={match.match_id} 
                           onClick={() => navigate(`/match/${match.match_id}`)}
-                          className="hover:bg-slate-50 cursor-pointer transition-colors group"
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 border-b border-slate-100/80 dark:border-slate-800/60 cursor-pointer transition-colors group"
                         >
                           <td className="px-3 sm:px-6 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-2.5 sm:gap-3">
-                              <div className="w-9 sm:w-10 h-6 bg-slate-100 rounded overflow-hidden relative border border-slate-200 shrink-0">
+                              <div className="w-9 sm:w-10 h-6 bg-slate-100 dark:bg-slate-800 rounded overflow-hidden relative border border-slate-200 dark:border-slate-700 shrink-0 shadow-2xs">
                                 <img 
                                   src={getHeroImageUrl(hero?.img || hero?.name)} 
-                                  alt={hero?.localized_name}
+                                  alt={heroDisplayName}
                                   referrerPolicy="no-referrer"
                                   className="w-full h-full object-cover"
                                 />
                               </div>
                               <div className="flex flex-col min-w-0">
-                                <span className="text-xs font-bold text-slate-700 truncate max-w-[110px] sm:max-w-none">{hero?.localized_name}</span>
+                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-slate-900 dark:group-hover:text-white truncate max-w-[110px] sm:max-w-none">
+                                  {heroDisplayName}
+                                </span>
                                 {isMVP && (
-                                  <span className="text-[9px] text-amber-500 font-bold uppercase tracking-tighter whitespace-nowrap">★ MVP Candidate</span>
+                                  <span className="text-[9px] text-amber-500 dark:text-amber-400 font-bold uppercase tracking-tighter whitespace-nowrap">
+                                    ★ MVP Candidate
+                                  </span>
                                 )}
                               </div>
                             </div>
                           </td>
                           <td className="px-2 sm:px-6 py-3 text-center whitespace-nowrap w-20 min-w-[65px]">
                             <span className={cn(
-                              "text-[10px] font-bold uppercase px-2 py-0.5 rounded whitespace-nowrap inline-block",
-                              isWinner ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+                              "text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded whitespace-nowrap inline-block tracking-tight shadow-2xs",
+                              isWinner 
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border dark:border-emerald-500/40" 
+                                : "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300 dark:border dark:border-rose-500/40"
                             )}>
-                              {isWinner ? 'Won' : 'Lost'}
+                              {isWinner ? (language === 'en' ? 'WON' : '获胜') : (language === 'en' ? 'LOST' : '战败')}
                             </span>
                           </td>
-                          <td className="px-2.5 sm:px-6 py-3 text-xs font-mono text-slate-600 whitespace-nowrap min-w-[90px] sm:min-w-[105px]">
-                            <span className="font-semibold text-slate-900">{match.kills ?? 0}</span>
-                            <span className="text-slate-300 font-normal mx-1">/</span>
-                            <span className="font-semibold text-rose-600">{match.deaths ?? 0}</span>
-                            <span className="text-slate-300 font-normal mx-1">/</span>
-                            <span className="font-medium text-slate-600">{match.assists ?? 0}</span>
+                          <td className="px-2.5 sm:px-6 py-3 text-xs font-mono whitespace-nowrap min-w-[90px] sm:min-w-[105px]">
+                            <span className="font-bold text-slate-900 dark:text-white">{match.kills ?? 0}</span>
+                            <span className="text-slate-300 dark:text-slate-600 font-normal mx-1">/</span>
+                            <span className="font-bold text-rose-600 dark:text-rose-400">{match.deaths ?? 0}</span>
+                            <span className="text-slate-300 dark:text-slate-600 font-normal mx-1">/</span>
+                            <span className="font-semibold text-slate-600 dark:text-slate-300">{match.assists ?? 0}</span>
                           </td>
                           <td className="px-2.5 sm:px-6 py-3 whitespace-nowrap min-w-[80px] sm:min-w-[110px]">
                             <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -1284,15 +1309,15 @@ export default function DashboardPage() {
                                 size="sm" 
                                 showText={false}
                               />
-                              <span className="text-[11px] font-medium text-slate-600 hidden sm:inline-block whitespace-nowrap">
+                              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 hidden sm:inline-block whitespace-nowrap">
                                 {getRankInfo(match.average_rank || match.skill || playerInfo?.rank_tier).shortName}
                               </span>
                             </div>
                           </td>
-                          <td className="px-2.5 sm:px-6 py-3 text-xs text-slate-500 font-medium whitespace-nowrap min-w-[70px]">
+                          <td className="px-2.5 sm:px-6 py-3 text-xs text-slate-500 dark:text-slate-300 font-medium font-mono whitespace-nowrap min-w-[70px]">
                             {formatDuration(match.duration)}
                           </td>
-                          <td className="px-3 sm:px-6 py-3 text-[10px] text-slate-400 text-right whitespace-nowrap min-w-[85px]">
+                          <td className="px-3 sm:px-6 py-3 text-[10px] text-slate-400 dark:text-slate-400 text-right font-mono whitespace-nowrap min-w-[85px]">
                             {formatTimeAgo(match.start_time)}
                           </td>
                         </tr>

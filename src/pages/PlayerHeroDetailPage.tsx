@@ -18,11 +18,12 @@ import {
   Eye, ChevronLeft, ChevronRight, BarChart2, Flame, Award
 } from 'lucide-react';
 import { Friend, Hero, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl, getLocalizedHeroName } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
 import HeroMasteryBadge from '../components/HeroMasteryBadge';
 import { DEFAULT_FRIENDS } from '../data/friends';
 import { getDotaConstants } from '../lib/dota-constants-cache';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 /**
  * OpenDota 单英雄天梯评分与分段排名接口
@@ -39,6 +40,7 @@ interface HeroRanking {
 export default function PlayerHeroDetailPage() {
   const { playerId, heroId } = useParams<{ playerId: string; heroId: string }>();
   const navigate = useNavigate();
+  const { language } = useAppSettings();
 
   const [friend, setFriend] = useState<Friend | null>(null);
   const [playerInfo, setPlayerInfo] = useState<any>(null);
@@ -333,7 +335,7 @@ export default function PlayerHeroDetailPage() {
           <span className="text-slate-300">/</span>
           <span className="text-slate-700 font-semibold">{friend?.name}</span>
           <span className="text-slate-300">/</span>
-          <span className="text-slate-900 font-bold">{currentHero?.localized_name || '英雄详情'}</span>
+          <span className="text-slate-900 font-bold">{getLocalizedHeroName(heroId, currentHero, language)}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -366,7 +368,7 @@ export default function PlayerHeroDetailPage() {
             <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 flex-shrink-0 shadow-md group relative">
               <img 
                 src={getHeroImageUrl(currentHero?.img || currentHero?.name)} 
-                alt={currentHero?.localized_name}
+                alt={getLocalizedHeroName(heroId, currentHero, language)}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -377,7 +379,7 @@ export default function PlayerHeroDetailPage() {
             <div className="space-y-1.5 sm:space-y-2 min-w-0">
               <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                 <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {currentHero?.localized_name || '未知英雄'}
+                  {getLocalizedHeroName(heroId, currentHero, language)}
                 </h1>
                 <span className="text-xs text-slate-400 font-mono">
                   {currentHero?.name?.replace('npc_dota_hero_', '')}

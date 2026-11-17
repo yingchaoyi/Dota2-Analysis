@@ -6,11 +6,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { HeroStats } from '../types';
-import { cn, getHeroImageUrl, DOTA_RANK_TIERS } from '../lib/dota-utils';
+import { cn, getHeroImageUrl, DOTA_RANK_TIERS, getLocalizedHeroName, getHeroChineseName } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
 import { Search, Filter, TrendingUp, TrendingDown, Layers, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import Footer from '../components/Footer';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 /**
  * 可供筛选的天梯段位阶梯配置
@@ -31,6 +32,7 @@ const RANK_TIERS = [
  * 全英雄段位胜率榜页面组件
  */
 export default function HeroStatsPage() {
+  const { language } = useAppSettings();
   const [stats, setStats] = useState<HeroStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -60,7 +62,13 @@ export default function HeroStatsPage() {
    * 根据选中的天梯段位（如冠绝 8 / 职业 pro）和搜索词，动态聚合该英雄在该分段的出场与胜率
    */
   const filteredStats = stats
-    .filter(hero => hero.localized_name.toLowerCase().includes(search.toLowerCase()))
+    .filter(hero => {
+      const q = search.toLowerCase().trim();
+      if (!q) return true;
+      const matchEn = (hero.localized_name || '').toLowerCase().includes(q);
+      const matchZh = getHeroChineseName(hero.id, hero.localized_name).toLowerCase().includes(q);
+      return matchEn || matchZh;
+    })
     .map(hero => {
       let picks = 0;
       let wins = 0;
@@ -80,7 +88,13 @@ export default function HeroStatsPage() {
       }
 
       const winRate = picks > 0 ? (wins / picks) * 100 : 0;
-      return { ...hero, picks, wins, winRate };
+      return {
+        ...hero,
+        picks,
+        wins,
+        winRate,
+        localized_name: getLocalizedHeroName(hero.id, hero, language),
+      };
     })
     .sort((a, b) => b.winRate - a.winRate);
 

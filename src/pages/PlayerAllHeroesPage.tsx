@@ -16,9 +16,10 @@ import {
   Eye, ChevronLeft, ChevronRight, BarChart2, Flame, Award, LayoutGrid, Table, ArrowUpDown, ChevronDown
 } from 'lucide-react';
 import { Friend, Hero, Match, WL } from '../types';
-import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl } from '../lib/dota-utils';
+import { cn, formatDuration, formatTimeAgo, getRankName, getRankInfo, getHeroImageUrl, getLocalizedHeroName, getHeroChineseName } from '../lib/dota-utils';
 import DotaRankBadge from '../components/DotaRankBadge';
 import HeroMasteryBadge from '../components/HeroMasteryBadge';
+import { useAppSettings } from '../context/AppSettingsContext';
 
 /**
  * OpenDota /api/players/:id/heroes 原始数据结构
@@ -56,6 +57,7 @@ const ATTR_CONFIG: Record<string, { label: string; color: string; bg: string; bo
 export default function PlayerAllHeroesPage() {
   const { playerId } = useParams<{ playerId: string }>();
   const navigate = useNavigate();
+  const { language } = useAppSettings();
 
   const [friend, setFriend] = useState<Friend | null>(null);
   const [playerInfo, setPlayerInfo] = useState<any>(null);
@@ -169,7 +171,7 @@ export default function PlayerAllHeroesPage() {
       return {
         hero_id: hid,
         hero,
-        localized_name: hero?.localized_name || `Hero ${hid}`,
+        localized_name: getLocalizedHeroName(hid, hero, language),
         name: hero?.name || '',
         primary_attr: hero?.primary_attr || 'str',
         roles: hero?.roles || [],
@@ -190,7 +192,7 @@ export default function PlayerAllHeroesPage() {
     });
 
     return list;
-  }, [heroRecords, heroesDict, rankingMap]);
+  }, [heroRecords, heroesDict, rankingMap, language]);
 
   // 顶层汇总关键数据卡片
   const summaryMetrics = useMemo(() => {
@@ -225,8 +227,8 @@ export default function PlayerAllHeroesPage() {
       // 搜索过滤 (支持中文名、英文名、内部代号)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
-        const matchZh = h.localized_name.toLowerCase().includes(q);
-        const matchEn = h.name.toLowerCase().includes(q);
+        const matchZh = getHeroChineseName(h.hero_id, h.localized_name).toLowerCase().includes(q);
+        const matchEn = (h.hero?.localized_name || h.name || '').toLowerCase().includes(q);
         if (!matchZh && !matchEn) return false;
       }
 
