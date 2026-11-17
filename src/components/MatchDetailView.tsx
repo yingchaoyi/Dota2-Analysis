@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MatchDetail, PlayerDetail } from '../types';
 import { 
   cn, 
@@ -14,11 +15,14 @@ import {
   hasAghanimsScepter, 
   hasAghanimsShard,
   getHeroChineseName,
+  getLocalizedHeroName,
   formatDotaPatch,
   detectTeamParties,
   getPlayerKey,
   PlayerPartyInfo
 } from '../lib/dota-utils';
+import { getLocalizedItemName } from '../lib/dota-items-i18n';
+import { useAppSettings } from '../context/AppSettingsContext';
 import { DEFAULT_FRIENDS } from '../data/friends';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -98,12 +102,26 @@ const PlayerRow = React.memo(function PlayerRow({
   teamTotalTowerDamage,
   teamTotalKills,
 }: PlayerRowProps) {
+  const navigate = useNavigate();
+  const { language } = useAppSettings();
+
   const heroMeta = heroes[player.hero_id] || DOTA_HEROES_DICT[player.hero_id];
-  const heroNameZh = getHeroChineseName(player.hero_id) || heroMeta?.localized_name || heroMeta?.zhName || `英雄 #${player.hero_id}`;
+  const heroNameZh = getLocalizedHeroName(player.hero_id, heroMeta, language) || getHeroChineseName(player.hero_id) || `英雄 #${player.hero_id}`;
   
   const displayName = partyInfo?.isSquadParty 
     ? (partyInfo.members.find(m => m.playerKey === pKey)?.squadFriendName || player.name || player.personaname || 'Anonymous')
     : (player.name || player.personaname || 'Anonymous');
+
+  const handleItemClick = (e: React.MouseEvent, itemOrKey: any) => {
+    if (!itemOrKey) return;
+    e.stopPropagation();
+    const target = typeof itemOrKey === 'object'
+      ? (itemOrKey.key || itemOrKey.name || itemOrKey.id)
+      : itemOrKey;
+    if (target) {
+      navigate(`/item/${target}`);
+    }
+  };
 
   const resolveItem = (itemId: any) => {
     if (!itemId || itemId === 0 || itemId === '0') return null;
@@ -146,8 +164,10 @@ const PlayerRow = React.memo(function PlayerRow({
           if (partyInfo) onHoverParty(null);
         }}
         className={cn(
-          "border-b border-slate-100 transition-colors cursor-pointer select-none group relative",
-          isExpanded ? "bg-slate-50/90 shadow-2xs" : "hover:bg-slate-50/60",
+          "border-b border-slate-100 dark:border-white/8 transition-colors cursor-pointer select-none group relative",
+          isExpanded
+            ? "bg-slate-50/90 dark:bg-slate-800/80 shadow-2xs"
+            : "hover:bg-slate-50/60 dark:hover:bg-slate-800/60",
           isPartyHovered && partyInfo && `${partyInfo.colorTheme.activeBg}`
         )}
       >
@@ -316,48 +336,60 @@ const PlayerRow = React.memo(function PlayerRow({
                 <div className="flex gap-0.5">
                   {playerItems.map((item, idx) => {
                     const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                    return (
-                      <div 
-                        key={idx} 
-                        className="w-7 h-5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
-                        title={item ? (item.dname || item.name || '') : undefined}
+                    const itemLabel = item ? getLocalizedItemName(item, language) : undefined;
+                    return item && imgUrl ? (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => handleItemClick(e, item)}
+                        className="w-7 h-5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-105 hover:z-10 transition-all"
+                        title={itemLabel}
                       >
-                        {item && imgUrl ? (
-                          <img 
-                            src={imgUrl} 
-                            alt={item.dname || item.name || ''}
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        ) : null}
-                      </div>
+                        <img
+                          src={imgUrl}
+                          alt={itemLabel || ''}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      </button>
+                    ) : (
+                      <div
+                        key={idx}
+                        className="w-7 h-5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs"
+                      />
                     );
                   })}
                 </div>
-                <div className="flex gap-0.5 opacity-60">
+                <div className="flex gap-0.5 opacity-65 hover:opacity-100 transition-opacity">
                   {backpackItems.map((item, idx) => {
                     const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                    return (
-                      <div 
-                        key={idx} 
-                        className="w-6 h-4 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0" 
-                        title={item ? (item.dname || item.name || '') : undefined}
+                    const itemLabel = item ? getLocalizedItemName(item, language) : undefined;
+                    return item && imgUrl ? (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => handleItemClick(e, item)}
+                        className="w-6 h-4 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-105 hover:z-10 transition-all"
+                        title={itemLabel ? `${language === 'zh' ? '背包' : 'Backpack'}: ${itemLabel}` : undefined}
                       >
-                        {item && imgUrl ? (
-                          <img 
-                            src={imgUrl} 
-                            alt={item.dname || item.name || ''}
-                            className="w-full h-full object-cover grayscale"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        ) : null}
-                      </div>
+                        <img
+                          src={imgUrl}
+                          alt={itemLabel || ''}
+                          className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      </button>
+                    ) : (
+                      <div
+                        key={idx}
+                        className="w-6 h-4 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0"
+                      />
                     );
                   })}
                 </div>
@@ -366,57 +398,78 @@ const PlayerRow = React.memo(function PlayerRow({
               {/* 中立物品 */}
               {(() => {
                 const neutralImgUrl = neutralItem ? getItemImageUrl(neutralItem.img || neutralItem.id) : '';
+                const neutralLabel = neutralItem ? getLocalizedItemName(neutralItem, language) : '';
                 return neutralItem && neutralImgUrl ? (
-                  <div className="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 shadow-2xs" title={`中立装备: ${neutralItem.dname || neutralItem.name}`}>
-                    <img 
-                      src={neutralImgUrl} 
-                      alt={neutralItem.dname || neutralItem.name || ''}
+                  <button
+                    type="button"
+                    onClick={(e) => handleItemClick(e, neutralItem)}
+                    className="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-105 transition-all"
+                    title={`${language === 'zh' ? '中立装备' : 'Neutral'}: ${neutralLabel}`}
+                  >
+                    <img
+                      src={neutralImgUrl}
+                      alt={neutralLabel}
                       className="w-full h-full object-cover"
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = 'none';
                       }}
                     />
-                  </div>
+                  </button>
                 ) : (
-                  <div className="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-700 border-dashed bg-slate-50 dark:bg-slate-800/50 flex-shrink-0" title="未装备中立物品" />
+                  <div
+                    className="w-6 h-6 rounded-full border border-slate-200 dark:border-slate-700 border-dashed bg-slate-50 dark:bg-slate-800/50 flex-shrink-0"
+                    title={language === 'zh' ? '未装备中立物品' : 'No Neutral Item'}
+                  />
                 );
               })()}
 
               {/* A杖 & 魔晶 */}
               <div className="flex flex-col gap-1 pl-1 border-l border-slate-200 dark:border-slate-700">
-                <div 
+                <button
+                  type="button"
+                  onClick={(e) => handleItemClick(e, 'ultimate_scepter')}
                   className={cn(
-                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                    scepterPurchased 
-                      ? "border-sky-400 bg-sky-50 dark:bg-sky-950/40 dark:border-sky-500/60 shadow-xs ring-1 ring-sky-300 dark:ring-sky-500/40" 
-                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-25 grayscale border-dashed"
+                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-pointer relative hover:scale-110 hover:ring-2 hover:ring-sky-400/80",
+                    scepterPurchased
+                      ? "border-sky-400 bg-sky-50 dark:bg-sky-950/40 dark:border-sky-500/60 shadow-xs ring-1 ring-sky-300 dark:ring-sky-500/40"
+                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-30 grayscale hover:opacity-75 hover:grayscale-0 border-dashed"
                   )}
-                  title={scepterPurchased ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
+                  title={
+                    language === 'zh'
+                      ? (scepterPurchased ? '阿哈利姆神杖 (A杖) - 已拥有/已激活' : '阿哈利姆神杖 (A杖) - 未购买 (点击查看详情)')
+                      : (scepterPurchased ? "Aghanim's Scepter - Active" : "Aghanim's Scepter - Not Purchased")
+                  }
                 >
-                  <img 
-                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png" 
-                    alt="A杖"
+                  <img
+                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ultimate_scepter.png"
+                    alt="Aghanim's Scepter"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
-                </div>
-                <div 
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleItemClick(e, 'aghanims_shard')}
                   className={cn(
-                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-help relative",
-                    shardPurchased 
-                      ? "border-purple-400 bg-purple-50 dark:bg-purple-950/40 dark:border-purple-500/60 shadow-xs ring-1 ring-purple-300 dark:ring-purple-500/40" 
-                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-25 grayscale border-dashed"
+                    "w-5 h-5 rounded overflow-hidden border flex items-center justify-center transition-all cursor-pointer relative hover:scale-110 hover:ring-2 hover:ring-purple-400/80",
+                    shardPurchased
+                      ? "border-purple-400 bg-purple-50 dark:bg-purple-950/40 dark:border-purple-500/60 shadow-xs ring-1 ring-purple-300 dark:ring-purple-500/40"
+                      : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/40 opacity-30 grayscale hover:opacity-75 hover:grayscale-0 border-dashed"
                   )}
-                  title={shardPurchased ? "阿哈利姆魔晶 - 已激活/已购买" : "阿哈利姆魔晶 - 未购买"}
+                  title={
+                    language === 'zh'
+                      ? (shardPurchased ? '阿哈利姆魔晶 - 已激活/已购买' : '阿哈利姆魔晶 - 未购买 (点击查看详情)')
+                      : (shardPurchased ? "Aghanim's Shard - Active" : "Aghanim's Shard - Not Purchased")
+                  }
                 >
-                  <img 
-                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png" 
-                    alt="魔晶"
+                  <img
+                    src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/aghanims_shard.png"
+                    alt="Aghanim's Shard"
                     className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
-                </div>
+                </button>
               </div>
             </div>
 
@@ -425,7 +478,7 @@ const PlayerRow = React.memo(function PlayerRow({
               <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center gap-2">
                 <div className="flex items-center gap-1 shrink-0 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-700/60 rounded px-1.5 py-0.5" title="德鲁伊召唤物：灵熊 (Spirit Bear) 装备栏">
                   <span className="text-[10px] font-black tracking-tight flex items-center gap-0.5">
-                    🐻 <span className="font-sans">小熊</span>
+                    🐻 <span className="font-sans">{language === 'zh' ? '小熊' : 'Bear'}</span>
                   </span>
                 </div>
 
@@ -433,49 +486,62 @@ const PlayerRow = React.memo(function PlayerRow({
                   <div className="flex gap-0.5">
                     {bearItems.map((item, idx) => {
                       const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                      return (
-                        <div 
-                          key={idx} 
-                          className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-amber-200/80 dark:border-amber-700/60 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
-                          title={item ? `小熊装备: ${item.dname || item.name || ''}` : '小熊空装备栏'}
+                      const itemLabel = item ? getLocalizedItemName(item, language) : '';
+                      return item && imgUrl ? (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={(e) => handleItemClick(e, item)}
+                          className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-amber-200/80 dark:border-amber-700/60 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-105 hover:z-10 transition-all"
+                          title={`${language === 'zh' ? '小熊装备' : 'Bear Item'}: ${itemLabel}`}
                         >
-                          {item && imgUrl ? (
-                            <img 
-                              src={imgUrl} 
-                              alt={item.dname || item.name || ''}
-                              className="w-full h-full object-cover"
+                          <img
+                            src={imgUrl}
+                            alt={itemLabel}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        </button>
+                      ) : (
+                        <div
+                          key={idx}
+                          className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-amber-200/80 dark:border-amber-700/60 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs"
+                          title={language === 'zh' ? '小熊空装备栏' : 'Empty Bear Slot'}
+                        />
+                      );
+                    })}
+                  </div>
+                  {bearBackpackItems && bearBackpackItems.some(Boolean) && (
+                    <div className="flex gap-0.5 opacity-65 hover:opacity-100 transition-opacity">
+                      {bearBackpackItems.map((item, idx) => {
+                        const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
+                        const itemLabel = item ? getLocalizedItemName(item, language) : '';
+                        return item && imgUrl ? (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={(e) => handleItemClick(e, item)}
+                            className="w-5 h-3.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0 cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-105 hover:z-10 transition-all"
+                            title={`${language === 'zh' ? '小熊背包' : 'Bear Backpack'}: ${itemLabel}`}
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={itemLabel}
+                              className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all"
                               referrerPolicy="no-referrer"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).style.display = 'none';
                               }}
                             />
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                  {bearBackpackItems && bearBackpackItems.some(Boolean) && (
-                    <div className="flex gap-0.5 opacity-60">
-                      {bearBackpackItems.map((item, idx) => {
-                        const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                        return (
-                          <div 
-                            key={idx} 
-                            className="w-5 h-3.5 bg-slate-100 rounded border border-slate-200 relative overflow-hidden flex items-center justify-center shrink-0" 
-                            title={item ? `小熊背包: ${item.dname || item.name || ''}` : undefined}
-                          >
-                            {item && imgUrl ? (
-                              <img 
-                                src={imgUrl} 
-                                alt={item.dname || item.name || ''}
-                                className="w-full h-full object-cover grayscale"
-                                referrerPolicy="no-referrer"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).style.display = 'none';
-                                }}
-                              />
-                            ) : null}
-                          </div>
+                          </button>
+                        ) : (
+                          <div
+                            key={idx}
+                            className="w-5 h-3.5 bg-slate-100 dark:bg-slate-800/80 rounded border border-slate-200 dark:border-slate-700/80 relative overflow-hidden flex items-center justify-center shrink-0"
+                          />
                         );
                       })}
                     </div>
@@ -485,18 +551,24 @@ const PlayerRow = React.memo(function PlayerRow({
                 {/* 小熊中立装备 */}
                 {(() => {
                   const neutralImgUrl = bearNeutralItem ? getItemImageUrl(bearNeutralItem.img || bearNeutralItem.id) : '';
+                  const neutralLabel = bearNeutralItem ? getLocalizedItemName(bearNeutralItem, language) : '';
                   return bearNeutralItem && neutralImgUrl ? (
-                    <div className="w-5 h-5 rounded-full border border-amber-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs" title={`小熊中立装备: ${bearNeutralItem.dname || bearNeutralItem.name}`}>
-                      <img 
-                        src={neutralImgUrl} 
-                        alt={bearNeutralItem.dname || bearNeutralItem.name || ''}
+                    <button
+                      type="button"
+                      onClick={(e) => handleItemClick(e, bearNeutralItem)}
+                      className="w-5 h-5 rounded-full border border-amber-300 dark:border-amber-600 overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400/90 hover:scale-110 transition-all"
+                      title={`${language === 'zh' ? '小熊中立装备' : 'Bear Neutral'}: ${neutralLabel}`}
+                    >
+                      <img
+                        src={neutralImgUrl}
+                        alt={neutralLabel}
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                         onError={(e) => {
                           (e.target as HTMLImageElement).style.display = 'none';
                         }}
                       />
-                    </div>
+                    </button>
                   ) : null;
                 })()}
               </div>
@@ -593,7 +665,10 @@ export default function MatchDetailView({
     Object.entries(DOTA_ITEMS_MAP).forEach(([id, meta]) => {
       map[id] = {
         id: Number(id),
+        key: meta.code,
         name: meta.code,
+        enName: meta.name,
+        zhName: meta.zhName || meta.name,
         dname: meta.zhName || meta.name,
         img: meta.code,
       };

@@ -19,6 +19,7 @@ import ProPlayersPage from './pages/ProPlayersPage';
 import { TI2026HeroStatsPage } from './pages/TI2026HeroStatsPage';
 import { SeriesDetailPage } from './pages/SeriesDetailPage';
 import RankDistributionPage from './pages/RankDistributionPage';
+import ItemDetailPage from './pages/ItemDetailPage';
 import { SyncDataButton } from './components/SyncDataButton';
 import { ThemeLanguageControls } from './components/ThemeLanguageControls';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
@@ -56,7 +57,7 @@ function Navbar() {
       <div className="flex items-center gap-1 sm:gap-3 md:gap-5 overflow-x-auto scrollbar-none py-1 min-w-0 flex-1 sm:flex-initial justify-start sm:justify-center px-1">
         {navItems.map((item) => {
           const isActive = item.path === '/' 
-            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis') && !location.pathname.startsWith('/rank-distribution') && !location.pathname.startsWith('/ranks') && !location.pathname.startsWith('/player/'))
+            ? location.pathname === '/' || (!location.pathname.startsWith('/heroes') && !location.pathname.startsWith('/synergy') && !location.pathname.startsWith('/pro-players') && !location.pathname.startsWith('/series') && !location.pathname.startsWith('/match') && !location.pathname.startsWith('/ward-analysis') && !location.pathname.startsWith('/rank-distribution') && !location.pathname.startsWith('/ranks') && !location.pathname.startsWith('/player/') && !location.pathname.startsWith('/item'))
             : location.pathname.startsWith(item.path);
           return (
             <Link
@@ -108,6 +109,8 @@ export default function App() {
               <Route path="/heroes" element={<HeroStatsPage />} />
               <Route path="/match/:id" element={<MatchDetailPage />} />
               <Route path="/ward-analysis/:id" element={<WardAnalysisPage />} />
+              <Route path="/items" element={<ItemDetailPage />} />
+              <Route path="/item/:itemKey" element={<ItemDetailPage />} />
               <Route path="/:playerId?" element={<DashboardPage />} />
             </Routes>
           </main>

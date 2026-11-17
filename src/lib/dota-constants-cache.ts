@@ -8,10 +8,11 @@
 import axios from 'axios';
 import { DOTA_HEROES_DICT } from './dota-heroes-zh';
 import { DOTA_ITEMS_MAP } from './dota-items';
+import { ITEM_ZH_NAMES_BY_CODE, getCleanComponents } from './dota-items-i18n';
 
 export interface DotaConstantsBundle {
   heroes: Record<string | number, any>;
-  items: Record<string | number, any>;
+  items: Record<string, any>;
   abilities: Record<string, any>;
   abilityIds: Record<string | number, string>;
   itemsById: Record<string | number, any>;
@@ -22,23 +23,43 @@ export interface DotaConstantsBundle {
 let cachedBundle: DotaConstantsBundle | null = null;
 let fetchPromise: Promise<DotaConstantsBundle> | null = null;
 
+function resolveZhName(code: string, metaZh?: string, metaEn?: string): string | undefined {
+  if (code && ITEM_ZH_NAMES_BY_CODE[code]) {
+    return ITEM_ZH_NAMES_BY_CODE[code];
+  }
+  if (metaZh && metaZh !== metaEn) {
+    return metaZh;
+  }
+  return undefined;
+}
+
 // 从内置常量生成初始兜底字典 (零网络延迟，首帧立即可用)
 function createInitialBundle(): DotaConstantsBundle {
+  const initialItems: Record<string, any> = {};
   const initialItemsById: Record<string | number, any> = {};
+
   Object.entries(DOTA_ITEMS_MAP).forEach(([id, meta]) => {
     const numId = Number(id);
     if (!numId || numId <= 0 || meta.code === 'ability_base') return;
-    initialItemsById[numId] = {
+    const zhName = resolveZhName(meta.code, meta.zhName, meta.name);
+    const entry = {
       id: numId,
+      key: meta.code,
       name: meta.code,
-      dname: meta.zhName || meta.name,
+      enName: meta.name,
+      zhName: zhName || meta.name,
+      dname: zhName || meta.name,
       img: meta.code,
     };
+    initialItemsById[numId] = entry;
+    if (meta.code && !initialItems[meta.code]) {
+      initialItems[meta.code] = entry;
+    }
   });
 
   return {
     heroes: DOTA_HEROES_DICT,
-    items: {},
+    items: initialItems,
     abilities: {},
     abilityIds: {},
     itemsById: initialItemsById,
@@ -60,7 +81,7 @@ export function getDotaConstants(): DotaConstantsBundle {
  * 异步拉取官方常量字典并更新缓存 (单例 Promise，全应用共用，拉取成功后永不重复请求)
  */
 export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
-  if (cachedBundle && Object.keys(cachedBundle.items).length > 0) {
+  if (cachedBundle && cachedBundle.items && Object.values(cachedBundle.items).some((i: any) => i && i.cost !== undefined)) {
     return cachedBundle;
   }
 
@@ -78,29 +99,64 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
       ]);
 
       const heroes = heroesRes.status === 'fulfilled' && heroesRes.value.data ? heroesRes.value.data : (cachedBundle?.heroes || DOTA_HEROES_DICT);
-      const items = itemsRes.status === 'fulfilled' && itemsRes.value.data ? itemsRes.value.data : {};
+      const rawItems = itemsRes.status === 'fulfilled' && itemsRes.value.data ? itemsRes.value.data : {};
       const abilities = abilitiesRes.status === 'fulfilled' && abilitiesRes.value.data ? abilitiesRes.value.data : {};
       const abilityIds = abilityIdsRes.status === 'fulfilled' && abilityIdsRes.value.data ? abilityIdsRes.value.data : {};
 
-      // 构建 itemsById 映射 (优先保留内置规范名称，兼容 API)
+      // 1. 预计算反向“可合成装备 (buildsInto)”图谱
+      const buildsIntoMap: Record<string, string[]> = {};
+      if (rawItems && typeof rawItems === 'object') {
+        Object.entries(rawItems).forEach(([slug, item]: [string, any]) => {
+          if (!item || slug.startsWith('recipe_') || slug === 'ability_base') return;
+          const cleanComps = getCleanComponents(item.components);
+          const uniqueComps = Array.from(new Set(cleanComps));
+          uniqueComps.forEach((compSlug) => {
+            if (!buildsIntoMap[compSlug]) {
+              buildsIntoMap[compSlug] = [];
+            }
+            if (!buildsIntoMap[compSlug].includes(slug)) {
+              buildsIntoMap[compSlug].push(slug);
+            }
+          });
+        });
+      }
+
+      // 2. 构建规范化 items (slug 索引) 与 itemsById (数字 ID 索引)
+      const items: Record<string, any> = { ...(cachedBundle?.items || {}) };
       const itemsById: Record<string | number, any> = { ...(cachedBundle?.itemsById || {}) };
-      if (items && typeof items === 'object') {
-        Object.values(items).forEach((item: any) => {
+
+      if (rawItems && typeof rawItems === 'object') {
+        Object.entries(rawItems).forEach(([slug, item]: [string, any]) => {
+          if (!item || slug === 'ability_base' || item.name === 'ability_base') return;
           const numId = Number(item?.id);
-          if (item && numId && numId > 0 && item.name !== 'ability_base') {
-            const existing = itemsById[numId];
-            itemsById[numId] = {
-              ...item,
-              id: numId,
-              dname: existing?.dname || item.dname || item.name,
-              img: existing?.img || item.img,
-            };
+          const existingById = numId ? itemsById[numId] : undefined;
+          const mapMeta = numId ? DOTA_ITEMS_MAP[numId] : undefined;
+          const enName = item.dname || mapMeta?.name || existingById?.enName || slug.replace(/_/g, ' ');
+          const zhName = resolveZhName(slug, mapMeta?.zhName, enName);
+
+          const normalizedItem = {
+            ...item,
+            id: numId || item.id,
+            key: slug,
+            name: slug,
+            enName,
+            zhName: zhName || enName,
+            dname: zhName || enName,
+            img: item.img || existingById?.img || slug,
+            components: getCleanComponents(item.components),
+            buildsInto: buildsIntoMap[slug] || [],
+          };
+
+          items[slug] = normalizedItem;
+          if (numId && numId > 0) {
+            itemsById[numId] = normalizedItem;
           }
         });
       }
       delete itemsById[0];
       delete itemsById['0'];
       delete itemsById['ability_base'];
+      delete items['ability_base'];
 
       // 构建 abilitiesById 映射
       const abilitiesById: Record<string | number, any> = {};
@@ -159,4 +215,42 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
   })();
 
   return fetchPromise;
+}
+
+/**
+ * 统一根据数字 ID 或英文 slug 查找装备详情
+ */
+export function resolveItemByKeyOrId(bundle: DotaConstantsBundle, keyOrId: string | number | undefined): any | null {
+  if (!keyOrId && keyOrId !== 0) return null;
+  const raw = String(keyOrId).trim();
+  if (!raw || raw === '0' || raw === 'ability_base') return null;
+
+  // 1. 直接匹配 slug
+  if (bundle.items && bundle.items[raw]) {
+    return bundle.items[raw];
+  }
+
+  // 2. 数字 ID 匹配
+  const num = Number(raw);
+  if (!isNaN(num) && num > 0 && bundle.itemsById && bundle.itemsById[num]) {
+    const item = bundle.itemsById[num];
+    if (item.key && bundle.items?.[item.key]) {
+      return bundle.items[item.key];
+    }
+    return item;
+  }
+
+  // 3. 小写归一化匹配
+  const lower = raw.toLowerCase();
+  if (bundle.items && bundle.items[lower]) {
+    return bundle.items[lower];
+  }
+
+  // 4. 从 DOTA_ITEMS_MAP 查找 code
+  if (!isNaN(num) && num > 0 && DOTA_ITEMS_MAP[num]?.code) {
+    const code = DOTA_ITEMS_MAP[num].code;
+    if (bundle.items?.[code]) return bundle.items[code];
+  }
+
+  return null;
 }

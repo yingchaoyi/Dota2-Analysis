@@ -11,6 +11,7 @@
  */
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PlayerDetail, MatchDetail } from '../types';
 import { 
   cn, 
@@ -24,6 +25,8 @@ import {
   hasAghanimsShard,
   hasMoonShard,
 } from '../lib/dota-utils';
+import { getLocalizedItemName } from '../lib/dota-items-i18n';
+import { useAppSettings } from '../context/AppSettingsContext';
 import { generateHeroAbilityProgression } from '../data/hero-ability-builds';
 import { 
   Eye, 
@@ -83,8 +86,21 @@ export default function MatchPlayerDetailCard({
   teamTotalDamage,
   teamTotalKills,
 }: MatchPlayerDetailCardProps) {
+  const navigate = useNavigate();
+  const { language } = useAppSettings();
   const hero = heroes[player.hero_id];
   const durationMin = Math.max(1, match.duration / 60);
+
+  const handleItemClick = (e: React.MouseEvent, itemOrKey: any) => {
+    if (!itemOrKey) return;
+    e.stopPropagation();
+    const target = typeof itemOrKey === 'object'
+      ? (itemOrKey.key || itemOrKey.name || itemOrKey.id)
+      : itemOrKey;
+    if (target) {
+      navigate(`/item/${target}`);
+    }
+  };
 
   // -------------------------------------------------------------
   // 1. 阿哈利姆神杖 (A杖) / 阿哈利姆魔晶 / 月之银标吞噬状态判定
@@ -461,12 +477,14 @@ export default function MatchPlayerDetailCard({
           </span>
 
           {/* Scepter */}
-          <div 
+          <button
+            type="button"
+            onClick={(e) => handleItemClick(e, 'ultimate_scepter')}
             className={cn(
-              "flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold transition-all",
+              "flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer hover:scale-105",
               scepterActive 
                 ? "bg-sky-50 border-sky-300 text-sky-700 shadow-2xs" 
-                : "bg-slate-50 border-slate-200 text-slate-400 opacity-40 grayscale"
+                : "bg-slate-50 border-slate-200 text-slate-400 opacity-50 grayscale hover:opacity-85 hover:grayscale-0"
             )}
             title={scepterActive ? "阿哈利姆神杖 (A杖) - 已拥有/已激活" : "阿哈利姆神杖 (A杖) - 未购买"}
           >
@@ -477,15 +495,17 @@ export default function MatchPlayerDetailCard({
               referrerPolicy="no-referrer"
             />
             <span className="text-[11px]">{scepterActive ? 'A杖 已购买' : 'A杖 未购买'}</span>
-          </div>
+          </button>
 
           {/* Shard */}
-          <div 
+          <button
+            type="button"
+            onClick={(e) => handleItemClick(e, 'aghanims_shard')}
             className={cn(
-              "flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold transition-all",
+              "flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold transition-all cursor-pointer hover:scale-105",
               shardActive 
                 ? "bg-purple-50 border-purple-300 text-purple-700 shadow-2xs" 
-                : "bg-slate-50 border-slate-200 text-slate-400 opacity-40 grayscale"
+                : "bg-slate-50 border-slate-200 text-slate-400 opacity-50 grayscale hover:opacity-85 hover:grayscale-0"
             )}
             title={shardActive ? "阿哈利姆魔晶 - 已拥有/已激活" : "阿哈利姆魔晶 - 未购买"}
           >
@@ -496,12 +516,14 @@ export default function MatchPlayerDetailCard({
               referrerPolicy="no-referrer"
             />
             <span className="text-[11px]">{shardActive ? '魔晶 已激活' : '魔晶 未购买'}</span>
-          </div>
+          </button>
 
           {/* Moonshard */}
           {moonshardActive && (
-            <div 
-              className="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold bg-amber-50 border-amber-300 text-amber-700 shadow-2xs"
+            <button
+              type="button"
+              onClick={(e) => handleItemClick(e, 'moon_shard')}
+              className="flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold bg-amber-50 border-amber-300 text-amber-700 shadow-2xs cursor-pointer hover:scale-105 transition-all"
               title="银月之晶 - 已吞噬生效"
             >
               <img 
@@ -511,7 +533,7 @@ export default function MatchPlayerDetailCard({
                 referrerPolicy="no-referrer"
               />
               <span className="text-[11px]">银月已吞噬</span>
-            </div>
+            </button>
           )}
 
           {/* 德鲁伊专属：小熊 (Spirit Bear) 装备徽章 */}
@@ -531,49 +553,58 @@ export default function MatchPlayerDetailCard({
             const bearNeutral = resolveItemMeta(spiritBearUnit.item_neutral || (spiritBearUnit as any).item_neutral2);
 
             return (
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
                 <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded flex items-center gap-1">
-                  🐻 灵熊神兵:
+                  🐻 {language === 'zh' ? '灵熊神兵:' : 'Bear:'}
                 </span>
                 <div className="flex gap-0.5">
                   {bearItems.map((item, idx) => {
                     const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
-                    return (
-                      <div 
-                        key={idx} 
-                        className="w-6 h-4.5 bg-slate-100 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs" 
-                        title={item ? `小熊装备: ${item.dname || item.name || ''}` : '小熊空装备栏'}
+                    const itemLabel = item ? getLocalizedItemName(item, language) : '';
+                    return item && imgUrl ? (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={(e) => handleItemClick(e, item)}
+                        className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400 hover:scale-105 transition-all"
+                        title={`${language === 'zh' ? '小熊装备' : 'Bear Item'}: ${itemLabel}`}
                       >
-                        {item && imgUrl ? (
-                          <img 
-                            src={imgUrl} 
-                            alt={item.dname || item.name || ''} 
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        ) : null}
-                      </div>
+                        <img
+                          src={imgUrl}
+                          alt={itemLabel}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      </button>
+                    ) : (
+                      <div
+                        key={idx}
+                        className="w-6 h-4.5 bg-slate-100 dark:bg-slate-800 rounded border border-amber-200/80 relative overflow-hidden flex items-center justify-center shrink-0 shadow-2xs"
+                        title={language === 'zh' ? '小熊空装备栏' : 'Empty Bear Slot'}
+                      />
                     );
                   })}
                 </div>
                 {bearNeutral && (
-                  <div 
-                    className="w-5 h-5 rounded-full border border-amber-300 overflow-hidden bg-slate-100 flex-shrink-0 shadow-2xs"
-                    title={`小熊中立装备: ${bearNeutral.dname || bearNeutral.name}`}
+                  <button
+                    type="button"
+                    onClick={(e) => handleItemClick(e, bearNeutral)}
+                    className="w-5 h-5 rounded-full border border-amber-300 overflow-hidden bg-slate-100 dark:bg-slate-800 flex-shrink-0 shadow-2xs cursor-pointer hover:ring-2 hover:ring-amber-400 hover:scale-110 transition-all"
+                    title={`${language === 'zh' ? '小熊中立装备' : 'Bear Neutral'}: ${getLocalizedItemName(bearNeutral, language)}`}
                   >
-                    <img 
-                      src={getItemImageUrl(bearNeutral.img || bearNeutral.id)} 
-                      alt={bearNeutral.dname || bearNeutral.name || ''}
+                    <img
+                      src={getItemImageUrl(bearNeutral.img || bearNeutral.id)}
+                      alt={getLocalizedItemName(bearNeutral, language)}
                       className="w-full h-full object-cover"
                       referrerPolicy="no-referrer"
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = 'none';
                       }}
                     />
-                  </div>
+                  </button>
                 )}
               </div>
             );
@@ -772,7 +803,12 @@ export default function MatchPlayerDetailCard({
             {/* 6-Item Support Consumables Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
               {/* Observer Ward */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'ward_observer')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '侦查守卫 (点击查看详情)' : 'Observer Ward'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ward_observer.png" 
                   alt="假眼" 
@@ -783,10 +819,15 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">侦查守卫</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{obsBought} <span className="text-[9px] font-normal text-slate-400">个</span></p>
                 </div>
-              </div>
+              </button>
 
               {/* Sentry Ward */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'ward_sentry')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '岗哨守卫 (点击查看详情)' : 'Sentry Ward'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ward_sentry.png" 
                   alt="真眼" 
@@ -797,10 +838,15 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">岗哨守卫</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{senBought} <span className="text-[9px] font-normal text-slate-400">个</span></p>
                 </div>
-              </div>
+              </button>
 
               {/* Dust */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'dust')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '显影之尘 (点击查看详情)' : 'Dust of Appearance'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/dust.png" 
                   alt="粉" 
@@ -811,10 +857,15 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">显影之尘</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{dustBought} <span className="text-[9px] font-normal text-slate-400">个</span></p>
                 </div>
-              </div>
+              </button>
 
               {/* Smoke */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'smoke_of_deceit')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '诡计之雾 (点击查看详情)' : 'Smoke of Deceit'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/smoke_of_deceit.png" 
                   alt="雾" 
@@ -825,10 +876,15 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">诡计之雾</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{smokeBought} <span className="text-[9px] font-normal text-slate-400">个</span></p>
                 </div>
-              </div>
+              </button>
 
               {/* Gem */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'gem')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '真视宝石 (点击查看详情)' : 'Gem of True Sight'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gem.png" 
                   alt="宝石" 
@@ -839,10 +895,15 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">真视宝石</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{gemBought} <span className="text-[9px] font-normal text-slate-400">个</span></p>
                 </div>
-              </div>
+              </button>
 
               {/* TP Scroll */}
-              <div className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => handleItemClick(e, 'tpscroll')}
+                className="bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-center gap-2 text-left cursor-pointer hover:border-amber-400/70 transition-all"
+                title={language === 'zh' ? '回城卷轴 (点击查看详情)' : 'Town Portal Scroll'}
+              >
                 <img 
                   src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/tpscroll.png" 
                   alt="回城" 
@@ -853,7 +914,7 @@ export default function MatchPlayerDetailCard({
                   <p className="text-[9px] text-slate-400 font-bold">回城卷轴</p>
                   <p className="text-xs font-black text-slate-800 font-mono">{tpBought} <span className="text-[9px] font-normal text-slate-400">张</span></p>
                 </div>
-              </div>
+              </button>
             </div>
 
             {/* 3-Metric Vision Efficiency & Investment Grid */}
