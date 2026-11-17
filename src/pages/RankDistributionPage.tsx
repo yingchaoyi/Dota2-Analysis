@@ -226,7 +226,7 @@ export default function RankDistributionPage() {
       
       {/* 顶部常规流返回与标题栏（去除 sticky 防遮挡，与全站风格统一） */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-3.5 space-y-3">
           
           {/* 第一行：返回按钮与标题 */}
           <div className="flex items-center justify-between gap-3">
@@ -284,7 +284,7 @@ export default function RankDistributionPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
         
         {/* 当前选手段位信息卡（简约纯白卡片，已按要求移除高亮柱状图定位与查看个人大盘按钮） */}
         {selectedPlayer && (

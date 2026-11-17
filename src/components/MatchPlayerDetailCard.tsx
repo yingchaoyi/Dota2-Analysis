@@ -410,7 +410,7 @@ export default function MatchPlayerDetailCard({
   });
 
   return (
-    <div className="bg-slate-50/90 border-t border-slate-200 p-4 sm:p-6 rounded-b-xl space-y-6">
+    <div className="bg-slate-50/90 border-t border-slate-200 p-3 sm:p-6 rounded-b-xl space-y-5 sm:space-y-6 overflow-hidden">
       {/* Top Banner Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div className="flex items-center gap-3">
@@ -553,11 +553,11 @@ export default function MatchPlayerDetailCard({
             const bearNeutral = resolveItemMeta(spiritBearUnit.item_neutral || (spiritBearUnit as any).item_neutral2);
 
             return (
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
-                <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded flex items-center gap-1">
+              <div className="w-full sm:w-auto flex flex-wrap items-center gap-1.5 sm:gap-2 pt-2 sm:pt-0 sm:pl-2 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-700">
+                <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded flex items-center gap-1 shrink-0">
                   🐻 {language === 'zh' ? '灵熊神兵:' : 'Bear:'}
                 </span>
-                <div className="flex gap-0.5">
+                <div className="flex flex-wrap gap-0.5">
                   {bearItems.map((item, idx) => {
                     const imgUrl = item ? getItemImageUrl(item.img || item.id) : '';
                     const itemLabel = item ? getLocalizedItemName(item, language) : '';
@@ -614,10 +614,10 @@ export default function MatchPlayerDetailCard({
 
       {/* Parse Reminder Banner if not fully parsed */}
       {!isParsed && (
-        <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-900 gap-3 shadow-2xs">
-          <div className="flex items-center gap-2.5">
-            <Sparkles size={16} className="text-amber-600 flex-shrink-0" />
-            <p>
+        <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-amber-900 gap-2.5 sm:gap-3 shadow-2xs">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <Sparkles size={16} className="text-amber-600 flex-shrink-0 mt-0.5 sm:mt-0" />
+            <p className="leading-relaxed">
               <strong>部分深度数据待解析：</strong>本场比赛尚未进行录像深度解析，因此<strong>10分钟正反补、控符明细、精确排眼堆野、辅助道具购买</strong>等数据可能显示为 0 或未解析。点击页面右上角的<strong>【刷新 / 解析深度战报】</strong>即可向后台请求抓取录像！
             </p>
           </div>

@@ -129,7 +129,7 @@ export const SeriesDetailPage: React.FC = () => {
   const isTeam2Winner = resolvedSeries.team2_score > resolvedSeries.team1_score;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-6">
       {/* 顶部导航与返回 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -244,7 +244,7 @@ export const SeriesDetailPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2 scrollbar-none touch-pan-x -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2 scrollbar-none touch-pan-x -mx-3 px-3 sm:mx-0 sm:px-0">
           {resolvedSeries.games.map((g, idx) => {
             const isActive = idx === activeGameIndex;
             const winnerTag = g.radiant_win ? g.radiant_team_tag : g.dire_team_tag;

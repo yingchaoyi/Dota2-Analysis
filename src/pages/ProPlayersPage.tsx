@@ -1695,7 +1695,7 @@ export default function ProPlayersPage() {
                         className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer select-none bg-white hover:bg-slate-50/70 transition-colors"
                       >
                         {/* 左侧：英雄头像与基本信息 */}
-                        <div className="flex items-center gap-3.5 min-w-[240px]">
+                        <div className="flex items-center gap-3.5 min-w-0 md:min-w-[240px]">
                           <div className="relative shrink-0">
                             <img
                               src={getHeroImageUrl(hero.hero_id)}
@@ -1798,13 +1798,13 @@ export default function ProPlayersPage() {
 
                       {/* 展开后的比赛对局明细列表 */}
                       {isExpanded && (
-                        <div className="border-t border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-3">
-                          <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80">
-                            <div className="font-bold text-slate-800 flex items-center gap-2">
-                              <Swords size={14} className="text-rose-600" />
-                              <span>【{hero.chinese_name}】在 {isEWC ? 'EWC 2026' : 'TI2026'} 全部出场的比赛 ({hero.matches.length} 局)</span>
+                        <div className="border-t border-slate-200 bg-slate-50/80 p-3.5 sm:p-5 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pb-2 border-b border-slate-200/80">
+                            <div className="font-bold text-slate-800 flex items-center gap-2 min-w-0">
+                              <Swords size={14} className="text-rose-600 shrink-0" />
+                              <span className="truncate">【{hero.chinese_name}】在 {isEWC ? 'EWC 2026' : 'TI2026'} 全部出场的比赛 ({hero.matches.length} 局)</span>
                             </div>
-                            <span className="text-slate-500 font-medium">
+                            <span className="text-slate-500 font-medium text-[11px] sm:text-xs">
                               点击任意战报可跳转进入比赛完整分析详情
                             </span>
                           </div>
@@ -1994,7 +1994,7 @@ export default function ProPlayersPage() {
       {selectedPlayer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div 
-            className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 sm:p-8 relative"
+            className="bg-white rounded-2xl sm:rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-8 relative"
             onClick={(e) => e.stopPropagation()}
           >
             {/* 关闭按钮 */}

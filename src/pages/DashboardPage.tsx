@@ -627,7 +627,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="flex-1 lg:ml-64 p-3.5 sm:p-6 lg:p-8 overflow-x-hidden relative">
+      <div className="flex-1 lg:ml-64 p-3 sm:p-6 lg:p-8 overflow-x-clip min-w-0 relative">
         {/* Mobile Squad Teammates Switcher Bar (Mobile & Tablet) */}
         <div className="lg:hidden mb-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3 shadow-xs">
           {/* 若处于职业选手查看状态，显示职业提示与切回战友快捷按钮 */}
@@ -894,9 +894,9 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between mb-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-8">
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-5 sm:mb-8">
                   <h3 className="text-xs font-bold text-slate-500 uppercase tracking-tight flex items-center gap-2">
                     <TrendingUp size={16} className="text-emerald-500" />
                     近期胜率趋势 (近{trendRange}场)
@@ -945,8 +945,8 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-xs">
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-tight flex items-center gap-2 mb-8">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-6 shadow-xs">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-tight flex items-center gap-2 mb-5 sm:mb-8">
                   <BarChart2 size={16} className="text-slate-600 dark:text-slate-400" />
                   位置胜率分布
                 </h3>
@@ -980,8 +980,8 @@ export default function DashboardPage() {
             </div>
 
             {/* Top Heroes Bar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
                 <div className="flex items-center gap-3">
                   <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">常用英雄 TOP 6</h3>
                   <button
@@ -993,7 +993,7 @@ export default function DashboardPage() {
                 </div>
                 <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-6">
                 {topHeroes.map((h: any) => {
                   const hero = heroes[h.id];
                   const winRate = ((h.wins / h.count) * 100).toFixed(1);
@@ -1035,8 +1035,8 @@ export default function DashboardPage() {
             </div>
 
             {/* Highest MMR Hero Top 6 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
                 <div className="flex items-center gap-3">
                   <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Highest MMR Hero TOP 6</h3>
                   <button
@@ -1048,7 +1048,7 @@ export default function DashboardPage() {
                 </div>
                 <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与 MMR 趋势</span>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-6">
                 {[...rankings].sort((a, b) => b.score - a.score).slice(0, 6).map((r: any) => {
                   const hero = heroes[r.hero_id];
                   return (
@@ -1085,8 +1085,8 @@ export default function DashboardPage() {
             </div>
 
             {/* 英雄等级 TOP 6 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 sm:mb-6">
                 <div className="flex items-center gap-3">
                   <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">英雄等级 TOP 6</h3>
                   <button
@@ -1098,7 +1098,7 @@ export default function DashboardPage() {
                 </div>
                 <span className="text-[10px] text-slate-400 hidden sm:inline">点击英雄卡片查看该英雄的深度数据表与英雄修行等级</span>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-6">
                 {topLevelHeroes.map((item) => {
                   const hero = heroes[item.hero_id];
                   const winRate = item.games > 0 ? ((item.win / item.games) * 100).toFixed(1) : '0.0';
@@ -1393,7 +1393,7 @@ export default function DashboardPage() {
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.94, y: 20 }}
                     transition={{ duration: 0.25, ease: 'easeOut' }}
-                    className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl max-w-lg w-full p-6 sm:p-7 text-slate-800 relative overflow-hidden"
+                    className="bg-white rounded-2xl border border-slate-200/90 shadow-2xl max-w-lg w-full p-4 sm:p-7 max-h-[90vh] overflow-y-auto text-slate-800 relative"
                   >
                     {/* Top Accent bar */}
                     <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-500" />

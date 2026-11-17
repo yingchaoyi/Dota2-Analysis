@@ -480,10 +480,10 @@ export default function PlayerHeroDetailPage() {
 
       {/* 13-Metric Hero Stats Grid Table */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-2 h-5 bg-slate-900 rounded-full" />
-            <h2 className="text-base font-bold text-slate-900 tracking-tight">
+            <div className="w-2 h-5 bg-slate-900 rounded-full shrink-0" />
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
               英雄综合数据表 (Hero Statistics)
             </h2>
           </div>
@@ -608,12 +608,12 @@ export default function PlayerHeroDetailPage() {
       </div>
 
       {/* MMR 趋势图 (MMR Trend Chart) */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-sm space-y-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-sm space-y-5 sm:space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <TrendingUp size={18} className="text-emerald-600" />
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">
+              <TrendingUp size={18} className="text-emerald-600 shrink-0" />
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                 玩家该英雄 MMR 趋势图 (MMR Trajectory)
               </h3>
             </div>
@@ -623,7 +623,7 @@ export default function PlayerHeroDetailPage() {
           </div>
 
           {/* Range Controls */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs max-w-full">
             <button
               onClick={() => setChartRange('all')}
               className={cn(
@@ -770,7 +770,7 @@ export default function PlayerHeroDetailPage() {
 
         {/* Matches Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full text-left text-xs border-collapse min-w-[680px]">
             <thead className="bg-slate-50/80 text-slate-500 border-b border-slate-100 font-semibold">
               <tr>
                 <th className="px-5 py-3">对局结果</th>

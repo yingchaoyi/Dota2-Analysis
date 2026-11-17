@@ -101,15 +101,15 @@ export default function HeroStatsPage() {
   if (loading) return <div className="flex items-center justify-center min-h-[50vh] text-slate-400">Loading hero analytics...</div>;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8">
-      <div className="flex flex-col gap-6 mb-8">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+      <div className="flex flex-col gap-5 sm:gap-6 mb-6 sm:mb-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-light text-slate-800 flex items-center gap-3 tracking-tight">
-              <TrendingUp className="text-emerald-500" />
-              全英雄大数据与段位梯队
+            <h1 className="text-2xl sm:text-3xl font-light text-slate-800 flex items-center gap-2.5 sm:gap-3 tracking-tight">
+              <TrendingUp className="text-emerald-500 shrink-0" />
+              <span>全英雄大数据与段位梯队</span>
             </h1>
-            <p className="text-slate-400 text-xs sm:text-sm mt-1 uppercase tracking-widest font-bold">OpenDota Live Analytics • 根据段位筛选天梯热门与胜率英雄</p>
+            <p className="text-slate-400 text-xs sm:text-sm mt-1 uppercase tracking-wider sm:tracking-widest font-bold">OpenDota Live Analytics • 根据段位筛选天梯热门与胜率英雄</p>
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -174,9 +174,9 @@ export default function HeroStatsPage() {
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover transition-opacity"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-white via-white/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-white dark:from-[#111827] via-white/20 dark:via-[#111827]/30 to-transparent" />
               <div className="absolute bottom-2 left-3">
-                <h3 className="font-bold text-slate-800 text-sm tracking-tight">{hero.localized_name}</h3>
+                <h3 className="font-bold text-slate-800 dark:text-white text-sm tracking-tight">{hero.localized_name}</h3>
               </div>
             </div>
             <div className="p-4 flex items-center justify-between mt-auto">

@@ -318,9 +318,9 @@ export default function PlayerAllHeroesPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 space-y-5 sm:space-y-6">
         {/* 选手头部基本信息栏 */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs relative overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-2xs relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-indigo-500/5 via-emerald-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
@@ -369,24 +369,24 @@ export default function PlayerAllHeroesPage() {
             </div>
 
             {/* 顶栏快速指标 */}
-            <div className="flex items-center gap-3 sm:gap-6 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-6">
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-6 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-6 w-full md:w-auto text-center sm:text-left">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">已使用英雄</p>
-                <p className="text-lg sm:text-xl font-black text-slate-800 font-mono mt-0.5">
-                  {summaryMetrics.totalPlayed} <span className="text-xs text-slate-400 font-sans">/ {summaryMetrics.totalHeroCount}</span>
+                <p className="text-base sm:text-xl font-black text-slate-800 font-mono mt-0.5">
+                  {summaryMetrics.totalPlayed} <span className="text-[11px] sm:text-xs text-slate-400 font-sans">/ {summaryMetrics.totalHeroCount}</span>
                 </p>
               </div>
-              <div className="h-8 w-[1px] bg-slate-200/80" />
+              <div className="hidden sm:block h-8 w-[1px] bg-slate-200/80" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">录入总局数</p>
-                <p className="text-lg sm:text-xl font-black text-slate-800 font-mono mt-0.5">
-                  {summaryMetrics.totalGames} <span className="text-xs text-slate-400 font-sans">场</span>
+                <p className="text-base sm:text-xl font-black text-slate-800 font-mono mt-0.5">
+                  {summaryMetrics.totalGames} <span className="text-[11px] sm:text-xs text-slate-400 font-sans">场</span>
                 </p>
               </div>
-              <div className="h-8 w-[1px] bg-slate-200/80" />
+              <div className="hidden sm:block h-8 w-[1px] bg-slate-200/80" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">英雄覆盖率</p>
-                <p className="text-lg sm:text-xl font-black text-emerald-600 font-mono mt-0.5">
+                <p className="text-base sm:text-xl font-black text-emerald-600 font-mono mt-0.5">
                   {((summaryMetrics.totalPlayed / Math.max(1, summaryMetrics.totalHeroCount)) * 100).toFixed(0)}%
                 </p>
               </div>
@@ -576,9 +576,9 @@ export default function PlayerAllHeroesPage() {
             </div>
 
             {/* 场次门槛筛选 + 视图切换 */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/80 text-xs">
-                <span className="text-[11px] font-bold text-slate-500 px-1.5">场次:</span>
+            <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 max-w-full">
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/80 text-xs overflow-x-auto max-w-full scrollbar-none">
+                <span className="text-[11px] font-bold text-slate-500 px-1.5 shrink-0">场次:</span>
                 {[
                   { label: '全部', val: 0 },
                   { label: '已游玩', val: 1 },
@@ -593,7 +593,7 @@ export default function PlayerAllHeroesPage() {
                       setCurrentPage(1);
                     }}
                     className={cn(
-                      "px-2 py-1 rounded-md text-[11px] font-bold transition-all",
+                      "px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap shrink-0",
                       minGamesFilter === item.val
                         ? "bg-white text-slate-900 shadow-2xs font-black"
                         : "text-slate-500 hover:text-slate-800"
@@ -686,7 +686,7 @@ export default function PlayerAllHeroesPage() {
           /* ========================================================= */
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-xs border-collapse min-w-[600px]">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     <th className="py-3 px-4">英雄</th>

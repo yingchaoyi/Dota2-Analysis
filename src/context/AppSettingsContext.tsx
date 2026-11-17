@@ -24,6 +24,8 @@ const DICTIONARY: Record<string, Record<Language, string>> = {
   'nav.synergyShort': { zh: '红黑榜', en: 'Synergy' },
   'nav.proPlayers': { zh: '职业选手比赛', en: 'Pro Matches' },
   'nav.proPlayersShort': { zh: '职业赛', en: 'Pros' },
+  'nav.items': { zh: '装备商店', en: 'Item Shop' },
+  'nav.itemsShort': { zh: '装备', en: 'Items' },
 
   // Sync Button
   'sync.title': { zh: '同步数据', en: 'Sync Data' },

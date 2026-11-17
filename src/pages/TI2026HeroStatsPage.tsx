@@ -78,9 +78,9 @@ export const TI2026HeroStatsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-12">
       {/* 顶部标题与快速统计栏 */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 rounded-2xl p-6 text-white border border-slate-700/60 shadow-lg relative overflow-hidden">
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 rounded-2xl p-4 sm:p-6 text-white border border-slate-700/60 shadow-lg relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <div className="flex items-center gap-2.5 mb-2">
@@ -130,7 +130,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
       <div className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
           {/* 英雄名称搜索 */}
-          <div className="relative flex-1 min-w-[200px] sm:w-64">
+          <div className="relative flex-1 min-w-0 w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
               type="text"
@@ -239,7 +239,7 @@ export const TI2026HeroStatsPage: React.FC = () => {
                   className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors select-none"
                 >
                   {/* 左侧：英雄头像与名称 */}
-                  <div className="flex items-center gap-3.5 min-w-[240px]">
+                  <div className="flex items-center gap-3.5 min-w-0 lg:min-w-[240px]">
                     <div className="relative shrink-0">
                       <img
                         src={getHeroImageUrl(hero.hero_id)}

@@ -290,7 +290,7 @@ export default function SynergyLeaderboardPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
       {/* Top Header Banner */}
       <div className="bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div className="flex items-center gap-3 mb-2">
@@ -350,7 +350,7 @@ export default function SynergyLeaderboardPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {/* Player Squad Stats Hero Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Main Player Card */}
@@ -457,10 +457,10 @@ export default function SynergyLeaderboardPage() {
         </div>
 
         {/* Section 1: Main Leaderboard Grid & Filters */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-6 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
                 <span>{currentPlayer?.name} 的战友开黑红黑榜</span>
                 <span className="text-xs font-normal text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200/50 dark:border-slate-700/50">
                   共 {processedPeers.length} 条记录
@@ -472,13 +472,13 @@ export default function SynergyLeaderboardPage() {
             </div>
 
             {/* Filter Tabs & Sort Controls */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               {/* Category Filter Tabs */}
-              <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl text-xs font-medium border border-slate-200/60 dark:border-slate-700/60">
+              <div className="flex flex-wrap sm:inline-flex w-full sm:w-auto p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl text-[11px] sm:text-xs font-medium border border-slate-200/60 dark:border-slate-700/60 gap-1 sm:gap-0">
                 <button
                   onClick={() => setViewFilter('all')}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg transition-all",
+                    "flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-lg transition-all whitespace-nowrap",
                     viewFilter === 'all' 
                       ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-bold" 
                       : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
@@ -489,7 +489,7 @@ export default function SynergyLeaderboardPage() {
                 <button
                   onClick={() => setViewFilter('red')}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5",
+                    "flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 whitespace-nowrap",
                     viewFilter === 'red' 
                       ? "bg-emerald-600 dark:bg-emerald-500/25 text-white dark:text-emerald-300 dark:border dark:border-emerald-500/50 shadow-xs font-bold" 
                       : "text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300"
@@ -501,7 +501,7 @@ export default function SynergyLeaderboardPage() {
                 <button
                   onClick={() => setViewFilter('black')}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5",
+                    "flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 whitespace-nowrap",
                     viewFilter === 'black' 
                       ? "bg-rose-600 dark:bg-rose-500/25 text-white dark:text-rose-300 dark:border dark:border-rose-500/50 shadow-xs font-bold" 
                       : "text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300"
@@ -557,213 +557,318 @@ export default function SynergyLeaderboardPage() {
               <p className="text-xs text-slate-400 mt-1">可以尝试切换“全部榜单”或选择其他主视角战友</p>
             </div>
           ) : (
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                    <th className="pb-3 pl-2">排名 / 战友</th>
-                    <th className="pb-3 text-center">开黑总场次</th>
-                    <th className="pb-3 text-center">胜负比 (W / L)</th>
-                    <th className="pb-3 text-center min-w-[180px]">开黑胜率</th>
-                    <th className="pb-3 text-center">默契评级</th>
-                    <th className="pb-3 text-center">最近组排</th>
-                    <th className="pb-3 text-right pr-2">操作</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
-                  {processedPeers.map((peer, idx) => {
-                    const hasPlayed = peer.with_games > 0;
-                    const isRed = hasPlayed && peer.win_rate >= 50;
-                    const isBlack = hasPlayed && peer.win_rate < 50;
+            <>
+              {/* Mobile Card List (optimized for iPhone 15 Pro 393px) */}
+              <div className="md:hidden mt-4 space-y-2.5">
+                {processedPeers.map((peer, idx) => {
+                  const hasPlayed = peer.with_games > 0;
+                  const isRed = hasPlayed && peer.win_rate >= 50;
+                  const isBlack = hasPlayed && peer.win_rate < 50;
+                  const diff = peer.with_win - peer.with_loss;
 
-                    // Rank badge color
-                    let rankBadge = (
-                      <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center border border-slate-200/50 dark:border-slate-700/50">
-                        {idx + 1}
-                      </span>
-                    );
-                    if (idx === 0 && hasPlayed && peer.win_rate >= 50) {
-                      rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-amber-400 dark:bg-amber-500 text-slate-900 font-black text-xs flex items-center justify-center shadow-xs">
-                          1
-                        </span>
-                      );
-                    } else if (idx === 1 && hasPlayed && peer.win_rate >= 50) {
-                      rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-black text-xs flex items-center justify-center">
-                          2
-                        </span>
-                      );
-                    } else if (idx === 2 && hasPlayed && peer.win_rate >= 50) {
-                      rankBadge = (
-                        <span className="w-6 h-6 rounded-full bg-amber-700/70 dark:bg-amber-800/60 text-white font-black text-xs flex items-center justify-center">
-                          3
-                        </span>
-                      );
-                    }
+                  return (
+                    <div
+                      key={peer.id}
+                      className={cn(
+                        "rounded-xl border p-3 transition-colors",
+                        isRed
+                          ? "bg-emerald-50/30 dark:bg-emerald-950/15 border-emerald-200/70 dark:border-emerald-800/40"
+                          : isBlack
+                            ? "bg-rose-50/30 dark:bg-rose-950/15 border-rose-200/70 dark:border-rose-800/40"
+                            : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/70"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className={cn(
+                            "w-5 h-5 rounded-full font-black text-[11px] flex items-center justify-center shrink-0",
+                            idx === 0 && isRed
+                              ? "bg-amber-400 text-slate-900"
+                              : idx === 1 && isRed
+                                ? "bg-slate-300 text-slate-800"
+                                : idx === 2 && isRed
+                                  ? "bg-amber-700/80 text-white"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                          )}>
+                            {idx + 1}
+                          </span>
+                          {peer.avatar ? (
+                            <img
+                              src={peer.avatar}
+                              alt={peer.name}
+                              referrerPolicy="no-referrer"
+                              className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0">
+                              {peer.name.slice(0, 1)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 dark:text-white text-xs truncate">{peer.name}</p>
+                            <p className="text-[10px] text-slate-400 font-mono truncate">ID: {peer.id}</p>
+                          </div>
+                        </div>
 
-                    // Chemistry label
-                    let synergyBadge = (
-                      <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded text-[11px] font-medium border border-slate-200/40 dark:border-slate-700/40">
-                        暂未同队
-                      </span>
-                    );
-                    if (hasPlayed) {
-                      if (peer.win_rate >= 60 && peer.with_games >= 10) {
-                        synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
-                            <Sparkles size={11} /> 绝世双雄
+                        <button
+                          onClick={() => handleInspectDuo(peer.id)}
+                          className="inline-flex items-center gap-0.5 px-2.5 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer"
+                        >
+                          <span>双人对局</span>
+                          <ChevronRight size={11} />
+                        </button>
+                      </div>
+
+                      <div className="mt-2.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/50 flex items-center justify-between gap-3 text-[11px] font-mono">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-bold text-slate-700 dark:text-slate-200">
+                            {hasPlayed ? `${peer.with_games}场` : '--'}
+                          </span>
+                          {hasPlayed && (
+                            <span>
+                              <strong className="text-emerald-600 dark:text-emerald-400">{peer.with_win}W</strong>
+                              <span className="text-slate-300 mx-0.5">/</span>
+                              <strong className="text-rose-600 dark:text-rose-400">{peer.with_loss}L</strong>
+                            </span>
+                          )}
+                        </div>
+
+                        {hasPlayed ? (
+                          <div className="flex items-center gap-2 min-w-0 flex-1 max-w-[145px]">
+                            <div className="h-1.5 flex-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                              <div
+                                className={cn("h-full rounded-full", peer.win_rate >= 50 ? "bg-emerald-500" : "bg-rose-500")}
+                                style={{ width: `${Math.min(100, Math.max(0, peer.win_rate))}%` }}
+                              />
+                            </div>
+                            <span className={cn(
+                              "font-bold shrink-0",
+                              peer.win_rate >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                            )}>
+                              {peer.win_rate}%
+                            </span>
+                            <span className="text-[10px] text-slate-400 shrink-0">
+                              {diff > 0 ? `+${diff}` : diff}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 text-[10px]">暂未同队</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block mt-6 overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[680px]">
+                  <thead>
+                    <tr className="border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                      <th className="pb-3 pl-2">排名 / 战友</th>
+                      <th className="pb-3 text-center">开黑总场次</th>
+                      <th className="pb-3 text-center">胜负比 (W / L)</th>
+                      <th className="pb-3 text-center min-w-[180px]">开黑胜率</th>
+                      <th className="pb-3 text-center">默契评级</th>
+                      <th className="pb-3 text-center">最近组排</th>
+                      <th className="pb-3 text-right pr-2">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                    {processedPeers.map((peer, idx) => {
+                      const hasPlayed = peer.with_games > 0;
+                      const isRed = hasPlayed && peer.win_rate >= 50;
+                      const isBlack = hasPlayed && peer.win_rate < 50;
+
+                      // Rank badge color
+                      let rankBadge = (
+                        <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center border border-slate-200/50 dark:border-slate-700/50">
+                          {idx + 1}
+                        </span>
+                      );
+                      if (idx === 0 && hasPlayed && peer.win_rate >= 50) {
+                        rankBadge = (
+                          <span className="w-6 h-6 rounded-full bg-amber-400 dark:bg-amber-500 text-slate-900 font-black text-xs flex items-center justify-center shadow-xs">
+                            1
                           </span>
                         );
-                      } else if (peer.win_rate >= 50) {
-                        synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 rounded font-semibold text-[11px] flex items-center gap-1 mx-auto w-fit">
-                            <TrendingUp size={11} /> 稳健上分
+                      } else if (idx === 1 && hasPlayed && peer.win_rate >= 50) {
+                        rankBadge = (
+                          <span className="w-6 h-6 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-black text-xs flex items-center justify-center">
+                            2
                           </span>
                         );
-                      } else if (peer.win_rate >= 40) {
-                        synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40 rounded font-medium text-[11px] flex items-center gap-1 mx-auto w-fit">
-                            <Swords size={11} /> 均势博弈
-                          </span>
-                        );
-                      } else {
-                        synergyBadge = (
-                          <span className="px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/40 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
-                            <Skull size={11} /> 负重前行
+                      } else if (idx === 2 && hasPlayed && peer.win_rate >= 50) {
+                        rankBadge = (
+                          <span className="w-6 h-6 rounded-full bg-amber-700/70 dark:bg-amber-800/60 text-white font-black text-xs flex items-center justify-center">
+                            3
                           </span>
                         );
                       }
-                    }
 
-                    return (
-                      <tr 
-                        key={peer.id}
-                        className={cn(
-                          "hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group",
-                          isRed && "hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20",
-                          isBlack && "hover:bg-rose-50/30 dark:hover:bg-rose-950/20"
-                        )}
-                      >
-                        {/* Player / Rank Column */}
-                        <td className="py-4 pl-2">
-                          <div className="flex items-center gap-3">
-                            {rankBadge}
-                            <div className="relative">
-                              {peer.avatar ? (
-                                <img
-                                  src={peer.avatar}
-                                  alt={peer.name}
-                                  referrerPolicy="no-referrer"
-                                  className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
-                                />
-                              ) : (
-                                <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs">
-                                  {peer.name.slice(0, 1)}
-                                </div>
-                              )}
-                              {isRed && (
-                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
-                              )}
-                              {isBlack && (
-                                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900" />
-                              )}
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                                  {peer.name}
-                                </span>
-                                {peer.personaname && peer.personaname !== peer.name && (
-                                  <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline truncate max-w-[120px]">
-                                    ({peer.personaname})
-                                  </span>
+                      // Chemistry label
+                      let synergyBadge = (
+                        <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 rounded text-[11px] font-medium border border-slate-200/40 dark:border-slate-700/40">
+                          暂未同队
+                        </span>
+                      );
+                      if (hasPlayed) {
+                        if (peer.win_rate >= 60 && peer.with_games >= 10) {
+                          synergyBadge = (
+                            <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                              <Sparkles size={11} /> 绝世双雄
+                            </span>
+                          );
+                        } else if (peer.win_rate >= 50) {
+                          synergyBadge = (
+                            <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 rounded font-semibold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                              <TrendingUp size={11} /> 稳健上分
+                            </span>
+                          );
+                        } else if (peer.win_rate >= 40) {
+                          synergyBadge = (
+                            <span className="px-2.5 py-0.5 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40 rounded font-medium text-[11px] flex items-center gap-1 mx-auto w-fit">
+                              <Swords size={11} /> 均势博弈
+                            </span>
+                          );
+                        } else {
+                          synergyBadge = (
+                            <span className="px-2.5 py-0.5 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/40 rounded font-bold text-[11px] flex items-center gap-1 mx-auto w-fit">
+                              <Skull size={11} /> 负重前行
+                            </span>
+                          );
+                        }
+                      }
+
+                      return (
+                        <tr 
+                          key={peer.id}
+                          className={cn(
+                            "hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group",
+                            isRed && "hover:bg-emerald-50/30 dark:hover:bg-emerald-950/20",
+                            isBlack && "hover:bg-rose-50/30 dark:hover:bg-rose-950/20"
+                          )}
+                        >
+                          {/* Player / Rank Column */}
+                          <td className="py-4 pl-2">
+                            <div className="flex items-center gap-3">
+                              {rankBadge}
+                              <div className="relative">
+                                {peer.avatar ? (
+                                  <img
+                                    src={peer.avatar}
+                                    alt={peer.name}
+                                    referrerPolicy="no-referrer"
+                                    className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                                  />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs">
+                                    {peer.name.slice(0, 1)}
+                                  </div>
+                                )}
+                                {isRed && (
+                                  <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
+                                )}
+                                {isBlack && (
+                                  <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-rose-500 rounded-full border-2 border-white dark:border-slate-900" />
                                 )}
                               </div>
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ID: {peer.id}</span>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Total Games */}
-                        <td className="py-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
-                          {hasPlayed ? `${peer.with_games} 场` : '--'}
-                        </td>
-
-                        {/* W / L */}
-                        <td className="py-4 text-center font-mono">
-                          {hasPlayed ? (
-                            <div className="flex items-center justify-center gap-1 text-xs">
-                              <span className="font-bold text-emerald-600 dark:text-emerald-400">{peer.with_win}W</span>
-                              <span className="text-slate-300 dark:text-slate-600">/</span>
-                              <span className="font-bold text-rose-600 dark:text-rose-400">{peer.with_loss}L</span>
-                            </div>
-                          ) : (
-                            <span className="text-slate-300 dark:text-slate-600">--</span>
-                          )}
-                        </td>
-
-                        {/* Win Rate with dynamic Progress Bar */}
-                        <td className="py-4 text-center">
-                          {hasPlayed ? (
-                            <div className="w-full max-w-[160px] mx-auto">
-                              <div className="flex items-center justify-between text-xs font-bold mb-1 font-mono">
-                                <span className={cn(
-                                  peer.win_rate >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
-                                )}>
-                                  {peer.win_rate}%
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-normal">
-                                  净胜 {peer.with_win - peer.with_loss > 0 ? `+${peer.with_win - peer.with_loss}` : peer.with_win - peer.with_loss}
-                                </span>
-                              </div>
-                              <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div
-                                  className={cn(
-                                    "h-full rounded-full transition-all",
-                                    peer.win_rate >= 50 ? "bg-emerald-500 dark:bg-emerald-400" : "bg-rose-500 dark:bg-rose-400"
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                    {peer.name}
+                                  </span>
+                                  {peer.personaname && peer.personaname !== peer.name && (
+                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline truncate max-w-[120px]">
+                                      ({peer.personaname})
+                                    </span>
                                   )}
-                                  style={{ width: `${Math.min(100, Math.max(0, peer.win_rate))}%` }}
-                                />
+                                </div>
+                                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ID: {peer.id}</span>
                               </div>
                             </div>
-                          ) : (
-                            <span className="text-slate-300 dark:text-slate-600 font-mono">0.0%</span>
-                          )}
-                        </td>
+                          </td>
 
-                        {/* Chemistry / Rating */}
-                        <td className="py-4 text-center">
-                          {synergyBadge}
-                        </td>
+                          {/* Total Games */}
+                          <td className="py-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                            {hasPlayed ? `${peer.with_games} 场` : '--'}
+                          </td>
 
-                        {/* Last Played */}
-                        <td className="py-4 text-center text-slate-500 dark:text-slate-400 text-xs font-mono">
-                          {peer.last_played ? formatTimeAgo(peer.last_played) : '暂无'}
-                        </td>
+                          {/* W / L */}
+                          <td className="py-4 text-center font-mono">
+                            {hasPlayed ? (
+                              <div className="flex items-center justify-center gap-1 text-xs">
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400">{peer.with_win}W</span>
+                                <span className="text-slate-300 dark:text-slate-600">/</span>
+                                <span className="font-bold text-rose-600 dark:text-rose-400">{peer.with_loss}L</span>
+                              </div>
+                            ) : (
+                              <span className="text-slate-300 dark:text-slate-600">--</span>
+                            )}
+                          </td>
 
-                        {/* Actions */}
-                        <td className="py-4 text-right pr-2">
-                          <button
-                            onClick={() => handleInspectDuo(peer.id)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-slate-700 hover:text-white dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200/60 dark:border-slate-700/60 transition-all shadow-2xs cursor-pointer"
-                          >
-                            <span>双人对局</span>
-                            <ChevronRight size={12} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          {/* Win Rate with dynamic Progress Bar */}
+                          <td className="py-4 text-center">
+                            {hasPlayed ? (
+                              <div className="w-full max-w-[160px] mx-auto">
+                                <div className="flex items-center justify-between text-xs font-bold mb-1 font-mono">
+                                  <span className={cn(
+                                    peer.win_rate >= 50 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
+                                  )}>
+                                    {peer.win_rate}%
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-normal">
+                                    净胜 {peer.with_win - peer.with_loss > 0 ? `+${peer.with_win - peer.with_loss}` : peer.with_win - peer.with_loss}
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                  <div
+                                    className={cn(
+                                      "h-full rounded-full transition-all",
+                                      peer.win_rate >= 50 ? "bg-emerald-500 dark:bg-emerald-400" : "bg-rose-500 dark:bg-rose-400"
+                                    )}
+                                    style={{ width: `${Math.min(100, Math.max(0, peer.win_rate))}%` }}
+                                  />
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-slate-300 dark:text-slate-600 font-mono">0.0%</span>
+                            )}
+                          </td>
+
+                          {/* Chemistry / Rating */}
+                          <td className="py-4 text-center">
+                            {synergyBadge}
+                          </td>
+
+                          {/* Last Played */}
+                          <td className="py-4 text-center text-slate-500 dark:text-slate-400 text-xs font-mono">
+                            {peer.last_played ? formatTimeAgo(peer.last_played) : '暂无'}
+                          </td>
+
+                          {/* Actions */}
+                          <td className="py-4 text-right pr-2">
+                            <button
+                              onClick={() => handleInspectDuo(peer.id)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-900 dark:hover:bg-slate-700 hover:text-white dark:hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg border border-slate-200/60 dark:border-slate-700/60 transition-all shadow-2xs cursor-pointer"
+                            >
+                              <span>双人对局</span>
+                              <ChevronRight size={12} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
 
         {/* Section 2: Custom Duo Explorer (The two dropdown selector tool) */}
-        <div id="duo-explorer-section" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm">
-          <div className="pb-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div id="duo-explorer-section" className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-6 shadow-sm">
+          <div className="pb-5 sm:pb-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
                 <span className="p-1.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40 rounded-lg">
@@ -794,7 +899,7 @@ export default function SynergyLeaderboardPage() {
           </div>
 
           {/* The Two Dropdown Selector Controls */}
-          <div className="mt-6 p-6 bg-slate-50/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
+          <div className="mt-4 sm:mt-6 p-3.5 sm:p-6 bg-slate-50/80 dark:bg-slate-800/50 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
             <div className="grid grid-cols-1 md:grid-cols-5 items-center gap-4">
               {/* Dropdown 1: Player 1 */}
               <div className="md:col-span-2 space-y-1.5">
@@ -949,16 +1054,87 @@ export default function SynergyLeaderboardPage() {
                 </div>
 
                 {/* Duo Shared Matches Table */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-5 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                       {duoData.player1.name} 与 {duoData.player2.name} 共同出战历史对局
                     </h3>
-                    <span className="text-xs text-slate-400">已展示 {duoData.matches.length} 场（共 {duoData.games} 场）</span>
+                    <span className="text-[11px] sm:text-xs text-slate-400">已展示 {duoData.matches.length} 场（共 {duoData.games} 场）</span>
                   </div>
 
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                  {/* Mobile Duo Match Cards (< md) */}
+                  <div className="md:hidden space-y-2.5">
+                    {duoData.matches.map((m) => {
+                      const p1Hero = heroes[m.p1_hero_id];
+                      const p2Hero = m.p2_hero_id ? heroes[m.p2_hero_id] : null;
+                      return (
+                        <div
+                          key={m.match_id}
+                          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-[11px]">
+                              <span className={cn(
+                                "px-2 py-0.5 rounded font-bold text-[10px]",
+                                m.is_win
+                                  ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+                                  : "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300"
+                              )}>
+                                {m.is_win ? '胜利' : '失败'}
+                              </span>
+                              <span className="font-mono text-slate-500">{formatDuration(m.duration)}</span>
+                              <span className="text-slate-400">{formatTimeAgo(m.start_time)}</span>
+                            </div>
+                            <Link
+                              to={`/match/${m.match_id}`}
+                              className="inline-flex items-center gap-1 px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold rounded-md border border-slate-200 dark:border-slate-700"
+                            >
+                              <span>战报</span>
+                              <ExternalLink size={10} />
+                            </Link>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <img
+                                src={getHeroImageUrl(p1Hero?.img || p1Hero?.name || m.p1_hero_id)}
+                                alt={getHeroDisplayName(m.p1_hero_id, p1Hero)}
+                                referrerPolicy="no-referrer"
+                                className="w-7 h-4.5 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[10px] text-slate-400 truncate">{duoData.player1.name}</p>
+                                <p className="font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                                  {m.p1_kills}/{m.p1_deaths}/{m.p1_assists}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 min-w-0">
+                              {m.p2_hero_id ? (
+                                <img
+                                  src={getHeroImageUrl(p2Hero?.img || p2Hero?.name || m.p2_hero_id)}
+                                  alt={getHeroDisplayName(m.p2_hero_id, p2Hero)}
+                                  referrerPolicy="no-referrer"
+                                  className="w-7 h-4.5 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                                />
+                              ) : null}
+                              <div className="min-w-0">
+                                <p className="text-[10px] text-slate-400 truncate">{duoData.player2.name}</p>
+                                <p className="font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                                  {m.p2_kills !== null && m.p2_kills !== undefined ? `${m.p2_kills}/${m.p2_deaths}/${m.p2_assists}` : '--'}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs min-w-[660px]">
                       <thead>
                         <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                           <th className="pb-3 pl-2">对局结果</th>

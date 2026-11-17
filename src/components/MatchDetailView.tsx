@@ -588,25 +588,27 @@ const PlayerRow = React.memo(function PlayerRow({
             if (partyInfo) onHoverParty(null);
           }}
         >
-          <td colSpan={6} className="p-0 border-b border-slate-200">
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              <MatchPlayerDetailCard 
-                player={player}
-                partyInfo={partyInfo}
-                match={match}
-                allPlayers={match.players}
-                heroes={heroes}
-                itemsById={itemsById}
-                abilitiesById={abilitiesById}
-                teamTotalDamage={teamTotalDamage}
-                teamTotalKills={teamTotalKills}
-              />
-            </motion.div>
+          <td colSpan={6} className="p-0 border-b border-slate-200 dark:border-slate-800">
+            <div className="sticky left-0 w-[calc(100vw-2.25rem)] sm:w-[calc(100vw-4rem)] lg:w-full max-w-full box-border overflow-hidden">
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <MatchPlayerDetailCard 
+                  player={player}
+                  partyInfo={partyInfo}
+                  match={match}
+                  allPlayers={match.players}
+                  heroes={heroes}
+                  itemsById={itemsById}
+                  abilitiesById={abilitiesById}
+                  teamTotalDamage={teamTotalDamage}
+                  teamTotalKills={teamTotalKills}
+                />
+              </motion.div>
+            </div>
           </td>
         </tr>
       )}
@@ -752,7 +754,7 @@ export default function MatchDetailView({
 
       {/* 比赛结果大横幅 (Match Result Banner) */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        <div className="bg-slate-50 dark:bg-slate-900/60 p-4 sm:p-6 md:p-8 border-b border-slate-100 dark:border-slate-800">
+        <div className="bg-slate-50 dark:bg-slate-900/60 p-3.5 sm:p-6 md:p-8 border-b border-slate-100 dark:border-slate-800">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
             <div className="text-center md:text-left">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2 font-mono">
@@ -811,7 +813,7 @@ export default function MatchDetailView({
 
             <div className="flex flex-col items-center md:items-end gap-2 text-center md:text-right">
               <div className={cn(
-                "text-base sm:text-xl md:text-2xl font-black uppercase tracking-tight px-4 sm:px-6 py-2 rounded-xl border-b-2 shadow-2xs",
+                "text-sm sm:text-xl md:text-2xl font-black uppercase tracking-tight px-3.5 sm:px-6 py-2 rounded-xl border-b-2 shadow-2xs",
                 match.radiant_win ? "bg-emerald-50 text-emerald-600 border-emerald-200" : "bg-rose-50 text-rose-600 border-rose-200"
               )}>
                 {match.radiant_win 
