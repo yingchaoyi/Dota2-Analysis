@@ -513,20 +513,20 @@ export function hasMoonShard(player: any): boolean {
 
 /**
  * 格式化 Dota 2 补丁版本号
- * 映射规则：官方/OpenDota 补丁代号映射为真实版本，60 对应 7.41，59 对应 7.40，以此类推 (7.xx = 7.(patch - 19))
+ * 映射规则：官方/OpenDota 补丁代号映射为真实版本，61 对应 7.42，60 对应 7.41，以此类推 (7.xx = 7.(patch - 19))
  */
 export function formatDotaPatch(patch: number | string | undefined | null): string {
   if (patch === undefined || patch === null || patch === '') {
-    return '7.41';
+    return '7.42';
   }
   const str = String(patch).trim();
-  // 若已是规范版本号（如 '7.41' 或 '7.41b'），直接返回
+  // 若已是规范版本号（如 '7.42' 或 '7.42b'），直接返回
   if (str.startsWith('7.') || str.startsWith('v7.') || str.includes('.')) {
     return str.startsWith('v') ? str.slice(1) : str;
   }
   const num = Number(str);
   if (!isNaN(num) && num > 0) {
-    // 60 -> 7.41, 59 -> 7.40: 减去 19 得到次版本号
+    // 61 -> 7.42, 60 -> 7.41: 减去 19 得到次版本号
     const minor = num - 19;
     if (minor >= 0) {
       return `7.${minor < 10 ? '0' + minor : minor}`;

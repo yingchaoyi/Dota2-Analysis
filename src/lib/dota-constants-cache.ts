@@ -9,6 +9,7 @@ import axios from 'axios';
 import { DOTA_HEROES_DICT } from './dota-heroes-zh';
 import { DOTA_ITEMS_MAP } from './dota-items';
 import { ITEM_ZH_NAMES_BY_CODE, getCleanComponents } from './dota-items-i18n';
+import { NEUTRAL_ITEM_TIER_BY_CODE, REMOVED_OR_LEGACY_ITEM_CODES } from './dota-shop-layout';
 
 export interface DotaConstantsBundle {
   heroes: Record<string | number, any>;
@@ -103,11 +104,18 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
       const abilities = abilitiesRes.status === 'fulfilled' && abilitiesRes.value.data ? abilitiesRes.value.data : {};
       const abilityIds = abilityIdsRes.status === 'fulfilled' && abilityIdsRes.value.data ? abilityIdsRes.value.data : {};
 
-      // 1. 预计算反向“可合成装备 (buildsInto)”图谱
+      // 1. 预计算反向“可合成装备 (buildsInto)”图谱 (仅包含 7.42 现役可合成装备，排除已移除旧装)
       const buildsIntoMap: Record<string, string[]> = {};
       if (rawItems && typeof rawItems === 'object') {
         Object.entries(rawItems).forEach(([slug, item]: [string, any]) => {
-          if (!item || slug.startsWith('recipe_') || slug === 'ability_base') return;
+          if (
+            !item ||
+            slug.startsWith('recipe_') ||
+            slug === 'ability_base' ||
+            REMOVED_OR_LEGACY_ITEM_CODES.has(slug)
+          ) {
+            return;
+          }
           const cleanComps = getCleanComponents(item.components);
           const uniqueComps = Array.from(new Set(cleanComps));
           uniqueComps.forEach((compSlug) => {
@@ -132,7 +140,11 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
           const existingById = numId ? itemsById[numId] : undefined;
           const mapMeta = numId ? DOTA_ITEMS_MAP[numId] : undefined;
           const enName = item.dname || mapMeta?.name || existingById?.enName || slug.replace(/_/g, ' ');
-          const zhName = resolveZhName(slug, mapMeta?.zhName, enName);
+          const zhName = resolveZhName(slug, item.valveZhName || mapMeta?.zhName, enName);
+          const resolvedTier =
+            typeof item.tier === 'number' && item.tier >= 1 && item.tier <= 4
+              ? item.tier
+              : NEUTRAL_ITEM_TIER_BY_CODE[slug] ?? undefined;
 
           const normalizedItem = {
             ...item,
@@ -142,6 +154,7 @@ export async function loadDotaConstants(): Promise<DotaConstantsBundle> {
             enName,
             zhName: zhName || enName,
             dname: zhName || enName,
+            tier: resolvedTier,
             img: item.img || existingById?.img || slug,
             components: getCleanComponents(item.components),
             buildsInto: buildsIntoMap[slug] || [],

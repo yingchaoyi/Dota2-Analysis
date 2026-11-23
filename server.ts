@@ -1657,35 +1657,105 @@ app.get('/api/heroes', async (req, res) => {
   res.json(DOTA_HEROES_DICT);
 });
 
+// Helper: fetch & cache Valve official Dota 2 schinese itemlist (contains live 7.42 IDs, zh names, and neutral_item_tier)
+interface ValveItemListEntry {
+  id: number;
+  name: string;
+  name_loc: string;
+  name_english_loc: string;
+  neutral_item_tier: number;
+}
+
+async function getValveSchineseItemList(): Promise<ValveItemListEntry[]> {
+  const cacheKey = 'constants_itemlist_schinese_full_742_v1';
+  const cached = getCache<ValveItemListEntry[]>(cacheKey);
+  if (Array.isArray(cached) && cached.length > 0) {
+    return cached;
+  }
+  try {
+    const resp = await axios.get('https://www.dota2.com/datafeed/itemlist?language=schinese', { timeout: 6000 });
+    const list = resp.data?.result?.data?.itemabilities;
+    if (Array.isArray(list) && list.length > 0) {
+      setCache(cacheKey, list, 6 * 60 * 60 * 1000);
+      return list;
+    }
+  } catch (e) {
+    console.warn('Failed to fetch Dota 2 schinese itemlist:', (e as any)?.message);
+  }
+  return [];
+}
+
 app.get('/api/constants/:type', async (req, res) => {
   const { type } = req.params;
-  const cacheKey = `constants_${type}`;
+  const cacheKey = `constants_${type}_742_v1`;
   const cached = getCache(cacheKey);
   if (cached) {
     return res.json(cached);
   }
 
-  // 1. Fetch from GitHub dotaconstants CDN/Raw directly (fast & highly reliable)
+  let rawData: any = null;
+
+  // 1. Fetch from GitHub dotaconstants CDN/Raw directly (fast & up to date with 7.42)
   try {
     const fallbackUrl = `https://raw.githubusercontent.com/odota/dotaconstants/master/build/${type}.json`;
-    const response = await axios.get(fallbackUrl, { timeout: 3500 });
+    const response = await axios.get(fallbackUrl, { timeout: 4500 });
     if (response.data && typeof response.data === 'object' && Object.keys(response.data).length > 0) {
-      setCache(cacheKey, response.data, 24 * 60 * 60 * 1000); // 24 hours
-      return res.json(response.data);
+      rawData = response.data;
     }
   } catch (gitErr) {
     // Try OpenDota as secondary fallback
   }
 
   // 2. Try OpenDota API
-  try {
-    const response = await api.get(`${OPENDOTA_API}/constants/${type}`, { timeout: 3500 });
-    if (response.data && typeof response.data === 'object' && Object.keys(response.data).length > 0) {
-      setCache(cacheKey, response.data, 24 * 60 * 60 * 1000);
-      return res.json(response.data);
+  if (!rawData) {
+    try {
+      const response = await api.get(`${OPENDOTA_API}/constants/${type}`, { timeout: 4000 });
+      if (response.data && typeof response.data === 'object' && Object.keys(response.data).length > 0) {
+        rawData = response.data;
+      }
+    } catch (odErr) {
+      // Neither succeeded
     }
-  } catch (odErr) {
-    // Neither succeeded
+  }
+
+  // 2b. For items, enrich with Valve official 7.42 neutral_item_tier (1..4) and schinese name_loc
+  if (type === 'items' && rawData && typeof rawData === 'object') {
+    try {
+      const valveList = await getValveSchineseItemList();
+      if (valveList.length > 0) {
+        const bySlug = new Map<string, ValveItemListEntry>();
+        const byId = new Map<number, ValveItemListEntry>();
+        for (const entry of valveList) {
+          if (entry?.id) byId.set(Number(entry.id), entry);
+          if (entry?.name) {
+            bySlug.set(String(entry.name).replace(/^item_/, '').toLowerCase(), entry);
+          }
+        }
+
+        for (const [slug, item] of Object.entries<any>(rawData)) {
+          if (!item || typeof item !== 'object') continue;
+          const v = bySlug.get(slug.toLowerCase()) || (item.id ? byId.get(Number(item.id)) : undefined);
+          if (v) {
+            if (typeof v.neutral_item_tier === 'number' && v.neutral_item_tier >= 0) {
+              item.tier = v.neutral_item_tier + 1;
+            }
+            if (v.name_loc && v.name_loc.trim()) {
+              item.valveZhName = v.name_loc.trim();
+            }
+          }
+        }
+      }
+    } catch (enrichErr) {
+      console.warn('Non-fatal error enriching items with Valve 7.42 list:', (enrichErr as any)?.message);
+    }
+
+    setCache(cacheKey, rawData, 6 * 60 * 60 * 1000); // 6 hours
+    return res.json(rawData);
+  }
+
+  if (rawData) {
+    setCache(cacheKey, rawData, 24 * 60 * 60 * 1000); // 24 hours
+    return res.json(rawData);
   }
 
   // 3. Built-in fallback for heroes
@@ -1724,28 +1794,14 @@ async function getSchineseItemIdBySlug(slugOrId: string): Promise<number | null>
     return Number(clean);
   }
 
-  const cacheKey = 'constants_itemlist_schinese_map';
-  let slugMap = getCache<Record<string, number>>(cacheKey);
-  if (!slugMap) {
-    try {
-      const resp = await axios.get('https://www.dota2.com/datafeed/itemlist?language=schinese', { timeout: 6000 });
-      const list = resp.data?.result?.data?.itemabilities;
-      if (Array.isArray(list) && list.length > 0) {
-        slugMap = {};
-        for (const entry of list) {
-          if (entry?.id && entry?.name) {
-            const norm = String(entry.name).replace(/^item_/, '').toLowerCase();
-            slugMap[norm] = Number(entry.id);
-          }
-        }
-        setCache(cacheKey, slugMap, 24 * 60 * 60 * 1000);
-      }
-    } catch (e) {
-      console.warn('Failed to fetch Dota 2 schinese itemlist:', (e as any)?.message);
+  const list = await getValveSchineseItemList();
+  for (const entry of list) {
+    if (entry?.id && entry?.name) {
+      const norm = String(entry.name).replace(/^item_/, '').toLowerCase();
+      if (norm === clean) return Number(entry.id);
     }
   }
-
-  return slugMap?.[clean] ?? null;
+  return null;
 }
 
 function formatFloatValues(values?: number[]): string {
@@ -1766,7 +1822,7 @@ function mapChineseAbilityPrefix(prefix: string): string {
   if (p === '主动' || p === 'active') return 'active';
   if (p === '被动' || p === 'passive' || p === '光环' || p === 'aura') return 'passive';
   if (p === '使用' || p === 'use') return 'use';
-  if (p === '切换' || p === 'toggle') return 'toggle';
+  if (p === '切换' || p === '开关' || p === 'toggle') return 'toggle';
   if (p === '升级' || p === 'upgrade') return 'upgrade';
   return 'passive';
 }
@@ -1899,7 +1955,7 @@ app.get('/api/constants/item_zh/:idOrSlug', async (req, res) => {
       return res.json(null);
     }
 
-    const cacheKey = `constants_item_zh_v1_${itemId}`;
+    const cacheKey = `constants_item_zh_742_v1_${itemId}`;
     const cached = getCache<ZhItemLocalization>(cacheKey);
     if (cached) {
       return res.json(cached);
@@ -1915,7 +1971,7 @@ app.get('/api/constants/item_zh/:idOrSlug', async (req, res) => {
     }
 
     const parsed = parseValveItemZhData(rawItem);
-    setCache(cacheKey, parsed, 24 * 60 * 60 * 1000);
+    setCache(cacheKey, parsed, 6 * 60 * 60 * 1000);
     return res.json(parsed);
   } catch (err) {
     console.warn(`Failed to fetch Chinese item data for ${idOrSlug}:`, (err as any)?.message);

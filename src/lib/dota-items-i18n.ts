@@ -1,7 +1,7 @@
 /**
  * @file dota-items-i18n.ts
  * @description Dota 2 物品中英文双语字典与属性/机制本地化工具
- * 支持 7.41 新装备（如九头蛇之息 Hydra's Breath）、基础配件、合成神装、中立装备与消耗品的中英文映射，
+ * 支持 7.42 最新装备（如血腥投带、双蛇杖、瑞斯图尔的奉献、莫尔迪基安的护足、破天之矛、锻星炉、大战斗号角与 4 级中立圣物）、基础配件、合成神装与消耗品的中英文映射，
  * 并提供属性条目翻译、品质标签翻译、施法行为翻译以及合成/升级图谱计算。
  */
 
@@ -10,7 +10,7 @@ import { DOTA_ITEMS_MAP } from './dota-items';
 
 /**
  * 物品英文内部代号 -> 官方简体中文名称映射表
- * 补充 DOTA_ITEMS_MAP 中缺失或仍为英文的条目，以及最新 7.41 版本新增装备
+ * 补充 DOTA_ITEMS_MAP 中缺失或仍为英文的条目，以及最新 7.42 版本新增/回归装备
  */
 export const ITEM_ZH_NAMES_BY_CODE: Record<string, string> = {
   // 基础与配件 (Components & Secret Shop)
@@ -66,12 +66,15 @@ export const ITEM_ZH_NAMES_BY_CODE: Record<string, string> = {
   fluffy_hat: '毛毛帽',
   wind_lace: '风灵之纹',
   orb_of_venom: '淬毒之珠',
-  blight_stone: '枯萎之石',
+  blight_stone: '枯萎之珠',
   infused_raindrop: '凝魂之露',
-  ring_of_tarrasque: '恐鳌指环',
+  ring_of_tarrasque: '恐鳌之戒',
   wizard_hat: '巫师帽',
   crown: '王冠',
-  chasm_stone: '裂隙石',
+  chasm_stone: '裂隙之石',
+  splintmail: '片甲',
+  shawl: '披巾',
+  soul_booster: '振魂石',
 
   // 消耗品 (Consumables)
   tpscroll: '回城卷轴',
@@ -229,35 +232,51 @@ export const ITEM_ZH_NAMES_BY_CODE: Record<string, string> = {
   skadi: '斯嘉蒂之眼 (冰眼)',
   mask_of_madness: '疯狂面具 (疯脸)',
   helm_of_the_undying: '不朽头盔',
-  hydras_breath: '九头蛇之息',
-  specialists_array: '专家阵列',
-  crellas_crozier: '克蕾拉牧杖',
-  consecrated_wraps: '祝圣裹布',
+  hydras_breath: '怪蛇之息',
+  specialists_array: '行家阵列',
+  crellas_crozier: '克莱拉牧杖',
+  consecrated_wraps: '圣化护服',
+  essence_distiller: '精之灵器',
   wraith_pact: '怨灵之契',
-  weighted_dice: '灌铅骰子',
+
+  // 7.42 新增装备与魔方掉落 (Patch 7.42 New Items)
+  bloodslinger: '血腥投带',
+  caduceus: '双蛇杖',
+  ristuls_devotion: '瑞斯图尔的奉献',
+  berserkers_sabatons: '莫尔迪基安的护足',
+  skypiercer: '破天之矛',
+  starforge: '锻星炉',
+  horn_of_battle_greater: '大战斗号角',
+  red_ledger: '悬红',
+  brick: '板砖',
+  balmhook: '镇痛之钩',
+  vile_phial: '邪恶药瓶',
+  helm_of_the_hivemind: '虫巢思维头盔',
+  imp_claw: '魔童之爪',
+
+  weighted_dice: '加重骰子',
   chipped_vest: '碎裂背心',
-  shawl: '披肩',
-  ash_legion_shield: '灰烬军团之盾',
-  riftshadow_prism: '裂影棱镜',
-  metamorphic_mandible: '蜕变上颚',
+  ash_legion_shield: '余烬军团战盾',
+  riftshadow_prism: '影墟棱晶',
+  metamorphic_mandible: '变态上颚',
   idol_of_screeauk: '丝奎奥克神像',
-  flayers_bota: '剥皮皮囊',
-  spellslinger: '法术射手',
-  prophets_pendulum: '先知钟摆',
-  stonefeather_satchel: '石羽挎包',
-  enchanters_bauble: '附魔师饰品',
-  harmonizer: '调谐器',
-  conjurers_catalyst: '召魔催化剂',
-  foragers_kit: '采集者工具箱',
-  partisans_brand: '游击烙印',
-  unrelenting_eye: '冷酷之眼',
-  crippling_crossbow: '致残手弩',
+  flayers_bota: '剥皮血囊',
+  spellslinger: '咏咒之坠',
+  prophets_pendulum: '先知灵摆',
+  stonefeather_satchel: '石羽小包',
+  enchanters_bauble: '附魔师之椟',
+  harmonizer: '协和',
+  conjurers_catalyst: '咒术师触媒',
+  foragers_kit: '采菌套具',
+  partisans_brand: '天游烙印',
+  unrelenting_eye: '不屈之眼',
+  crippling_crossbow: '致残之弩',
   gunpowder_gauntlets: '火药手套',
   searing_signet: '灼热印戒',
-  serrated_shiv: '锯齿短刃',
-  kobold_cup: '狗头人圣杯',
-  dormant_curio: '沉睡奇物',
-  jidi_pollen_bag: '吉迪花粉袋',
+  serrated_shiv: '锯齿短刀',
+  kobold_cup: '狗头人酒杯',
+  dormant_curio: '休眠珍品',
+  jidi_pollen_bag: '基迪花粉袋',
   sisters_shroud: '修女裹尸布',
   gale_guard: '狂风护卫',
   magnifying_monocle: '放大单片镜',
@@ -265,10 +284,10 @@ export const ITEM_ZH_NAMES_BY_CODE: Record<string, string> = {
   possessed_mask: '附魂面具',
   avianas_feather: '艾维娜之羽',
   whisper_of_the_dread: '恐惧低语',
-  heavy_blade: '巫师之祸',
-  demonicon: '死灵之书',
-  minotaur_horn: '牛头人号角',
-  pogo_stick: '弹跳棒',
+  heavy_blade: '行巫之祸',
+  demonicon: '冥灵书',
+  minotaur_horn: '恶牛角',
+  pogo_stick: '杂技玩具',
 
   // 常见中立物品 (Neutral Items)
   arcane_ring: '奥术指环',
@@ -545,6 +564,7 @@ const ATTRIB_LABEL_ZH: Array<[RegExp, string]> = [
   [/Intelligence/gi, '智力'],
   [/Attack Speed/gi, '攻击速度'],
   [/Attack Range \(Ranged Only\)/gi, '攻击距离（仅远程）'],
+  [/Attack Range \(Melee Only\)/gi, '攻击距离（仅近战）'],
   [/Attack Range/gi, '攻击距离'],
   [/Cast Range/gi, '施法距离'],
   [/Movement Speed/gi, '移动速度'],
@@ -553,6 +573,7 @@ const ATTRIB_LABEL_ZH: Array<[RegExp, string]> = [
   [/Mana Regeneration/gi, '魔法恢复'],
   [/Health Regen/gi, '生命恢复'],
   [/Mana Regen/gi, '魔法恢复'],
+  [/Health Restoration/gi, '生命恢复增强'],
   [/Max Health/gi, '最大生命值'],
   [/Max Mana/gi, '最大魔法值'],
   [/Health/gi, '生命值'],
@@ -571,6 +592,7 @@ const ATTRIB_LABEL_ZH: Array<[RegExp, string]> = [
   [/Damage/gi, '攻击力'],
   [/Projectile Speed/gi, '弹道速度'],
   [/AoE Radius/gi, '技能作用范围'],
+  [/Area of Effect/gi, '技能作用范围'],
   [/Gold Per Minute/gi, '每分钟金钱'],
   [/Night Vision/gi, '夜间视野'],
   [/Day Vision/gi, '白天视野'],
@@ -579,6 +601,7 @@ const ATTRIB_LABEL_ZH: Array<[RegExp, string]> = [
   [/HP Regen Amplification/gi, '生命恢复增强'],
   [/Mana Regen Amplification/gi, '魔法恢复增强'],
   [/Debuff Duration Amplification/gi, '负面效果持续时间延长'],
+  [/Model Scale/gi, '模型体积'],
 ];
 
 const PARAM_KEY_ZH: Record<string, string> = {
@@ -704,6 +727,40 @@ const PARAM_KEY_ZH: Record<string, string> = {
   barrier_amount: '护盾吸收量',
   barrier_duration: '护盾持续 (秒)',
   spell_barrier_amount: '魔法护盾吸收量',
+  // 7.42 新增装备机制参数
+  impact_damage: '命中伤害',
+  impact_damage_units: '冲击伤害（单位）',
+  impact_radius: '冲击范围',
+  burn_dps_units: '每秒灼烧伤害',
+  burn_duration: '灼烧持续 (秒)',
+  stun_duration: '眩晕时间 (秒)',
+  land_time: '陨石落地延迟 (秒)',
+  max_duration: '持续施法时间 (秒)',
+  movespeed_slow_max: '最高减速 (%)',
+  movespeed_slow_min: '最低减速 (%)',
+  tick_rate: '伤害间隔 (秒)',
+  damage_over_time: '持续伤害',
+  bonus_spell_damage: '额外技能伤害',
+  enemy_proc_cooldown: '对敌触发冷却 (秒)',
+  ally_proc_cooldown: '对友触发冷却 (秒)',
+  enemy_cast_range: '对敌施法距离',
+  lifesteal_aura: '光环攻击吸血 (%)',
+  spell_lifesteal_aura: '光环技能吸血 (%)',
+  damage_aura: '光环攻击力加成 (%)',
+  mana_regen_aura: '光环魔法恢复',
+  armor_aura: '光环护甲',
+  lifesteal_creeps_tooltip: '非英雄吸血比例 (%)',
+  unholy_bonus_damage: '开启额外攻击力',
+  unholy_bonus_strength: '开启额外力量',
+  unholy_bonus_armor: '开启额外护甲',
+  phase_movement_speed: '近战移速加成 (%)',
+  phase_movement_speed_ranged: '远程移速加成 (%)',
+  disarm_duration: '缴械持续 (秒)',
+  close_radius: '近身触发范围',
+  buff_cooldown_acceleration_pct: '冷却加速 (%)',
+  cast_range: '施法距离加成',
+  bonus_cast_range: '每名同化英雄额外施法距离',
+  hp_loss_pct: '每名同化英雄生命值降低 (%)',
 };
 
 const TOKEN_ZH_DICT: Record<string, string> = {

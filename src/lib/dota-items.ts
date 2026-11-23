@@ -2880,6 +2880,66 @@ export const DOTA_ITEMS_MAP: Record<number, DotaItemMeta> = {
     "name": "Leviathan's Fish",
     "zhName": "Leviathan's Fish"
   },
+  "1880": {
+    "code": "red_ledger",
+    "name": "Red Ledger",
+    "zhName": "悬红"
+  },
+  "1882": {
+    "code": "vile_phial",
+    "name": "Vile Phial",
+    "zhName": "邪恶药瓶"
+  },
+  "1911": {
+    "code": "helm_of_the_hivemind",
+    "name": "Helm of the Hivemind",
+    "zhName": "虫巢思维头盔"
+  },
+  "1916": {
+    "code": "brick",
+    "name": "Brick",
+    "zhName": "板砖"
+  },
+  "1917": {
+    "code": "balmhook",
+    "name": "Balmhook",
+    "zhName": "镇痛之钩"
+  },
+  "1942": {
+    "code": "bloodslinger",
+    "name": "Bloodslinger",
+    "zhName": "血腥投带"
+  },
+  "1944": {
+    "code": "ristuls_devotion",
+    "name": "Ristul's Devotion",
+    "zhName": "瑞斯图尔的奉献"
+  },
+  "1946": {
+    "code": "starforge",
+    "name": "Starforge",
+    "zhName": "锻星炉"
+  },
+  "1948": {
+    "code": "skypiercer",
+    "name": "Skypiercer",
+    "zhName": "破天之矛"
+  },
+  "1951": {
+    "code": "horn_of_battle_greater",
+    "name": "Greater Horn of Battle",
+    "zhName": "大战斗号角"
+  },
+  "1953": {
+    "code": "berserkers_sabatons",
+    "name": "Sabatons of Mordiggian",
+    "zhName": "莫尔迪基安的护足"
+  },
+  "1955": {
+    "code": "caduceus",
+    "name": "Caduceus",
+    "zhName": "双蛇杖"
+  },
   "2091": {
     "code": "tier1_token",
     "name": "Tier 1 Token",

@@ -41,10 +41,13 @@ import {
   computeRecipeCost,
 } from '../lib/dota-items-i18n';
 import {
+  CURRENT_DOTA_PATCH,
   SHOP_BASICS_SECTIONS,
   SHOP_UPGRADES_SECTIONS,
   NEUTRAL_TIER_META,
+  SHOP_SPECIAL_DROPS_SECTION,
   SECRET_SHOP_CODES,
+  REMOVED_OR_LEGACY_ITEM_CODES,
   ShopSubSection,
 } from '../lib/dota-shop-layout';
 import { cn, getItemImageUrl } from '../lib/dota-utils';
@@ -213,30 +216,24 @@ export default function ItemDetailPage() {
     return allCatalogItems.filter((item) => itemMatchesQuery(item, q)).slice(0, 14);
   }, [allCatalogItems, searchQuery]);
 
-  // 4. Build Neutral Items grouped by Tier 1-5 directly from constants
-  const neutralTierSections = useMemo(() => {
-    const byTier: Record<number, any[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
-    allCatalogItems.forEach((item) => {
-      const tierNum = Number(item.tier);
-      const key = String(item.key || item.name || '');
-      if (tierNum >= 1 && tierNum <= 5 && !key.startsWith('enhancement_') && !key.endsWith('_token')) {
-        byTier[tierNum].push(item);
-      }
-    });
-    return NEUTRAL_TIER_META.map((meta) => ({
-      ...meta,
-      items: byTier[meta.tier].sort((a, b) =>
-        getLocalizedItemName(a, 'en').localeCompare(getLocalizedItemName(b, 'en'))
-      ),
-    }));
-  }, [allCatalogItems]);
-
   // Helper to resolve shop sections to actual items
   const resolveSectionItems = (slugs: string[]) => {
     return slugs
       .map((slug) => bundle.items?.[slug] || resolveItemByKeyOrId(bundle, slug))
       .filter((item) => Boolean(item && (item.key || item.name || item.id)));
   };
+
+  // 4. Build 7.42 Neutral Items grouped by Tier 1-4 directly from official 7.42 pool order
+  const neutralTierSections = useMemo(() => {
+    return NEUTRAL_TIER_META.map((meta) => ({
+      ...meta,
+      items: resolveSectionItems(meta.items),
+    }));
+  }, [bundle]);
+
+  const specialDropItems = useMemo(() => {
+    return resolveSectionItems(SHOP_SPECIAL_DROPS_SECTION.items);
+  }, [bundle]);
 
   // Search match counts per mobile shop tab
   const searchCountsByTab = useMemo(() => {
@@ -249,17 +246,18 @@ export default function ItemDetailPage() {
         0
       );
 
-    const neutralCount = neutralTierSections.reduce(
-      (acc, tierSec) => acc + tierSec.items.filter((i) => itemMatchesQuery(i, q)).length,
-      0
-    );
+    const neutralCount =
+      neutralTierSections.reduce(
+        (acc, tierSec) => acc + tierSec.items.filter((i) => itemMatchesQuery(i, q)).length,
+        0
+      ) + specialDropItems.filter((i) => itemMatchesQuery(i, q)).length;
 
     return {
       basics: countInSections(SHOP_BASICS_SECTIONS),
       upgrades: countInSections(SHOP_UPGRADES_SECTIONS),
       neutral: neutralCount,
     };
-  }, [searchQuery, bundle, neutralTierSections]);
+  }, [searchQuery, bundle, neutralTierSections, specialDropItems]);
 
   // 5. Compute current item crafting tree & bilingual details
   const itemDetails = useMemo(() => {
@@ -449,12 +447,28 @@ export default function ItemDetailPage() {
                 {tierSec.timeHint}
               </span>
             </div>
-            <div className="grid grid-cols-5 sm:grid-cols-6 gap-1 sm:gap-1.5">
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
               {tierSec.items.map((item) => renderShopTile(item, false))}
             </div>
           </div>
         );
       })}
+
+      {/* Roshan, Tormentor (7.42 Greater Horn of Battle) & Lotus Pool Drops */}
+      {specialDropItems.length > 0 && (
+        <div className="space-y-1.5 pt-1">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/10 pb-1">
+            <h4 className="text-[11px] font-black tracking-wider uppercase text-slate-600 dark:text-slate-300 truncate">
+              {language === 'zh'
+                ? `${SHOP_SPECIAL_DROPS_SECTION.zhTitle} · ${SHOP_SPECIAL_DROPS_SECTION.enTitle}`
+                : SHOP_SPECIAL_DROPS_SECTION.enTitle}
+            </h4>
+          </div>
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-1 sm:gap-1.5">
+            {specialDropItems.map((item) => renderShopTile(item, false))}
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -630,7 +644,11 @@ export default function ItemDetailPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+              <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                <span className="font-mono tabular-nums font-bold text-slate-700 dark:text-amber-400">
+                  {language === 'zh' ? `版本 ${CURRENT_DOTA_PATCH}` : `Patch ${CURRENT_DOTA_PATCH}`}
+                </span>
+                <span className="text-slate-300 dark:text-white/15">·</span>
                 <span className="inline-flex items-center gap-1">
                   <span className="w-2.5 h-2.5 inline-flex items-center justify-center bg-slate-900/90 rounded-[2px] border border-amber-400/70">
                     <span className="w-0 h-0 border-l-[3px] border-l-transparent border-r-[3px] border-r-transparent border-b-[4px] border-b-rose-400" />
@@ -798,6 +816,14 @@ export default function ItemDetailPage() {
                     <span className={cn('font-bold', itemDetails.qualityMeta.colorClass)}>
                       {itemDetails.qualityMeta.label}
                     </span>
+                    {REMOVED_OR_LEGACY_ITEM_CODES.has(String(currentItem.key || currentItem.name || '')) && (
+                      <>
+                        <span className="text-slate-300 dark:text-slate-600">·</span>
+                        <span className="font-semibold text-rose-600 dark:text-rose-400">
+                          {language === 'zh' ? `已于 ${CURRENT_DOTA_PATCH} 移除` : `Removed in ${CURRENT_DOTA_PATCH}`}
+                        </span>
+                      </>
+                    )}
                     {currentItem.id && (
                       <>
                         <span className="text-slate-300 dark:text-slate-700">·</span>
