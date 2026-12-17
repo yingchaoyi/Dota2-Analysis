@@ -30,10 +30,198 @@ app.get('/api/health', (req, res) => {
 // Base configuration
 const OPENDOTA_API = 'https://api.opendota.com/api';
 const STRATZ_API = 'https://api.stratz.com/graphql';
+const STEAM_API = 'https://api.steampowered.com';
 
 const OPENDOTA_API_KEY = process.env.OPENDOTA_API_KEY;
-const STEAM_WEB_API_KEY = process.env.STEAM_WEB_API_KEY;
+const STEAM_WEB_API_KEY = process.env.STEAM_WEB_API_KEY?.replace(/["']/g, '').trim();
 const STRATZ_API_KEY = process.env.STRATZ_API_KEY;
+
+const STEAM_ID64_OFFSET = 76561197960265728n;
+const ANONYMOUS_ACCOUNT_ID = 4294967295;
+
+function accountIdToSteam64(accountId: string | number): string | null {
+  try {
+    const clean = String(accountId).trim();
+    if (!/^\d+$/.test(clean)) return null;
+    const n = BigInt(clean);
+    if (n <= 0n || n === BigInt(ANONYMOUS_ACCOUNT_ID)) return null;
+    return n >= STEAM_ID64_OFFSET ? n.toString() : (n + STEAM_ID64_OFFSET).toString();
+  } catch {
+    return null;
+  }
+}
+
+function steam64ToAccountId(steam64: string): number | null {
+  try {
+    const n = BigInt(steam64);
+    if (n < STEAM_ID64_OFFSET) return Number(n);
+    return Number(n - STEAM_ID64_OFFSET);
+  } catch {
+    return null;
+  }
+}
+
+interface SteamPlayerSummary {
+  account_id: number;
+  steamid: string;
+  personaname: string;
+  avatar: string;
+  avatarmedium: string;
+  avatarfull: string;
+  profileurl: string;
+  personastate?: number;
+}
+
+/**
+ * 批量从官方 Steam Web API (ISteamUser/GetPlayerSummaries/v0002) 拉取玩家实时昵称与高清头像
+ */
+async function getSteamPlayerSummaries(
+  accountIds: Array<string | number>
+): Promise<Record<string, SteamPlayerSummary>> {
+  const result: Record<string, SteamPlayerSummary> = {};
+  if (!STEAM_WEB_API_KEY || !Array.isArray(accountIds) || accountIds.length === 0) {
+    return result;
+  }
+
+  const missingSteam64: string[] = [];
+  const seen = new Set<string>();
+
+  for (const rawId of accountIds) {
+    const steam64 = accountIdToSteam64(rawId);
+    if (!steam64 || seen.has(steam64)) continue;
+    seen.add(steam64);
+
+    const accId = steam64ToAccountId(steam64);
+    if (!accId) continue;
+
+    const cached = getCache<SteamPlayerSummary>(`steam_summary_${accId}`);
+    if (cached) {
+      result[String(accId)] = cached;
+    } else {
+      missingSteam64.push(steam64);
+    }
+  }
+
+  // Steam API supports up to 100 steamids per request
+  for (let i = 0; i < missingSteam64.length; i += 100) {
+    const batch = missingSteam64.slice(i, i + 100);
+    try {
+      const resp = await axios.get(`${STEAM_API}/ISteamUser/GetPlayerSummaries/v0002/`, {
+        params: {
+          key: STEAM_WEB_API_KEY,
+          steamids: batch.join(','),
+        },
+        timeout: 6000,
+      });
+      const players = resp.data?.response?.players;
+      if (Array.isArray(players)) {
+        for (const p of players) {
+          const accId = steam64ToAccountId(String(p.steamid));
+          if (!accId) continue;
+          const summary: SteamPlayerSummary = {
+            account_id: accId,
+            steamid: String(p.steamid),
+            personaname: p.personaname || String(accId),
+            avatar: p.avatar || '',
+            avatarmedium: p.avatarmedium || '',
+            avatarfull: p.avatarfull || '',
+            profileurl: p.profileurl || `https://steamcommunity.com/profiles/${p.steamid}`,
+            personastate: p.personastate,
+          };
+          result[String(accId)] = summary;
+          setCache(`steam_summary_${accId}`, summary, 30 * 60 * 1000);
+        }
+      }
+    } catch (err: any) {
+      console.warn('Steam GetPlayerSummaries warning:', err?.response?.status || err?.message);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * 通过官方 Steam Web API 拉取玩家近期比赛历史并缓存 match_seq_num 以便后续查询完整对局详情
+ */
+async function getSteamMatchHistory(accountId: string, limit = 20): Promise<any[]> {
+  if (!STEAM_WEB_API_KEY) return [];
+  const cacheKey = `steam_match_history_${accountId}_${limit}`;
+  const cached = getCache<any[]>(cacheKey);
+  if (Array.isArray(cached) && cached.length > 0) return cached;
+
+  try {
+    const resp = await axios.get(`${STEAM_API}/IDOTA2Match_570/GetMatchHistory/v1/`, {
+      params: {
+        key: STEAM_WEB_API_KEY,
+        account_id: accountId,
+        matches_requested: Math.min(100, Math.max(1, limit)),
+      },
+      timeout: 7000,
+    });
+    const matches = resp.data?.result?.matches;
+    if (Array.isArray(matches) && matches.length > 0) {
+      for (const m of matches) {
+        if (m?.match_id && m?.match_seq_num) {
+          setCache(`match_seq_${m.match_id}`, m.match_seq_num, 7 * 24 * 60 * 60 * 1000);
+        }
+      }
+      setCache(cacheKey, matches, 10 * 60 * 1000);
+      return matches;
+    }
+  } catch (err: any) {
+    console.warn('Steam GetMatchHistory warning:', err?.response?.status || err?.message);
+  }
+  return [];
+}
+
+/**
+ * 通过官方 Steam Web API (GetMatchHistoryBySequenceNum) 获取完整比赛详情并补齐玩家 Steam 昵称与头像
+ */
+async function getSteamMatchDetail(matchId: string | number, seqNumHint?: number): Promise<any | null> {
+  if (!STEAM_WEB_API_KEY) return null;
+  const seqNum = seqNumHint || getCache<number>(`match_seq_${matchId}`);
+  if (!seqNum) return null;
+
+  try {
+    const resp = await axios.get(`${STEAM_API}/IDOTA2Match_570/GetMatchHistoryBySequenceNum/v1/`, {
+      params: {
+        key: STEAM_WEB_API_KEY,
+        start_at_match_seq_num: seqNum,
+        matches_requested: 1,
+      },
+      timeout: 7000,
+    });
+    const match = resp.data?.result?.matches?.[0];
+    if (!match || String(match.match_id) !== String(matchId) || !Array.isArray(match.players)) {
+      return null;
+    }
+
+    const accountIds = match.players
+      .map((p: any) => p.account_id)
+      .filter((aid: any) => aid && Number(aid) !== ANONYMOUS_ACCOUNT_ID);
+    const summaries = await getSteamPlayerSummaries(accountIds);
+
+    match.players = match.players.map((p: any) => {
+      const isRadiant = p.player_slot < 128;
+      const win = match.radiant_win === isRadiant ? 1 : 0;
+      const summary = p.account_id ? summaries[String(p.account_id)] : undefined;
+      return {
+        ...p,
+        personaname: p.personaname || summary?.personaname,
+        avatarfull: p.avatarfull || summary?.avatarfull,
+        isRadiant,
+        win,
+        lose: win ? 0 : 1,
+        total_gold: p.net_worth || p.gold_spent || 0,
+      };
+    });
+
+    return match;
+  } catch (err: any) {
+    console.warn('Steam GetMatchHistoryBySequenceNum warning:', err?.response?.status || err?.message);
+    return null;
+  }
+}
 
 // Database backed cache for constants, matches, player profiles and stats
 function getCache<T>(key: string): T | null {
@@ -275,17 +463,19 @@ async function syncDatabaseData(): Promise<{ success: boolean; updatedPlayers: n
       }
     }
 
-    // 3. 刷新全队段位缓存
+    // 3. 刷新全队段位缓存 (融合官方 Steam Web API 实时头像与昵称)
     try {
+      const steamSummaries = await getSteamPlayerSummaries(FRIENDS.map(f => f.id));
       const squadProfiles = FRIENDS.map(friend => {
         const profileData = getCache<any>(`od_${OPENDOTA_API}/players/${friend.id}_{}`);
+        const steam = steamSummaries[String(friend.id)];
         return {
           id: friend.id,
           name: friend.name,
-          avatar: profileData?.profile?.avatarfull || friend.avatar || '',
+          avatar: steam?.avatarfull || profileData?.profile?.avatarfull || friend.avatar || '',
           rank_tier: profileData?.rank_tier || null,
           leaderboard_rank: profileData?.leaderboard_rank || null,
-          steamPersona: profileData?.profile?.personaname || friend.name,
+          steamPersona: steam?.personaname || profileData?.profile?.personaname || friend.name,
         };
       });
       cachedSquadRanks = squadProfiles;
@@ -365,26 +555,28 @@ app.get('/api/squad/ranks', async (req, res) => {
   }
 
   try {
+    const steamSummaries = await getSteamPlayerSummaries(FRIENDS.map(f => f.id));
     const squadProfiles = await Promise.all(
       FRIENDS.map(async (friend) => {
+        const steam = steamSummaries[String(friend.id)];
         try {
           const profileData = await fetchOpenDota(`${OPENDOTA_API}/players/${friend.id}`, undefined, null);
           return {
             id: friend.id,
             name: friend.name,
-            avatar: profileData?.profile?.avatarfull || friend.avatar || '',
+            avatar: steam?.avatarfull || profileData?.profile?.avatarfull || friend.avatar || '',
             rank_tier: profileData?.rank_tier || null,
             leaderboard_rank: profileData?.leaderboard_rank || null,
-            steamPersona: profileData?.profile?.personaname || friend.name,
+            steamPersona: steam?.personaname || profileData?.profile?.personaname || friend.name,
           };
         } catch {
           return {
             id: friend.id,
             name: friend.name,
-            avatar: friend.avatar || '',
+            avatar: steam?.avatarfull || friend.avatar || '',
             rank_tier: null,
             leaderboard_rank: null,
-            steamPersona: friend.name,
+            steamPersona: steam?.personaname || friend.name,
           };
         }
       })
@@ -840,8 +1032,28 @@ app.get(['/api/heroStats', '/api/heroes/stats'], async (req, res) => {
 app.get('/api/players/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    let data = await fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {});
-    
+    const [odData, steamSummaries] = await Promise.all([
+      fetchOpenDota(`${OPENDOTA_API}/players/${id}`, undefined, {}),
+      getSteamPlayerSummaries([id]),
+    ]);
+    let data = odData;
+    const steam = steamSummaries[String(id)];
+
+    // If OpenDota has a profile, enrich with fresh Steam avatar/persona if available
+    if (data && data.profile && steam) {
+      data = {
+        ...data,
+        profile: {
+          ...data.profile,
+          personaname: steam.personaname || data.profile.personaname,
+          avatar: steam.avatar || data.profile.avatar,
+          avatarmedium: steam.avatarmedium || data.profile.avatarmedium,
+          avatarfull: steam.avatarfull || data.profile.avatarfull,
+          profileurl: steam.profileurl || data.profile.profileurl,
+        },
+      };
+    }
+
     // If OpenDota has no profile for this player (404, 522, or empty profile object)
     if (!data || !data.profile || Object.keys(data).length === 0) {
       // Trigger OpenDota refresh in the background so it queues player parsing
@@ -851,16 +1063,23 @@ app.get('/api/players/:id', async (req, res) => {
       const stratzProfile = await getStratzPlayerProfile(id);
       if (stratzProfile) {
         data = stratzProfile;
+        if (steam && data.profile) {
+          data.profile.personaname = steam.personaname || data.profile.personaname;
+          data.profile.avatarfull = steam.avatarfull || data.profile.avatarfull;
+          data.profile.profileurl = steam.profileurl || data.profile.profileurl;
+        }
       } else {
         const friend = FRIENDS.find(f => f.id === id);
         const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id));
         data = {
           profile: {
             account_id: parseInt(id),
-            personaname: pro?.name || friend?.name || id,
+            personaname: steam?.personaname || pro?.name || friend?.name || id,
             name: pro?.name || undefined,
-            avatarfull: pro?.avatar || '',
-            profileurl: `https://steamcommunity.com/profiles/${BigInt(id) + 76561197960265728n}`,
+            avatar: steam?.avatar || '',
+            avatarmedium: steam?.avatarmedium || '',
+            avatarfull: steam?.avatarfull || pro?.avatar || '',
+            profileurl: steam?.profileurl || `https://steamcommunity.com/profiles/${BigInt(id) + 76561197960265728n}`,
           },
           rank_tier: pro ? 80 : null,
           leaderboard_rank: pro ? (pro.position === 1 ? 3 : 15) : null
@@ -995,7 +1214,56 @@ app.get('/api/players/:id/matches', async (req, res) => {
       return res.json(mappedStratzMatches);
     }
 
-    // Fallback 3: If OpenDota & Stratz matches are empty, check if it's a pro player in TI2026_PLAYERS
+    // Fallback 3: Steam Web API official match history + sequence detail fallback when OpenDota & Stratz are empty
+    if (STEAM_WEB_API_KEY && /^\d+$/.test(id)) {
+      const steamHistory = await getSteamMatchHistory(id, 12);
+      if (steamHistory.length > 0) {
+        const detailResults = await Promise.all(
+          steamHistory.slice(0, 10).map((hm: any) => getSteamMatchDetail(hm.match_id, hm.match_seq_num))
+        );
+        const steamMapped = detailResults
+          .filter((d): d is any => Boolean(d && Array.isArray(d.players)))
+          .map((d) => {
+            const p = d.players.find((pl: any) => String(pl.account_id) === String(id));
+            if (!p) return null;
+            if (hero_id && Number(p.hero_id) !== Number(hero_id)) return null;
+            setCache(`match_${d.match_id}`, d, 2 * 60 * 60 * 1000);
+            return {
+              match_id: d.match_id,
+              player_slot: p.player_slot,
+              radiant_win: d.radiant_win,
+              duration: d.duration || 0,
+              game_mode: d.game_mode || 22,
+              lobby_type: d.lobby_type || 0,
+              hero_id: p.hero_id || 0,
+              start_time: d.start_time || 0,
+              version: null,
+              kills: p.kills || 0,
+              deaths: p.deaths || 0,
+              assists: p.assists || 0,
+              gold_per_min: p.gold_per_min || 0,
+              xp_per_min: p.xp_per_min || 0,
+              last_hits: p.last_hits || 0,
+              denies: p.denies || 0,
+              hero_damage: p.hero_damage || 0,
+              tower_damage: p.tower_damage || 0,
+              hero_healing: p.hero_healing || 0,
+              skill: null,
+              average_rank: null,
+              leaver_status: p.leaver_status || 0,
+              party_size: null,
+              lane: null,
+              lane_role: null,
+            };
+          })
+          .filter(Boolean);
+        if (steamMapped.length > 0) {
+          return res.json(steamMapped);
+        }
+      }
+    }
+
+    // Fallback 4: If OpenDota, Stratz & Steam matches are empty, check if it's a pro player in TI2026_PLAYERS
     const pro = TI2026_PLAYERS.find(p => String(p.account_id) === String(id) || p.name.toLowerCase() === id.toLowerCase());
     if (pro) {
       const proMatches = S_TIER_MATCHES.filter(m => 
@@ -1615,8 +1883,33 @@ app.get('/api/matches/:id', async (req, res) => {
 
     const data = await fetchOpenDota(`${OPENDOTA_API}/matches/${id}`, undefined, {});
     if (data && data.match_id && Array.isArray(data.players) && data.players.length > 0) {
+      // Enrich missing player names/avatars from Steam Web API in one batched call
+      if (STEAM_WEB_API_KEY) {
+        const missingIds = data.players
+          .filter((p: any) => p.account_id && Number(p.account_id) !== ANONYMOUS_ACCOUNT_ID && (!p.personaname || !p.avatarfull))
+          .map((p: any) => p.account_id);
+        if (missingIds.length > 0) {
+          const summaries = await getSteamPlayerSummaries(missingIds);
+          data.players = data.players.map((p: any) => {
+            const s = p.account_id ? summaries[String(p.account_id)] : undefined;
+            if (!s) return p;
+            return {
+              ...p,
+              personaname: p.personaname || s.personaname,
+              avatarfull: p.avatarfull || s.avatarfull,
+            };
+          });
+        }
+      }
       setCache(cacheKey, data, 2 * 60 * 60 * 1000); // Cache for 2 hours
       return res.json(data);
+    }
+
+    // Secondary Official Fallback: Steam Web API match detail via cached match_seq_num
+    const steamMatch = await getSteamMatchDetail(id);
+    if (steamMatch && steamMatch.match_id && Array.isArray(steamMatch.players) && steamMatch.players.length > 0) {
+      setCache(cacheKey, steamMatch, 2 * 60 * 60 * 1000);
+      return res.json(steamMatch);
     }
 
     // 当 OpenDota 接口 429、断网或缺失时，从本地战友数据库合成/重构深度战报（杜绝“未找到比赛信息”崩溃白屏）

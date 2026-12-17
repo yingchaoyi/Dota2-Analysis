@@ -48,6 +48,8 @@ export default function SynergyLeaderboardPage() {
   // 基础数据状态 (好友列表与英雄映射)
   const [friends, setFriends] = useState<Friend[]>([]);
   const [heroes, setHeroes] = useState<Record<number, Hero>>({});
+  const [avatarMap, setAvatarMap] = useState<Record<string, string>>({});
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   
   // 选中的主分析选手
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
@@ -109,6 +111,25 @@ export default function SynergyLeaderboardPage() {
         setSelectedPlayerId(initialP1);
         setDuoPlayer1(initialP1);
         setDuoPlayer2(initialP2);
+
+        // 异步拉取全车队 Steam 实时头像，确保主视角与榜单头像一致
+        axios.get('/api/squad/ranks')
+          .then((ranksRes) => {
+            if (Array.isArray(ranksRes.data)) {
+              const nextMap: Record<string, string> = {};
+              ranksRes.data.forEach((member: any) => {
+                if (member?.id && member?.avatar) {
+                  nextMap[String(member.id)] = member.avatar;
+                }
+              });
+              if (Object.keys(nextMap).length > 0) {
+                setAvatarMap(prev => ({ ...prev, ...nextMap }));
+              }
+            }
+          })
+          .catch(() => {
+            // Non-fatal: fallback to peer/profile avatar or initial letter
+          });
       } catch (err) {
         console.error('Failed to initialize synergy data:', err);
       }
@@ -136,6 +157,23 @@ export default function SynergyLeaderboardPage() {
   useEffect(() => {
     fetchPeers(false);
   }, [selectedPlayerId]);
+
+  // 当选中玩家暂未命中全队头像缓存时，兜底拉取个人资料头像
+  useEffect(() => {
+    if (!selectedPlayerId || avatarMap[selectedPlayerId]) return;
+    let isMounted = true;
+    axios.get(`/api/players/${selectedPlayerId}`)
+      .then((res) => {
+        const avatarUrl = res.data?.profile?.avatarfull || res.data?.profile?.avatarmedium || res.data?.profile?.avatar;
+        if (isMounted && avatarUrl) {
+          setAvatarMap(prev => (prev[selectedPlayerId] ? prev : { ...prev, [selectedPlayerId]: avatarUrl }));
+        }
+      })
+      .catch(() => {
+        // Ignore fallback failure
+      });
+    return () => { isMounted = false; };
+  }, [selectedPlayerId, avatarMap]);
 
   // 3. 当 duoPlayer1 或 duoPlayer2 发生变化时，拉取双人开黑专属战报
   useEffect(() => {
@@ -285,6 +323,7 @@ export default function SynergyLeaderboardPage() {
   }, [squadPeers]);
 
   const currentPlayer = friends.find(f => f.id === selectedPlayerId);
+  const currentPlayerAvatar = avatarMap[selectedPlayerId] || currentPlayer?.avatar || '';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-20">
@@ -360,11 +399,21 @@ export default function SynergyLeaderboardPage() {
               <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded font-mono border border-slate-200/60 dark:border-slate-700/60">ID: {selectedPlayerId}</span>
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-lg shadow-sm border border-slate-800 dark:border-slate-700">
-                {currentPlayer?.name?.slice(0, 1) || 'D'}
-              </div>
-              <div>
-                <p className="text-base font-bold text-slate-900 dark:text-white">{currentPlayer?.name || '未知战友'}</p>
+              {currentPlayerAvatar && !failedAvatars[selectedPlayerId] ? (
+                <img
+                  src={currentPlayerAvatar}
+                  alt={currentPlayer?.name || '未知战友'}
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatars(prev => ({ ...prev, [selectedPlayerId]: true }))}
+                  className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs shrink-0"
+                />
+              ) : (
+                <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-lg shadow-sm border border-slate-800 dark:border-slate-700 shrink-0">
+                  {currentPlayer?.name?.slice(0, 1) || 'D'}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-base font-bold text-slate-900 dark:text-white truncate">{currentPlayer?.name || '未知战友'}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">组排记录: 与 {playerSynergySummary.playedCount} 位战友合体</p>
               </div>
             </div>
@@ -592,18 +641,22 @@ export default function SynergyLeaderboardPage() {
                           )}>
                             {idx + 1}
                           </span>
-                          {peer.avatar ? (
-                            <img
-                              src={peer.avatar}
-                              alt={peer.name}
-                              referrerPolicy="no-referrer"
-                              className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0">
-                              {peer.name.slice(0, 1)}
-                            </div>
-                          )}
+                          {(() => {
+                            const peerAvatar = avatarMap[peer.id] || peer.avatarfull || peer.avatar;
+                            return peerAvatar && !failedAvatars[peer.id] ? (
+                              <img
+                                src={peerAvatar}
+                                alt={peer.name}
+                                referrerPolicy="no-referrer"
+                                onError={() => setFailedAvatars(prev => ({ ...prev, [peer.id]: true }))}
+                                className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs shrink-0">
+                                {peer.name.slice(0, 1)}
+                              </div>
+                            );
+                          })()}
                           <div className="min-w-0">
                             <p className="font-bold text-slate-900 dark:text-white text-xs truncate">{peer.name}</p>
                             <p className="text-[10px] text-slate-400 font-mono truncate">ID: {peer.id}</p>
@@ -754,18 +807,22 @@ export default function SynergyLeaderboardPage() {
                             <div className="flex items-center gap-3">
                               {rankBadge}
                               <div className="relative">
-                                {peer.avatar ? (
-                                  <img
-                                    src={peer.avatar}
-                                    alt={peer.name}
-                                    referrerPolicy="no-referrer"
-                                    className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
-                                  />
-                                ) : (
-                                  <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs">
-                                    {peer.name.slice(0, 1)}
-                                  </div>
-                                )}
+                                {(() => {
+                                  const peerAvatar = avatarMap[peer.id] || peer.avatarfull || peer.avatar;
+                                  return peerAvatar && !failedAvatars[peer.id] ? (
+                                    <img
+                                      src={peerAvatar}
+                                      alt={peer.name}
+                                      referrerPolicy="no-referrer"
+                                      onError={() => setFailedAvatars(prev => ({ ...prev, [peer.id]: true }))}
+                                      className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                                    />
+                                  ) : (
+                                    <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-xs">
+                                      {peer.name.slice(0, 1)}
+                                    </div>
+                                  );
+                                })()}
                                 {isRed && (
                                   <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
                                 )}
